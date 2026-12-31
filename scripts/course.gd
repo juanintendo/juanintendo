@@ -44,37 +44,87 @@ var traps: Array
 var path := PackedVector2Array()
 var tangents := PackedFloat32Array()
 
+# Each extension starts on a safe straight. The two hairpins use signed
+# tangents, so distance along the tube remains monotonic even on the ceiling.
+const INSERTS := [[1664,4136,9056,12336],[1696,3712,8448,13712]]
+const EXTRA := 10240
+var extensions: Array[int] = []
+var waves: Array[Vector3] = []
+var cuts: Array[int] = []
+
+func extended(s: float) -> int:
+	var result := int(s)
+	for start in INSERTS[stage]:
+		if s>=start: result += EXTRA
+	return result
+
 func _init(index: int):
 	stage = index
-	length = LENGTH[index]
+	length = extended(LENGTH[index])
 	title = TITLES[index]
-	springs = SPRINGS[index]
-	fruit = FRUIT[index]
-	twists = SCREWS[index]
-	gaps = GAPS[index]
-	jets = JETS[index]
-	traps = TRAPS[index]
+	for x in SPRINGS[index]: springs.append(extended(x))
+	for x in FRUIT[index]: fruit.append(extended(x))
+	for x in JETS[index]: jets.append(extended(x))
+	for x in TRAPS[index]: traps.append(signi(x)*extended(absi(x)))
+	for x in CUTS[index]: cuts.append(extended(x))
+	for g: Vector2 in GAPS[index]: gaps.append(Vector2(extended(g.x),g.y))
+	for w: Vector3 in WAVES[index]: waves.append(Vector3(extended(w.x),w.y,w.z))
+	for s: Vector4 in SCREWS[index]: twists.append(Vector4(extended(s.x),s.y,s.z,s.w))
+	for i in INSERTS[stage].size():
+		var base: int = INSERTS[stage][i]+EXTRA*i
+		extensions.append(base)
+		var sign_y := 1 if (i+stage)%2==0 else -1
+		var first: int = 2048+384*i
+		var second := first+4096
+		twists.append(Vector4(base+first,1280,sign_y*180,3))
+		twists.append(Vector4(base+second,-1280,sign_y*180,3))
+		for pos in [first+552,second+512]: cuts.append(base+pos)
+		for pos in [336,first-320,first+1504,first+2880,second-256,second+1584,9224]:
+			jets.append(base+pos)
+		for pos in [912,first-672,first+2112,first+3328,second+2184,9760]:
+			fruit.append(base+pos)
+		if i%2==1: waves.append(Vector3(base+256,656,-.36))
+	cuts.sort()
+	jets.sort()
+	fruit.sort()
+	twists.sort_custom(func(a,b): return a.x<b.x)
+	waves.sort_custom(func(a,b): return a.x<b.x)
 	var p := Vector2.ZERO
 	var last := 0.0
+	var section := 0
+	var wave_index := 0
 	for x in range(0,int(length)+STEP,STEP):
 		var angle := 0.0
-		for span: Vector4 in twists:
-			if x<span.x: break
+		if section<twists.size():
+			var span: Vector4 = twists[section]
 			var t := (x-span.x)/absf(span.y)
-			if t<=1:
-				# Steep central wall with a gentle lead-in and a curling exit.
+			if absf(span.z)==180:
+				# Vertical plateau between the two diagonal banks.
+				var u := clampf(t,0,1) if span.y>0 else 1-clampf(t,0,1)
+				angle = deg_to_rad(span.z)*.5*(smoothstep(0,.37,u)+smoothstep(.63,1,u))
+			elif t>=0:
 				angle = deg_to_rad(span.z)*smoothstep(0,.35,minf(t,1-t))
-				break
-		for wave: Vector3 in WAVES[index]:
-			if x<wave.x: break
+			if t>=1: section += 1
+		if wave_index<waves.size():
+			var wave := waves[wave_index]
 			var t := (x-wave.x)/wave.y
-			if t<=1:
-				angle = wave.z*sin(TAU*t)
-				break
+			if t>=0: angle = wave.z*sin(TAU*t)
+			if t>=1: wave_index += 1
 		if x>0: p += Vector2.from_angle((last+angle)*.5)*STEP
 		path.append(p)
 		tangents.append(angle)
 		last = angle
+
+func direction(x: float) -> int:
+	return -1 if absf(angle_at(x))>PI*.5+.001 else 1
+
+func ceiling(x: float) -> bool:
+	return absf(angle_at(x))>PI-.001
+
+func freestyle(x: float) -> bool:
+	for base in extensions:
+		if x>=base and x<base+EXTRA: return true
+	return false
 
 func point(x: float) -> Vector2:
 	if x<=0: return Vector2(x,0)
@@ -108,7 +158,7 @@ func gap_at(x: float) -> bool:
 	return false
 
 func light_cut(x: float) -> float:
-	for cut in CUTS[stage]:
+	for cut: int in cuts:
 		var d := absf(x-cut)
 		if d<470: return 1.0-smoothstep(180,470,d)
 	return 0.0

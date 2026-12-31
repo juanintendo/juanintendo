@@ -235,6 +235,13 @@ def cart():
         render('hero'+str(team),720,36)
         return
     cam((0,-20,0),4.42)
+    if mode=='seat':
+        for i in range(24):
+            body.rotation_euler.z=tau*i/24
+            body.rotation_euler.y=.12*m.sin(tau*i/24)
+            wheel.rotation_euler.y=tau*i/8
+            render(f'seat{team}_{i:02}',160,12)
+        return
     if mode=='model':
         s.frame_start,s.frame_end,s.render.fps=1,80,24
         s.render.resolution_x=s.render.resolution_y=720
@@ -280,7 +287,7 @@ def cart():
                 area.spaces.active.overlay.show_overlays=False
                 area.spaces.active.shading.color_type='MATERIAL'
         b.ops.wm.save_as_mainfile(filepath=str(out/('Tio-Rico.blend' if team else 'EFE.blend')),compress=True)
-if mode in ('hero','frames','model'): cart()
+if mode in ('hero','frames','seat','model'): cart()
 
 # Cast candy and chromed props. Fuse each handful of soft forms into one mould.
 def melt(parts,voxel=.04,iters=7):

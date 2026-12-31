@@ -117,6 +117,11 @@ for team in range(2):
         with Image.open(renders/f'cart{team}_{i:02}.png') as frame:
             im.paste(frame,(160*(i%10),160*(i//10)))
     save(f'cart{team}')
+    canvas(960,640)
+    for i in range(24):
+        with Image.open(renders/f'seat{team}_{i:02}.png') as frame:
+            im.paste(frame,(160*(i%6),160*(i//6)))
+    save(f'seat{team}')
 for name in ['hero0','hero1','bear','pin','fruit']:
     shutil.copyfile(renders/(name+'.png'),OUT/(name+'.png'))
 

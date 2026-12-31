@@ -17,7 +17,7 @@ func simulate(stage: int, style: String) -> float:
 	r.ai = style=="cpu"
 	var crashes := 0
 	var boosts := 0
-	for i in 12000:
+	for i in 35000:
 		var jump := false
 		var action := -1
 		if style in ["jump","combo","expert"]:

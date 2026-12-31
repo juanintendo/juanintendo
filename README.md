@@ -1,8 +1,8 @@
-# Jodaracers · Órbita 0.4.0
+# Jodaracers · Imán 0.5.0
 
 Carreras de cavas EFE y Tío Rico sobre una rueda en Godot 4.7.2. Cada bando conserva su acabado original y ofrece cinco variantes de color. La elección es visual y ambos usan la misma física.
 
-[Descargar la edición jugable para Windows y Linux](https://github.com/juanintendo/juanintendo/releases/tag/v0.4.0-orbita)
+Los dos circuitos tienen cuatro zonas de acrobacias libres cada uno. En las simulaciones, las carreras duraron entre 1 min 52 s y 2 min 22 s.
 
 ![Tornillo vertical en Oso Ácido](docs/twist.webp)
 
@@ -12,7 +12,7 @@ Carreras de cavas EFE y Tío Rico sobre una rueda en Godot 4.7.2. Cada bando con
 
 En Windows x64, extrae el ZIP. Ejecuta `Jodaracers.exe` para jugar o `Instalar-Jodaracers.exe` para tenerlo en Inicio. El instalador solo afecta al usuario actual. Los binarios de prueba no tienen firma digital. En Linux, extrae el ZIP y ejecuta `Jodaracers.x86_64`. Si se perdió el permiso, usa `chmod +x Jodaracers.x86_64`. Para la edición HTML usa un navegador reciente con WebGL 2 y DecompressionStream. Si el navegador bloquea los archivos locales, ejecuta `python3 -m http.server 7711 --bind 127.0.0.1` en la carpeta del HTML y ábrelo desde ese servidor.
 
-Elige **Oso Ácido** (1,6 km) para empezar y **Pulso Polar** (1,92 km) para apretar. En **Duelo CPU** gana quien cruza antes. En **Crono** corres contra el fantasma de tu mejor tiempo en ese circuito, registrado en Duelo CPU o Crono. Cada circuito tiene sus propias marcas para Órbita.
+Elige **Oso Ácido** (5,696 km) para empezar y **Pulso Polar** (6,016 km) para apretar. En **Duelo CPU** gana quien cruza antes. En **Crono** corres contra el fantasma de tu mejor tiempo en ese circuito, registrado en Duelo CPU o Crono. Cada circuito tiene sus propias marcas para Imán.
 
 | Acción | Teclado | Mando tipo Xbox |
 | --- | --- | --- |
@@ -20,11 +20,13 @@ Elige **Oso Ácido** (1,6 km) para empezar y **Pulso Polar** (1,92 km) para apre
 | Cambiar bando | B | B |
 | Cambiar color / ver controles | Tab / H | Y / X |
 | Jugar | Enter | A |
-| Acelerar / frenar | Mantén → / ← o D / A | Cruceta o palanca izquierda |
+| Acelerar / frenar | Mantén el sentido de avance / pulsa el contrario | Cruceta o palanca izquierda |
 | Saltar | Espacio o ↑ | A |
-| Front / Back | Z / X | X / Y |
-| Giro / Cometa | C / V | B / RB |
-| Pausa / reintentar | Esc / R | Start / LB |
+| Mortal adelante / atrás | Z / X | RB / LB |
+| Giro de cava / Z flip | C / V | B / Y |
+| Giro completo de 360° | ↓ | Cruceta ↓ |
+| Roll / mesa | F / G | X / LB + RB |
+| Pausa / reintentar | Esc / R | Start / View (Select) |
 | Volver al menú en pausa | Q | B |
 | Volver al menú tras la meta | Esc | B |
 | Silenciar todo | M | |
@@ -33,14 +35,22 @@ En pantalla táctil, toca los selectores y Jugar. La aceleración es automática
 
 ## Cómo volar
 
-- Mantén la aceleración desde la salida. Los muelles amarillos te lanzan solos. Recoge las cerezas en el aire para ganar 150 puntos e impulso sin interrumpir el movimiento.
+- Mantén → desde la salida aunque el tornillo te dé la vuelta. Si sueltas, vuelve a acelerar en la dirección de las flechas. Al parar, la cava se balancea y al cabo de 2,2 s señala el camino.
+- Las rectas **Flatland** y los techos tienen aceleradores y espacio para practicar sin trampas. En el techo, el salto sale hacia abajo y la rueda vuelve a pegarse por debajo. Pulsa X en el mando o F en el teclado sobre el suelo para un rollout.
+- Los muelles amarillos te lanzan solos. Recoge las cerezas en el aire para ganar 150 puntos e impulso sin interrumpir el movimiento.
 - El **acero azul** sujeta la rueda al tubo, incluso en los tramos invertidos. En el centro del tornillo pulsa salto al pasar por el **aro dorado**. Ganas 250 puntos y otro impulso. Una salida limpia por encima de 66,6 km/h suma 500 puntos y 0,72 segundos de turbo.
 - Pisa las flechas verdes para alcanzar 226 km/h. El jarabe rosa te frena, las púas te hacen rebotar y ambos cortan el turbo. Salta para esquivarlos.
 - Sigue la línea punteada en los huecos. Aún puedes saltar entre 95 y 141 ms después de salir del borde, según la velocidad. Los megasaltos llevan un muelle de lanzamiento. Si caes, reapareces en el siguiente borde tras perder tiempo y combo.
-- En el aire, pulsa Z y después C para hacer **Hélice**. Puedes dejar un truco en cola mientras gira el anterior. Prueba Z + X para **Péndulo**, V + C para **Supernova** o X + V para **Eclipse**. Pulsa las teclas en secuencia.
+- En el aire, pulsa LB y B juntos (X y C en teclado) para hacer **Hélice**. La cava gira mientras la rueda completa el mortal. Puedes dejar un truco en cola mientras gira el anterior. En teclado prueba Z y luego X para **Péndulo**, V + C para **Supernova** o X + V para **Eclipse**. Pulsa las teclas en secuencia.
 - Aterriza con el giro terminado para sumar puntos y turbo. Un giro a medias rompe la cadena y te frena. El multiplicador de puntos llega a ×8. Repetir el mismo truco vale el 60 %.
-- Salta de nuevo en menos de 1,45 s para mantener la cadena. Pulsa salto en los últimos 115 ms del vuelo antes de clavar un truco para hacer **Rebote**, con 250 puntos extra y 0,35 s adicionales de turbo.
-- Arrastra tu propio MP3 u OGG al menú del circuito. Consulta [las dos propuestas para Suno](audio/SUNO.md). La distribución incluye efectos, sin temas musicales.
+- Salta de nuevo en menos de 1,45 s para mantener la cadena. Pulsa salto en los últimos 115 ms del vuelo antes de clavar un truco para enlazar un salto, con 250 puntos extra y 0,35 s adicionales de turbo.
+- Para un **rebote de cabeza**, empieza un mortal tarde y pulsa salto justo antes de aterrizar con la cava hacia el suelo. Solo puedes usarlo una vez por vuelo.
+
+## Música
+
+Las copias de prueba con música usan Neon Apocalypse – J.B – Mix en Oso Ácido y Chroma Velocity en Pulso Polar. La iluminación responde a la energía de las frecuencias graves. Los MP3 y sus curvas de energía son archivos locales excluidos de Git. Puedes abrir el proyecto sin ellos. Para usar otros temas, arrastra un MP3 u OGG al menú de cada circuito en escritorio. El tema que importes tendrá prioridad.
+
+Si reemplazas los archivos locales `audio/sierra.mp3` y `audio/fundicion.mp3`, regenera las curvas antes de exportar con `python3 tools/pulses.py`. Necesitarás FFmpeg y NumPy. También puedes consultar las [propuestas para Suno](audio/SUNO.md).
 
 ## Desarrollo
 
@@ -50,6 +60,7 @@ Importa `project.godot` en Godot 4.7.2 y pulsa F5. No necesitas complementos. El
 godot --headless --import
 godot --headless -s tests/race.gd
 godot --headless -s tests/flow.gd
+godot --headless -s tests/magnet.gd
 godot --path .
 ```
 
@@ -57,7 +68,7 @@ godot --path .
 - `scripts/racer.gd` contiene la física, las reglas de puntuación y el piloto automático.
 - `scripts/game.gd` gestiona los controles, el estado de carrera, la cámara y las repeticiones. `scripts/view.gd` dibuja el juego. `scripts/sound.gd` controla efectos y pistas importadas.
 - `art/` contiene gráficos listos para usar. Los scripts para regenerarlos están en `tools/`. Consulta [el proceso de animación](ESTUDIO.md).
-- `tests/race.gd` compara cinco estrategias en cada pista y comprueba frenado, rebote, caída y continuidad de los puentes. `tests/flow.gd` comprueba los selectores, la órbita de la rueda en los 14 tornillos y la presencia de paredes verticales. Completa ambos circuitos, reproduce los fantasmas y verifica que Exhibición preserve los récords usando un archivo temporal propio.
+- `tests/race.gd` compara cinco estrategias en cada pista y comprueba frenado, rebote, caída y continuidad de los puentes. `tests/flow.gd` comprueba los selectores, la órbita de la rueda en los 30 tornillos y la presencia de paredes verticales. Completa ambos circuitos, reproduce los fantasmas y verifica que Exhibición preserve los récords usando un archivo temporal propio. `tests/magnet.gd` verifica los botones del mando mediante llamadas simuladas, los dos ejes de giro, la dirección al salir del techo, el reposo y las acrobacias.
 
 Para generar los binarios instala las plantillas oficiales de Godot 4.7.2 y ejecuta desde la raíz en una terminal Bash.
 
@@ -77,4 +88,6 @@ Para compilar el instalador tras exportar Windows usa NSIS 3.11 y ejecuta `maken
 
 ## Referencias de diseño
 
-Las notas comunitarias sobre [tramos especiales](https://github.com/malmazuke/unirally-reconstruction/blob/HEAD/docs/research/R-0047-special-tiles.md) describen barro, elevación, impulso y tornillo. Las [notas sobre Hunter](https://github.com/malmazuke/unirally-reconstruction/blob/HEAD/docs/research/R-0052-hunter-effects.md) documentan, entre otros efectos, ralentización, rebotes y cambio de controles. Órbita adapta las ideas de pérdida de velocidad y rebote en forma de jarabe y púas con aviso. Los trazados, valores de física, gráficos y reglas de puntuación son propios.
+Las notas comunitarias sobre [tramos especiales](https://github.com/malmazuke/unirally-reconstruction/blob/HEAD/docs/research/R-0047-special-tiles.md) describen barro, elevación, impulso y tornillo. Las [notas sobre Hunter](https://github.com/malmazuke/unirally-reconstruction/blob/HEAD/docs/research/R-0052-hunter-effects.md) documentan, entre otros efectos, ralentización, rebotes y cambio de controles. Imán adapta las ideas de pérdida de velocidad y rebote en forma de jarabe y púas con aviso. Los trazados, valores de física, gráficos y reglas de puntuación son propios.
+
+Las notas comunitarias sobre [familias de acrobacias](https://github.com/malmazuke/unirally-reconstruction/blob/HEAD/docs/research/R-0042-stunt-name-captions.md) y [pruebas de mando](https://github.com/gamesbyian/UR-Recomp/blob/HEAD/docs/knowledge/movement-physics-and-stunts.md) orientaron los trucos. Los botones se adaptaron a los carritos y a los mandos actuales.

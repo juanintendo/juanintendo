@@ -7,6 +7,12 @@ var slot := 0
 var music := AudioStreamPlayer.new()
 var muted := false
 var playing := -1
+var envelope := PackedByteArray()
+
+func kick() -> float:
+	if muted or not music.playing or envelope.is_empty(): return 0
+	var frame := int(music.get_playback_position()*60)
+	return float(envelope[clampi(frame,0,envelope.size()-1)])/255.
 
 func _ready():
 	for i in 8:
@@ -74,6 +80,7 @@ func decode(path: String) -> AudioStream:
 	return null
 
 func start_music(stream: AudioStream):
+	envelope.clear()
 	stream.set("loop",true)
 	music.stream = stream
 	music.play()
@@ -109,6 +116,7 @@ func song(stage: int):
 	if playing == stage:
 		return
 	notice_time = 0
+	envelope.clear()
 	music.stop()
 	playing = stage
 	var dirs := ["user://"]
@@ -126,4 +134,7 @@ func song(stage: int):
 		var rel := "res://audio/%s.%s" % [FILES[stage],ext]
 		if ResourceLoader.exists(rel):
 			start_music(load(rel))
+			var data := "res://audio/%s.pulse" % FILES[stage]
+			if FileAccess.file_exists(data):
+				envelope = FileAccess.get_file_as_bytes(data)
 			return

@@ -1,11 +1,11 @@
 extends "res://scripts/view.gd"
 
 var save_path := "user://marcas.cfg"
-const TRICK_KEYS := [KEY_Z, KEY_X, KEY_C, KEY_V]
+const TRICK_KEYS := [KEY_Z, KEY_X, KEY_C, KEY_V, KEY_F, KEY_G, KEY_DOWN]
 const BUTTONS := {
-	JOY_BUTTON_A: KEY_SPACE, JOY_BUTTON_X: KEY_Z, JOY_BUTTON_Y: KEY_X,
-	JOY_BUTTON_B: KEY_C, JOY_BUTTON_RIGHT_SHOULDER: KEY_V,
-	JOY_BUTTON_LEFT_SHOULDER: KEY_R, JOY_BUTTON_START: KEY_ESCAPE,
+	JOY_BUTTON_A: KEY_SPACE, JOY_BUTTON_X: KEY_F, JOY_BUTTON_Y: KEY_V,
+	JOY_BUTTON_B: KEY_C, JOY_BUTTON_RIGHT_SHOULDER: KEY_Z,
+	JOY_BUTTON_LEFT_SHOULDER: KEY_X, JOY_BUTTON_BACK: KEY_R, JOY_BUTTON_START: KEY_ESCAPE,
 	JOY_BUTTON_DPAD_RIGHT: KEY_RIGHT, JOY_BUTTON_DPAD_LEFT: KEY_LEFT,
 	JOY_BUTTON_DPAD_UP: KEY_UP, JOY_BUTTON_DPAD_DOWN: KEY_DOWN,
 }
@@ -14,6 +14,44 @@ var ghost := PackedVector2Array()
 var run := PackedVector2Array()
 var jump := false
 var move := -1
+var second := -1
+var held_drive := 0
+
+func drive(raw: int) -> float:
+	# A held input carries its force through a hairpin. Releasing clears the latch.
+	if raw==0:
+		held_drive = 0
+		return 0
+	if raw==held_drive or raw==course.direction(player.x):
+		held_drive = raw
+		return 1
+	held_drive = 0
+	return -.5
+
+func trick_input(id: int):
+	if move<0: move = id
+	elif move!=id: second = id
+
+func button(code: int, device:=0):
+	if state==State.RACE and code in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
+		var other := JOY_BUTTON_RIGHT_SHOULDER if code==JOY_BUTTON_LEFT_SHOULDER else JOY_BUTTON_LEFT_SHOULDER
+		if Input.is_joy_button_pressed(device,other):
+			if player.trick in [0,1] and player.phase<.27:
+				player.trick = 5
+			else:
+				move = 5
+				second = -1
+			return
+	if state in [State.MENU,State.HELP]:
+		if code==JOY_BUTTON_X:
+			key(KEY_Z)
+			return
+		if code==JOY_BUTTON_Y:
+			key(KEY_X)
+			return
+		if code in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER,JOY_BUTTON_BACK]: return
+	key(BUTTONS.get(code,0))
+
 var before_pause := State.RACE
 var brake_finger := -1
 var coast := 0.0
@@ -54,14 +92,17 @@ func begin():
 	is_record = false
 	jump = false
 	move = -1
+	second = -1
+	held_drive = 0
 	brake_finger = -1
-	record = saves.get_value("orbita/"+course.title,"best",0.0)
-	ghost = saves.get_value("orbita/"+course.title,"ghost",PackedVector2Array())
+	record = saves.get_value("magnet/"+course.title,"best",0.0)
+	ghost = saves.get_value("magnet/"+course.title,"ghost",PackedVector2Array())
 	ghost_active = mode == Mode.TRIAL and not ghost.is_empty()
 	ghost_pos = Vector2.ZERO
 	run = PackedVector2Array([Vector2.ZERO])
 	sound.play("tick")
 	sound.song(course.stage)
+	if sound.music.stream: sound.music.seek(0)
 
 func finish():
 	state = State.COAST
@@ -71,8 +112,8 @@ func finish():
 	if mode!=Mode.SHOW and (record==0 or record>track_time):
 		record = track_time
 		is_record = true
-		saves.set_value("orbita/"+course.title,"best",record)
-		saves.set_value("orbita/"+course.title,"ghost",run)
+		saves.set_value("magnet/"+course.title,"best",record)
+		saves.set_value("magnet/"+course.title,"ghost",run)
 		saves.save(save_path)
 
 func pause():
@@ -127,7 +168,8 @@ func key(k: int):
 				if k in [KEY_SPACE,KEY_W,KEY_UP]:
 					jump = true
 				elif k in TRICK_KEYS:
-					move = TRICK_KEYS.find(k)
+					var id := TRICK_KEYS.find(k)
+					trick_input(7 if id==6 else id)
 		State.PAUSE:
 			if k==KEY_R:
 				begin()
@@ -174,13 +216,13 @@ func pointer(at: Vector2, finger: int):
 			if at.y<43:
 				pause()
 			elif touch and at.y>195 and mode!=Mode.SHOW:
-				var slot := clampi(int(at.x/80),0,5)
+				var slot := clampi(int(at.x*9/480),0,8)
 				if slot==0:
 					brake_finger = finger
 				elif slot==1:
 					jump = true
 				else:
-					move = slot-2
+					trick_input(7 if slot==8 else slot-2)
 
 func _input(e: InputEvent):
 	if e is InputEventKey and e.pressed and not e.echo:
@@ -190,7 +232,7 @@ func _input(e: InputEvent):
 	elif e is InputEventJoypadButton and e.pressed:
 		pad = true
 		touch = false
-		key(BUTTONS.get(e.button_index,0))
+		button(e.button_index,e.device)
 	elif e is InputEventScreenTouch:
 		pad = false
 		touch = true
@@ -231,9 +273,14 @@ func update_fx(dt: float):
 	var airborne := clampf(foot.y-player.y-70,0,240)
 	var offset := Vector2(92-.87*ahead.x,clampf(-ahead.y*.38,-42,33)+airborne)
 	if not player.grounded: offset.y = maxf(airborne,offset.y)
+	if course.ceiling(player.x):
+		offset.y = -31-airborne
 	var target := Vector2(150,151)+offset
 	camera_offset = camera_offset.lerp(target,1-exp(-dt*12))
-	camera_offset.y = maxf(camera_offset.y,foot.y-player.y+62)
+	if course.ceiling(player.x):
+		camera_offset.y = minf(camera_offset.y,207-(foot.y-player.y))
+	else:
+		camera_offset.y = maxf(camera_offset.y,foot.y-player.y+62)
 	camera_floor = clampf((foot.y-camera_offset.y+151)*.26,-90,90)
 	cam = foot-camera_offset
 	if shake>0:
@@ -267,22 +314,33 @@ func _physics_process(dt: float):
 		player.message_time = 0
 		if coast<=0: state = State.RESULTS
 	elif state==State.RACE:
-		var accel := touch or Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)
+		var accel := Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)
 		var brake := brake_finger>=0 or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A)
 		for device in Input.get_connected_joypads():
+			if jump and (move<0 or move in [2,3,4,7]):
+				var l := Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_SHOULDER)
+				var r := Input.is_joy_button_pressed(device,JOY_BUTTON_RIGHT_SHOULDER)
+				if l or r:
+					if move>=0: second = move
+					move = 5 if l and r else (1 if l else 0)
 			var axis := Input.get_joy_axis(device,JOY_AXIS_LEFT_X)
 			accel = accel or axis>.32 or Input.is_joy_button_pressed(device,JOY_BUTTON_DPAD_RIGHT)
 			brake = brake or axis<-.32 or Input.is_joy_button_pressed(device,JOY_BUTTON_DPAD_LEFT)
-		var throttle := -0.5 if brake else (1.0 if accel else 0.0)
+		var throttle := drive(-1 if brake else (1 if accel else 0))
+		if touch: throttle = -.5 if brake else 1.
+		if move in [0,1] and second==1-move:
+			move = 5
+			second = -1
 		var opponent_throttle := 1.0
 		if mode==Mode.SHOW:
 			# The two pilots set the pace for each other only in spectator mode.
 			var lead := player.x-cpu.x
 			throttle = 1.05 - .36*smoothstep(83,154,lead)
 			opponent_throttle = clampf(1.0 + lead*.0025, .76, 1.55)
-		player.tick(dt,course,track_time,throttle,jump,move)
+		player.tick(dt,course,track_time,throttle,jump,move,second)
 		jump = false
 		move = -1
+		second = -1
 		for id in player.events: fx(id)
 		if mode!=Mode.TRIAL:
 			cpu.tick(dt,course,track_time,opponent_throttle,false,-1)

@@ -67,7 +67,7 @@ func run_test():
 		g.key(KEY_C)
 		for i in 95: g._physics_process(DT)
 		check(g.player.points==300 and g.player.style=="HÉLICE","Queue and land")
-		for i in 11000:
+		for i in 35000:
 			g._physics_process(DT)
 			if g.state==S.RESULTS: break
 		check(g.state==S.RESULTS and g.is_record,"Missing result or record")
@@ -88,7 +88,7 @@ func run_test():
 		g.key(KEY_ENTER)
 		check(g.mode==Game.Mode.SHOW and g.player.ai,"Spectator selection")
 		var best := g.record
-		for i in 11000:
+		for i in 35000:
 			g._physics_process(DT)
 			if g.state==S.RESULTS: break
 		check(g.state==S.RESULTS and g.player.points>0,"Exhibition finish")

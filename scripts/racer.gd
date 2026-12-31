@@ -1,8 +1,8 @@
 extends RefCounted
 
 const Course = preload("res://scripts/course.gd")
-const TRICKS := ["FRONT", "BACK", "GIRO", "COMETA"]
-const DURATIONS := [.30, .30, .225, .39]
+const TRICKS := ["FRONT", "BACK", "CAVA", "Z FLIP", "ROLL", "MESA", "REBOTE", "360"]
+const DURATIONS := [.30, .30, .225, .39, .29, .32, .36, .265]
 const CRUISE := 266.0
 const MAX_SPEED := 442.0
 const BLAST := 628.0
@@ -39,6 +39,12 @@ var jump_buffer := 0.0
 var queued := -1
 var trick := -1
 var phase := 0.0
+var extra := -1
+var extra_phase := 0.0
+var idle := 0.0
+var rollout := 0.0
+var bounced := false
+var took_off_inverted := false
 var sequence: Array[int] = []
 var last_trick := -1
 var style := ""
@@ -80,6 +86,8 @@ func launch(power: float, pad:=false):
 	vy = -power
 	jump_buffer = 0.0
 	sequence.clear()
+	bounced = false
+	rollout = 0
 	signal_event("spring" if pad else "jump")
 
 func crash():
@@ -91,6 +99,7 @@ func crash():
 	chain_time = 0
 	last_trick = -1
 	trick = -1
+	extra = -1
 	queued = -1
 	sequence.clear()
 	signal_event("crash", "¡GOLPE!")
@@ -98,6 +107,11 @@ func crash():
 func combo_name() -> String:
 	if sequence.size() < 2:
 		return ""
+	if sequence.has(6): return "CABEZA"
+	if sequence.has(5): return "MESA"
+	if sequence.has(4) and sequence.has(2): return "TURBINA"
+	if sequence.count(sequence[0])==sequence.size():
+		return (["","","DOBLE","TRIPLE","MEGA"][mini(4,sequence.size())]+" "+TRICKS[sequence[0]])
 	if sequence.has(3) and sequence.has(2):
 		return "SUPERNOVA"
 	if sequence.has(0) and sequence.has(1):
@@ -113,12 +127,14 @@ func land():
 	coyote = 0
 	impact = .22
 	# Snap the last few degrees to upright.
-	if trick != -1 and phase < .86:
+	if (trick!=-1 and phase<.86) or (extra!=-1 and extra_phase<.86):
 		crash()
 		return
 	if trick != -1:
 		sequence.append(trick)
+	if extra!=-1: sequence.append(extra)
 	trick = -1
+	extra = -1
 	queued = -1
 	if sequence.is_empty():
 		signal_event("land")
@@ -126,7 +142,7 @@ func land():
 	var earned := 0
 	for move in sequence:
 		chain += 1
-		var base := 180 if move == 3 else 100
+		var base := 180 if move in [3,5,6] else 100
 		earned += (base if move != last_trick else int(base*.6)) * mini(chain, 8)
 		last_trick = move
 	style = combo_name()
@@ -161,10 +177,11 @@ func autopilot(track: Course):
 				jump_buffer = .09
 	elif trick==-1 and shock<=0 and sequence.size()<(2 if show_pilot or track.stage==1 else 1):
 		var id := (spring+cherry+sequence.size())%3
-		if show_pilot: id = (id+1+int(cherry/2.0))%4
+		if show_pilot: id = (id+1+int(cherry/2.0))%6
 		var dt: float = DURATIONS[id]
 		if y+vy*dt+.5*GRAVITY*dt*dt<track.height(x+vx*dt)-11:
 			queued = id
+			if show_pilot and id<2 and track.freestyle(x): request_trick(2)
 
 func respawn(dt: float, track: Course):
 	fall = maxf(0,fall-dt)
@@ -282,7 +299,20 @@ func screw(track: Course, jump: bool):
 		twist_index += 1
 		clean_roll = true
 
-func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool, action: int):
+func request_trick(action: int):
+	if action<0 or action>=TRICKS.size() or shock>0 or stun>0: return
+	if trick<0 and queued<0:
+		queued = action
+		return
+	var current := trick if trick>=0 else queued
+	# Independent rotation channels allow turning the cooler during a somersault.
+	if extra<0 and current!=action and ((current<2 and action>=2) or (current>=2 and action<2)):
+		extra = action
+		extra_phase = 0
+	else:
+		queued = action
+
+func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool, action: int, second: int = -1):
 	events.clear()
 	if finish>=0: return
 	message_time = maxf(0,message_time-dt)
@@ -307,11 +337,18 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 	if ai: autopilot(track)
 	if jump: jump_buffer = .115
 	if locked and grounded: jump_buffer = 0
-	if action>=0 and stun==0 and shock<=0 and (not grounded or jump_buffer>0):
-		queued = action
+	rollout = maxf(0,rollout-dt)
+	if grounded and jump_buffer<=0 and not locked and action==4 and rollout<=0 and stun<=0:
+		rollout = .36
+		vx = minf(BLAST,vx+35)
+		signal_event("trick","ROLLOUT")
+	if not grounded or jump_buffer>0:
+		request_trick(action)
+		request_trick(second)
 	if grounded or coyote>0:
 		var on_pad := spring<track.springs.size() and absf(track.springs[spring]-x)<=25
 		if jump_buffer>0 and stun<=0 and not on_pad and not locked:
+			took_off_inverted = track.ceiling(x)
 			launch(305+vx*.12-minf(sin(angle)*vx*.28,0))
 	# Horizontal speed is a speed along the centreline. Gravity acts along its tangent.
 	var target := (MAX_SPEED if turbo>0 else CRUISE)*throttle
@@ -320,7 +357,7 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 	if syrup>0: target = minf(target,122)
 	if stun>0: target = 90
 	if grounded: target *= 1+.115*sin(angle)
-	if locked and throttle>=0: target = maxf(target,334)
+	if locked: target = maxf(target,334)
 	var acceleration := 412.0 if grounded else 172.0
 	if blast>0: acceleration = 1210
 	if throttle<0: acceleration = 770
@@ -335,7 +372,7 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 		tilt = track.angle_at(x)
 	else:
 		airtime += dt
-		tilt = move_toward(tilt,0,dt*4.8)
+		tilt = move_toward(tilt,signf(tilt)*PI if took_off_inverted else 0.,dt*4.8)
 		if trick==-1 and queued>=0:
 			trick = queued
 			queued = -1
@@ -346,6 +383,19 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 			if phase>=1:
 				sequence.append(trick)
 				trick = -1
+		if extra!=-1:
+			extra_phase += dt*(1+.11*lift)/DURATIONS[extra]
+			if extra_phase>=1:
+				if trick!=-1 and phase>.85:
+					sequence.append(trick)
+					trick = -1
+				sequence.append(extra)
+				extra = -1
+		# Promote the longer spin only after both axes have advanced together.
+		if trick==-1 and extra>=0:
+			trick = extra
+			phase = extra_phase
+			extra = -1
 		var apex := 1.0-smoothstep(0,110,absf(vy))
 		vy += GRAVITY*dt*(1.0-apex*(.2+.33*lift))
 		y += vy*dt
@@ -356,14 +406,27 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 			clear = false
 		if y>=ground and clear:
 			y = ground
-			land()
-			tilt = track.angle_at(x)
+			if not bounced and jump_buffer>0 and trick in [0,1] and phase>.33 and phase<.67 and not locked:
+				bounced = true
+				vy = -254-vx*.11
+				jump_buffer = 0
+				sequence.append(6)
+				signal_event("spring","CABEZA")
+			else:
+				land()
+				took_off_inverted = false
+				tilt = track.angle_at(x)
 	handle_gap(track)
 	if fall>0: return
 	surfaces(track)
 	screw(track,jump)
-	var desired := .39*smoothstep(72,BLAST,vx) if grounded and not locked else -.1
+	idle = idle+dt if grounded and vx<3 and stun<=0 and not locked else 0.0
+	var desired := .78*smoothstep(45,BLAST,vx) if grounded and not locked else -.1
+	if idle>0:
+		desired = .12*sin(idle*4.7)
+		if idle>2.2:
+			desired += .65*pow(maxf(0,sin((idle-2.2)*3.1)),3)
 	lean_rate += ((desired-lean)*188-lean_rate*19)*dt
-	lean += lean_rate*dt
+	lean = clampf(lean+lean_rate*dt,-.23,.74)
 	if x>=track.length:
 		finish = elapsed+dt*(track.length-prev)/maxf(.001,x-prev)

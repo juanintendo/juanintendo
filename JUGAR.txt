@@ -1,4 +1,4 @@
-JODARACERS   /   ÓRBITA   0.4.0
+JODARACERS   /   IMÁN   0.5.0
 Jodagráfica
 
 Windows de 64 bits
@@ -14,15 +14,33 @@ chmod +x Jodaracers.x86_64
 En el menú
 Usa izquierda o derecha para cambiar de circuito. B cambia el equipo,
 Tab el color y H muestra la ayuda. Baja una vez para ver Exhibición.
-Enter empieza una carrera. M silencia los efectos y la música importada.
+Enter empieza una carrera. M silencia los efectos y la música.
+Con mando Xbox, usa B para el equipo, Y para el color y X para la ayuda.
 
 En carrera
-Mantén derecha para acelerar y usa izquierda para frenar.
-Espacio salta. En el aire, enlaza Z, X, C y V. Aterriza con la rueda abajo.
-En acero azul la cava gira alrededor del riel. Pulsa Espacio cuando cruce
-el aro dorado para disparar otro impulso. Mantente sobre las flechas verdes.
-Los muelles amarillos lanzan la cava automáticamente. Salta sobre el jarabe
-rosa, las púas y los huecos. Si te caes reapareces al otro lado.
-Esc pausa. R reinicia. Q desde la pausa vuelve al menú.
+Mantén derecha desde la salida. Sigue presionando aunque el tornillo
+te lleve hacia la izquierda. Si sueltas, sigue las flechas de la pista.
+La dirección contraria frena. En el techo saltas hacia abajo.
+La cava se balancea en reposo y señala la salida si esperas unos segundos.
 
-Puedes arrastrar tu música MP3 u OGG al menú de cada circuito.
+Acción                         Mando Xbox          Teclado
+Salto                          A                   Espacio
+Mortal adelante / atrás        RB / LB             Z / X
+Giro de cava                   B                   C
+Giro de todo el carrito        Cruceta abajo       Flecha abajo
+Roll / rollout en el piso      X                   F
+Z flip                         Y                   V
+Mesa                           LB + RB             G
+Pausa                          Start               Esc
+Reiniciar                      View / Select       R
+Salir desde pausa              B                   Q
+
+En FLATLAND practica sin trampas. Salta y pulsa LB + B para una hélice.
+Aterriza con la rueda hacia la pista. Si vas de cabeza a media vuelta,
+pulsa salto justo antes de tocar el suelo para rebotar.
+En el tornillo azul pulsa salto al cruzar el aro dorado para ganar impulso.
+Las flechas verdes aceleran y los muelles amarillos lanzan la cava.
+Salta sobre el jarabe rosa, las púas y los huecos.
+
+Puedes arrastrar tu música MP3 u OGG al menú de cada circuito. Si ya
+guardaste una canción, tendrá prioridad sobre la que viene en el juego.

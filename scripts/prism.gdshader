@@ -2,6 +2,7 @@ shader_type canvas_item;
 render_mode unshaded;
 uniform vec2 drift;
 uniform float pulse;
+uniform float kick;
 uniform float stage;
 uniform float eclipse;
 uniform float cover;
@@ -112,7 +113,7 @@ void fragment() {
 		float d=p.y-horizon;
 		vec2 hub=vec2(338.+28.*cos(drift.x*.0008),horizon-104.+4.*sin(t));
 		vec2 h=p-hub;
-		float radius=length(h);
+		float radius=length(h)-kick*2.;
 		float rise=smoothstep(-192.,-25.,d);
 		col+=mix(vec3(.25,.023,.47),vec3(.045,.1,.39),stage)*rise;
 		col+=neon*.27*rise*rise;
@@ -147,7 +148,7 @@ void fragment() {
 			col+=mix(grape,neon,.37)*max(horizontal,vertical)*.58;
 			col*=1.-.7*smoothstep(29.,74.,d);
 		}
-		float progress=drift.x/mix(16000.,19200.,stage);
+		float progress=drift.x/mix(56960.,60160.,stage);
 		float chapter=clamp(5.*progress-.125*UV.x+.064*UV.y+.037*sin(p.y*.067+t),0.,4.9);
 		float u=fract(chapter);
 		float id=floor(chapter);
@@ -159,6 +160,7 @@ void fragment() {
 		float afterglow=exp(-abs(r)*.116);
 		col=mix(col,col*.74+neon*.16*afterglow,eclipse);
 	}
+	col+=kick*.092*neon*pow(abs(UV.y-.5)*2.,2.);
 	float scan=.97+.03*sin(p.y*3.14159);
 	COLOR=vec4(col*scan+vec3((grain-.5)*.032),1.);
 }

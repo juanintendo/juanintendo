@@ -17,6 +17,8 @@ La cámara de carrera mira directamente al costado del carrito. En Godot, la dis
 
 La malla del riel se construye una vez por circuito y queda fija. El recorrido se integra por longitud de arco a intervalos de cuatro píxeles. El ángulo local controla las curvas y permite subir una pared de 90° o incluso sobrepasar la vertical. El radio de giro suma los seis píxeles del tubo y la distancia del pivote al borde del neumático. La proyección de ese radio sobre la normal local coloca la rueda a cada lado. El signo de la profundidad determina cuándo el tubo tapa parte de la cava.
 
+En los tornillos de retorno, dos diagonales enlazadas por una pared vertical invierten el sentido de marcha. El suelo sigue fijo y la gravedad de los saltos en el techo apunta hacia arriba. La inclinación a máxima velocidad alcanza unos 42° y pivota sobre el eje de la rueda.
+
 ## Los doce principios en carrera
 
 | Principio | Aplicación |
@@ -46,7 +48,7 @@ Para jugar basta con el contenido de `art/`. Para regenerar los modelos y los gr
 mkdir -p build/renders
 touch build/.gdignore
 for team in 0 1; do
-  for job in hero frames model; do
+  for job in hero frames seat model; do
     blender -b -t 4 --factory-startup --python-exit-code 1 --python tools/studio.py -- "$job" "$team"
   done
 done
@@ -57,4 +59,4 @@ python3 tools/art.py
 godot --headless --import
 ```
 
-La serie de 80 imágenes se guarda en una lámina de diez columnas y ocho filas por carrito. Los gráficos de los circuitos y las láminas ya están incluidos en el proyecto.
+La serie de 80 imágenes se guarda en una lámina de diez columnas y ocho filas por carrito. El trabajo adicional `seat` genera 24 poses por equipo donde solo gira la cava. Se empaquetan en una lámina de seis columnas por cuatro filas, que se usa también en el rollout y los mortales combinados. Las láminas ya están incluidas en el proyecto.

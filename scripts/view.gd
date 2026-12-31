@@ -83,7 +83,7 @@ const TEAMS := ["EFE","TÍO RICO"]
 const FLAVOURS := ["ORIGINAL","MENTA","FRESA","MANGO","UVA","LIMA"]
 
 func load_art():
-	for name in ["hero0","hero1","cart0","cart1","bear","pin","fruit","lane0","lane1","city0","city1"]:
+	for name in ["hero0","hero1","cart0","cart1","seat0","seat1","bear","pin","fruit","lane0","lane1","city0","city1"]:
 		images[name] = load("res://art/%s.png" % name)
 	sky.size = Vector2(480,270)
 	sky.show_behind_parent = true
@@ -115,10 +115,11 @@ func show_cart(slot: int, pos: Vector2, width: float, angle: float, frame: int, 
 	var big := frame<0
 	var tint := paint if slot==1 else 0
 	s.visible = state in [State.MENU,State.COUNT,State.RACE,State.COAST]
-	s.texture = images[("hero" if big else "cart")+str(side)]
-	s.hframes = 1 if big else 10
-	s.vframes = 1 if big else 8
-	s.frame = maxi(0,frame)
+	var seat := frame>=80
+	s.texture = images[("hero" if big else ("seat" if seat else "cart"))+str(side)]
+	s.hframes = 1 if big else (6 if seat else 10)
+	s.vframes = 1 if big else (4 if seat else 8)
+	s.frame = frame-80 if seat else maxi(0,frame)
 	s.position = pos
 	s.rotation = angle
 	s.scale = Vector2.ONE*width/(720 if big else 160)
@@ -220,14 +221,16 @@ func controls():
 	panel(21,224)
 	title(240,35,"CONTROLES",YELLOW)
 	var rows := [
-		["ACELERAR / FRENAR",">  /  <","CRUCETA"],
+		["ACELERAR","<  O  >","CRUCETA"],
 		["SALTAR","ESPACIO","A"],
-		["FRONT / BACK","Z  /  X","X  /  Y"],
-		["GIRO / COMETA","C  /  V","B  /  RB"],
-		["PAUSA / REINTENTAR","ESC / R","START / LB"]
+		["FRONT / BACK","Z  /  X","RB / LB"],
+		["CAVA / Z FLIP","C  /  V","B  /  Y"],
+		["ROLL / MESA","F  /  G","X  /  LB+RB"],
+		["GIRO 360","ABAJO","ABAJO"],
+		["PAUSA / REINTENTAR","ESC / R","START / SELECT"]
 	]
 	for i in rows.size():
-		var y := 68+i*18
+		var y := 57+i*14
 		label(95,y,rows[i][0])
 		label(227,y,rows[i][1],YELLOW)
 		label(320,y,rows[i][2],BLUE)
@@ -235,7 +238,7 @@ func controls():
 	label(237,170,"EN EL AIRE, ENLAZA TRUCOS. ATERRIZA RECTO.",WHITE,1,1)
 	label(237,185,"SALTA ROJO Y HUECOS. VERDE DA VELOCIDAD.",WHITE,1,1)
 	label(237,200,"EN EL TORNILLO PULSA SALTO EN EL ARO DORADO.",BLUE,1,1)
-	label(237,214,"ARRASTRA TU MP3 U OGG AL MENÚ PARA PONER MÚSICA.",DIM,1,1)
+	label(237,214,"MANTÉN LA DIRECCIÓN. SI SUELTAS, SIGUE LA FLECHA.",DIM,1,1)
 	label(237,231,"A  VOLVER" if pad else "ENTER  VOLVER",YELLOW,1,1,1)
 
 func checkers(x: int,y: int,n: int):
@@ -264,11 +267,11 @@ func scenery():
 		bear.scale = Vector2.ONE*184/bear.texture.get_width()
 		bear.material.set_shader_parameter("stage",0.0)
 		bear.material.set_shader_parameter("pulse",clock)
-		if absf(x-2032)<572:
-			picture("pin",course.point(2032)-cam+Vector2(-16,77),449,1.66,Color("a379da"))
-		if absf(x-7320)<1200:
+		if absf(x-course.extended(2032))<572:
+			picture("pin",course.point(course.extended(2032))-cam+Vector2(-16,77),449,1.66,Color("a379da"))
+		if absf(x-course.extended(7320))<1200:
 			# A single large, striped rocket pop on the way out of the vortex.
-			var p := Vector2(264+(7320-x)*.31,136)
+			var p := Vector2(264+(course.extended(7320)-x)*.31,136)
 			draw_set_transform(p,.34)
 			draw_line(Vector2(0,39),Vector2(0,106),Color("f7ac69"),13,true)
 			for i in 3:
@@ -290,8 +293,8 @@ func scenery():
 			draw_circle(disc,25,Color("fa376f"))
 			draw_circle(disc,8,INK)
 			draw_circle(disc,3,WHITE)
-		if absf(x-6784)<1150:
-			var p := Vector2(310+(6784-x)*.36,103)
+		if absf(x-course.extended(6784))<1150:
+			var p := Vector2(310+(course.extended(6784)-x)*.36,103)
 			draw_set_transform(p,-.22)
 			draw_rect(Rect2(-97,-62,194,124),INK)
 			draw_rect(Rect2(-94,-59,188,118),Color("6551aa"))
@@ -305,11 +308,11 @@ func scenery():
 					draw_circle(c+Vector2.from_angle(k*TAU/6+clock*4)*12,3,WHITE)
 			draw_set_transform_matrix(Transform2D.IDENTITY)
 		# ASCII ice projection in the final act.
-		if absf(x-15850)<1020:
+		if absf(x-course.extended(15850))<1020:
 			var art := projections[1]
 			art.visible = true
 			art.texture = images["fruit"]
-			art.position = Vector2(330+(15850-x)*.45,112)
+			art.position = Vector2(330+(course.extended(15850)-x)*.45,112)
 			art.rotation = -.27
 			art.scale = Vector2.ONE*.88
 			art.material.set_shader_parameter("stage",1.0)
@@ -333,7 +336,9 @@ func roll_pose(angle: float) -> int:
 # the local normal, not onto world Y. The depth coordinate selects the far side.
 func cart_at(x: float,y: float,grounded:=true) -> Vector2:
 	var p := course.point(x)
-	if not grounded: return Vector2(p.x,y-REST)
+	if not grounded:
+		if course.ceiling(x): return Vector2(p.x,2*p.y-y+REST)
+		return Vector2(p.x,y-REST)
 	var theta := course.roll(x)
 	return p+course.normal(x)*((HALF+REST)*cos(theta)-HALF)
 
@@ -410,6 +415,15 @@ func road():
 	draw_mesh(lane_mesh,images["lane"+str(course.stage)],Transform2D(0,-cam))
 	for span: Vector4 in course.twists:
 		if player.x<span.x-700 or player.x>span.x+absf(span.y)+480: continue
+		if absf(span.z)==180:
+			var exit := span.x+absf(span.y)
+			var dir := -1 if span.y>0 else 1
+			var sign_pos := course.point(exit)-cam+Vector2(34*dir,52*dir)
+			slab(sign_pos.x-23,sign_pos.y-10,46,20,INK)
+			for i in 3:
+				var tip := sign_pos+Vector2((i-1)*11*dir,0)
+				var base := tip-Vector2(5*dir,0)
+				draw_polyline(PackedVector2Array([base+Vector2(0,-6),tip,base+Vector2(0,6)]),YELLOW if int(clock*8)%3==i else BLUE,3)
 		for d in [0,.5,1.0]:
 			var s: float = span.x+absf(span.y)*d
 			place(s)
@@ -465,7 +479,7 @@ func road():
 	for i in range(player.cherry,course.fruit.size()):
 		var gx: float = course.fruit[i]
 		if gx>player.x+560: break
-		var p := course.point(gx)+Vector2(0,-67+sin(clock*5)*3)-cam
+		var p := course.point(gx)+Vector2(0,67+sin(clock*5)*3)*(1 if course.ceiling(gx) else -1)-cam
 		draw_circle(p,15,Color("270b39c0"))
 		draw_arc(p,15,0,TAU,32,YELLOW,1,true)
 		picture("fruit",p,26,sin(clock*4)*.1)
@@ -497,13 +511,30 @@ func rider(r: Racer, other: bool):
 		angle -= TAU*r.shock/.45
 	elif r.impact>0 and roll==0:
 		frame = 64+clampi(roundi(15*(1-r.impact/.22)),0,15)
-	match r.trick:
-		0: angle += TAU*t
-		1: angle -= TAU*t
-		2: frame = 40+posmod(roundi(t*24),24)
-		3:
-			frame = 8+posmod(roundi(t*32),32)
-			angle -= PI*sin(t*PI)*.33
+	if r.rollout>0 and roll==0:
+		frame = 80+posmod(roundi(24*smoothstep(0,.36,.36-r.rollout)),24)
+	for channel in 2:
+		var action := r.trick if channel==0 else r.extra
+		if channel==1: t = smoothstep(0,1,r.extra_phase)
+		match action:
+			0: angle += TAU*t
+			1: angle -= TAU*t
+			2: frame = 80+posmod(roundi(t*24),24)
+			3:
+				frame = 40+posmod(roundi(t*24),24)
+				angle += TAU*t
+			4: frame = 8+posmod(roundi(t*32),32)
+			7: frame = 40+posmod(roundi(t*24),24)
+			5:
+				angle -= PI*.48*sin(PI*t)
+				frame = 8+posmod(roundi(6*sin(PI*t)),32)
+	if r.idle>2.2:
+		var nose := Vector2(23,-5).rotated(angle)
+		var d := Vector2.from_angle(r.tilt)
+		for j in 3:
+			var at := spot+nose+d*(10+j*8)
+			var n := d.orthogonal()*4
+			draw_polyline(PackedVector2Array([at-d*4-n,at,at-d*4+n]),YELLOW if int(r.idle*7)%3==j else BLUE,2)
 	if not other and (r.turbo>0 or r.blast>0 or roll!=0) and trail.size()>1:
 		for i in range(1,trail.size()):
 			var f := float(i)/trail.size()
@@ -536,11 +567,14 @@ func rider(r: Racer, other: bool):
 			draw_circle(pin,3,BLUE if other else YELLOW)
 		return
 	var pos := spot.round()
-	if absf(sin(angle))>.68 or pos.y<66: pos += Vector2(39,29)
-	var y := clampf(pos.y-33,34,214)
+	if absf(sin(r.tilt))>.68 or pos.y<66: pos += Vector2(39,29)
+	var y := clampf(pos.y+25 if course.ceiling(r.x) else pos.y-33,34,214)
 	if not other and r.trick!=-1:
-		slab(pos.x-26,y,52,13,INK,3)
-		label(pos.x,y+3,Racer.TRICKS[r.trick],YELLOW,1,1)
+		var caption: String = Racer.TRICKS[r.trick]
+		if r.extra>=0: caption += "+"+Racer.TRICKS[r.extra]
+		var w := caption.length()*6+14
+		slab(pos.x-w*.5,y,w,13,INK,3)
+		label(pos.x,y+3,caption,YELLOW,1,1)
 	else:
 		slab(pos.x-13,y,26,12,INK,3)
 		var tag := "CPU" if other else "TÚ"
@@ -622,6 +656,12 @@ func hud():
 		label(384,44,"COMBO X%d" % player.chain,YELLOW)
 		rect(377,55,91*player.chain_time/1.45,2,YELLOW)
 	if state==State.RACE:
+		var left := course.direction(player.x)<0
+		if course.freestyle(player.x) or player.idle>1.8:
+			var turn := course.roll(player.x)!=0
+			var cue := "TORNILLO" if turn else ("TECHO" if course.ceiling(player.x) else "FLATLAND")
+			slab(9,57,79,15,INK)
+			label(48,61,"<< "+cue if left else cue+" >>",BLUE if left else YELLOW,1,1)
 		warning()
 		if track_time<.65:
 			title(240,62,"¡YA!",YELLOW,3)
@@ -632,11 +672,11 @@ func hud():
 			label(240,218,"> ACELERA    A SALTA" if pad else "> ACELERA     ESPACIO SALTA",YELLOW,1,1)
 		elif player.x<900 and not touch and player.points==0:
 			slab(110,213,260,16,INK)
-			label(240,218,"EN EL AIRE  X  Y  B  RB" if pad else "EN EL AIRE  Z  X  C  V",BLUE,1,1)
+			label(240,218,"EN EL AIRE  LB RB X Y B" if pad else "EN EL AIRE  Z X C V F G ABAJO",BLUE,1,1)
 		if touch:
-			for i in 6:
-				slab(i*80+1,207,78,26,Color(INK,.84))
-				label(i*80+39,217,["FRENO","SALTO","FRONT","BACK","GIRO","COMETA"][i],YELLOW,1,1)
+			for i in 9:
+				slab(i*53+2,207,51,26,Color(INK,.84))
+				label(i*53+27,217,["FRENO","SALTO","FRONT","BACK","CAVA","Z FLIP","ROLL","MESA","360"][i],YELLOW,1,1)
 			rect(46,8,26,20,INK)
 			label(53,15,"II",WHITE)
 	if state==State.COAST:
@@ -656,7 +696,7 @@ func overlay():
 		panel(67,137)
 		title(240,86,"PAUSA",YELLOW,3)
 		label(240,128,"SEGUIR" if touch else ("START   SEGUIR" if pad else "ESC / ENTER   SEGUIR"),WHITE,1,1,1)
-		label(240,151,"REINTENTAR" if touch else ("LB   REINTENTAR" if pad else "R   REINTENTAR"),BLUE,1,1,1)
+		label(240,151,"REINTENTAR" if touch else ("SELECT   REINTENTAR" if pad else "R   REINTENTAR"),BLUE,1,1,1)
 		label(240,175,"MENÚ" if touch else ("B   MENÚ" if pad else "Q   MENÚ"),DIM,1,1,1)
 	elif state==State.RESULTS:
 		var won := cpu.finish<0 or player.finish<=cpu.finish
@@ -684,6 +724,7 @@ func _draw():
 	sky.material.set_shader_parameter("eclipse",eclipse)
 	sky.material.set_shader_parameter("stage",float(course.stage))
 	sky.material.set_shader_parameter("pulse",clock)
+	sky.material.set_shader_parameter("kick",sound.kick())
 	sky.material.set_shader_parameter("drift",Vector2(player.x,camera_floor))
 	for s in carts: s.hide()
 	for art in projections: art.hide()

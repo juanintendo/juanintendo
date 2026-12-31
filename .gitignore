@@ -2,3 +2,8 @@
 build/
 *.tmp
 __pycache__/
+
+# Local soundtrack provided for private builds
+/audio/*.mp3
+/audio/*.mp3.import
+/audio/*.pulse
