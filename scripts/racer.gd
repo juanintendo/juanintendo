@@ -3,9 +3,12 @@ extends RefCounted
 const Course = preload("res://scripts/course.gd")
 const TRICKS := ["FRONT", "BACK", "GIRO", "COMETA"]
 const DURATIONS := [.30, .30, .225, .39]
-const CRUISE := 240.0
-const MAX_SPEED := 405.0
-const GRAVITY := 810.0
+const CRUISE := 266.0
+const MAX_SPEED := 442.0
+const BLAST := 628.0
+const GRAVITY := 874.0
+const CRASH_TIME := .38
+const RETURN_TIME := .52
 
 var x := 0.0
 var y := 0.0 # contact patch
@@ -14,7 +17,24 @@ var vy := 0.0
 var grounded := true
 var wheel := 0.0
 var tilt := 0.0
-var air_roll := 0.0
+var coyote := 0.0
+var lift := 0.0
+var lean := 0.0
+var lean_rate := 0.0
+var fall := 0.0
+var recovery := 0.0
+var blast := 0.0
+var syrup := 0.0
+var shock := 0.0
+var jet := 0
+var trap := 0
+var gap := 0
+var falls := 0
+var dodges := 0
+var jets_hit := 0
+var airtime := 0.0
+var pulse := -1
+var rings := 0
 var jump_buffer := 0.0
 var queued := -1
 var trick := -1
@@ -52,16 +72,20 @@ func signal_event(what: String, caption: String = ""):
 		message = caption
 		message_time = .88
 
-func launch(power: float):
+func launch(power: float, pad:=false):
 	grounded = false
+	coyote = 0
+	airtime = 0
+	lift = clampf(vx/BLAST,0,1)
 	vy = -power
 	jump_buffer = 0.0
 	sequence.clear()
-	signal_event("spring" if power > 400 else "jump")
+	signal_event("spring" if pad else "jump")
 
 func crash():
 	vx = minf(vx * .44, 104)
-	stun = .34
+	stun = CRASH_TIME
+	blast = 0
 	turbo = 0
 	chain = 0
 	chain_time = 0
@@ -86,8 +110,8 @@ func combo_name() -> String:
 
 func land():
 	grounded = true
-	air_roll = 0
-	impact = .14
+	coyote = 0
+	impact = .22
 	# Snap the last few degrees to upright.
 	if trick != -1 and phase < .86:
 		crash()
@@ -115,121 +139,231 @@ func land():
 	best_chain = maxi(best_chain, chain)
 	chain_time = 1.45
 	turbo = minf(3.0, turbo + .43*sequence.size() + minf(.4,chain*.05))
-	vx = minf(MAX_SPEED, vx + 45*sequence.size())
+	vx = maxf(vx,minf(MAX_SPEED, vx + 45*sequence.size()))
 	signal_event("boost", "X%d  +%d" % [chain, earned])
 	sequence.clear()
 
 func autopilot(track: Course):
 	if grounded:
-		if cherry < track.fruit.size():
-			var dx: float = track.fruit[cherry]-x
-			if dx < vx*(.33 if show_pilot else .28) and dx > 0 and (show_pilot or cherry%7 != 5):
+		if gap<track.gaps.size():
+			var dx: float = track.gaps[gap].x-x
+			if dx>0 and dx<=maxf(10,vx*.095):
 				jump_buffer = .09
-	elif trick == -1 and sequence.size() < (2 if show_pilot or track.stage == 1 else 1):
+				return
+		if trap<track.traps.size():
+			var dx: float = absi(track.traps[trap])-x
+			if dx>0 and dx<vx*.19 and (show_pilot or trap%4!=2):
+				jump_buffer = .09
+				return
+		if cherry<track.fruit.size() and track.roll(x)==0:
+			var dx: float = track.fruit[cherry]-x
+			if dx>0 and dx<vx*.28 and (show_pilot or cherry%5!=3):
+				jump_buffer = .09
+	elif trick==-1 and shock<=0 and sequence.size()<(2 if show_pilot or track.stage==1 else 1):
 		var id := (spring+cherry+sequence.size())%3
 		if show_pilot: id = (id+1+int(cherry/2.0))%4
 		var dt: float = DURATIONS[id]
-		if y + vy*dt + .5*GRAVITY*dt*dt < track.height(x+vx*dt)-9:
+		if y+vy*dt+.5*GRAVITY*dt*dt<track.height(x+vx*dt)-11:
 			queued = id
 
-func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool, action: int):
-	events.clear()
-	if finish >= 0:
+func respawn(dt: float, track: Course):
+	fall = maxf(0,fall-dt)
+	if fall>0: return
+	var hole: Vector2 = track.gaps[gap]
+	x = hole.x+hole.y+12
+	gap += 1
+	y = track.height(x)
+	vy = 0
+	vx = CRUISE*.78
+	grounded = true
+	impact = .22
+	recovery = .48
+	signal_event("return","¡DE VUELTA!")
+
+func handle_gap(track: Course):
+	if gap>=track.gaps.size(): return
+	var hole: Vector2 = track.gaps[gap]
+	if x<hole.x: return
+	if y>track.height(x)+7 and coyote<=0 and vy>0:
+		fall = RETURN_TIME
+		falls += 1
+		crash()
+		stun = 0
+		grounded = false
+		vx = 0
+		message = "¡CAÍDA!"
 		return
-	stun = maxf(0, stun-dt)
-	impact = maxf(0, impact-dt)
-	message_time = maxf(0, message_time-dt)
-	turbo = maxf(0, turbo-dt)
-	jump_buffer = maxf(0, jump_buffer-dt)
-	chain_time = maxf(0, chain_time-dt)
-	if chain_time == 0 and grounded:
-		chain = 0
-		last_trick = -1
-	if ai:
-		autopilot(track)
-	if jump:
-		jump_buffer = .115
-	if action >= 0 and stun == 0 and (not grounded or jump_buffer > 0):
-		queued = action
-	var slope := track.slope(x)
-	if grounded:
-		tilt = atan(slope)
-		var on_pad := spring < track.springs.size() and absf(track.springs[spring]-x)<=25
-		if jump_buffer > 0 and stun == 0 and not on_pad:
-			# Carry the pose into the jump, then settle upright along the same rotation.
-			var angle := track.roll(x)
-			air_roll = angle-signf(angle)*TAU
-			launch(309 - minf(slope * vx*.43, 0))
-	else:
-		tilt = move_toward(tilt,0,dt*3)
-		air_roll = move_toward(air_roll,0,dt*TAU*3.1)
-	var target := (CRUISE if turbo <= 0 else MAX_SPEED) * throttle
-	if grounded:
-		# Gravity contributes on either side of the cruising speed, including hills.
-		target *= 1.0+.14*sin(atan(slope))
-	if ai and not show_pilot:
-		target *= (.88 if track.stage == 0 else .96)
-	if stun > 0:
-		target = 90
-	var acceleration := 320.0 if grounded else 180.0
-	if throttle < 0:
-		acceleration = 550
-	vx = move_toward(vx,maxf(0,target),dt*acceleration)
-	if grounded and vx > 1:
-		vx = clampf(vx + slope*dt*184, 0, MAX_SPEED+24)
-	var prev := x
-	x += vx*dt
-	wheel = fmod(wheel + vx*dt/4.7, TAU)
-	var ground := track.height(x)
-	if grounded:
-		y = ground
-	else:
-		if trick == -1 and queued >= 0:
-			trick = queued
-			queued = -1
-			phase = 0.0
-			signal_event("trick")
-		if trick != -1:
-			phase += dt / DURATIONS[trick]
-			if phase >= 1:
-				sequence.append(trick)
-				trick = -1
-		vy += GRAVITY*dt
-		y += vy*dt
-		if y >= ground:
-			y = ground
-			land()
-	if spring < track.springs.size():
-		var s: float = track.springs[spring]
-		if grounded and stun == 0 and absf(x-s)<=25:
-			launch(424)
+	if x>=hole.x+hole.y:
+		gap += 1
+		var mega := hole.y>250
+		points += 800 if mega else 350
+		signal_event("fruit","VUELO +800" if mega else "VUELO +350")
+	elif grounded:
+		grounded = false
+		coyote = .095+.046*clampf(vx/BLAST,0,1)
+		vy = 0
+		airtime = 0
+
+func surfaces(track: Course):
+	if jet<track.jets.size():
+		var start: float = track.jets[jet]
+		if x>=start and x<=start+152 and grounded and stun<=0:
+			jet += 1
+			jets_hit += 1
+			blast = 1.12
+			syrup = 0
+			vx = maxf(475,vx)
+			signal_event("jet","¡A FONDO!")
+		elif x>start+152:
+			jet += 1
+	if trap<track.traps.size():
+		var marker: int = track.traps[trap]
+		var dx := x-absi(marker)
+		if dx>=-24 and dx<=24 and grounded and recovery<=0:
+			trap += 1
+			blast = 0
+			turbo = 0
+			chain = 0
+			chain_time = 0
+			vx *= .5
+			if marker>0:
+				syrup = .8
+				signal_event("slow","¡JARABE!")
+			else:
+				launch(249)
+				shock = .45
+				signal_event("slow","¡DESCARGA!")
+		elif dx>24:
+			trap += 1
+			dodges += 1
+			points += 200
+			signal_event("fruit","SALTO +200")
+	if spring<track.springs.size():
+		var sx: float = track.springs[spring]
+		if grounded and stun<=0 and absf(x-sx)<=22:
+			if spring==1:
+				blast = .68
+				vx = maxf(470,vx)
+			launch(419+vx*.083,true)
 			spring += 1
-		elif x > s+25:
-			spring += 1
-	if cherry < track.fruit.size():
+		elif x>sx+22: spring += 1
+	if cherry<track.fruit.size():
 		var z: float = track.fruit[cherry]
-		if absf(x-z) < 25 and absf(ground-y-52) < 39:
+		if absf(x-z)<25 and absf(track.height(z)-y-57)<36:
 			picked += 1
 			points += 150
 			turbo = minf(3.0,turbo+.49)
-			vx = minf(MAX_SPEED,vx+41)
+			vx = maxf(vx,minf(MAX_SPEED,vx+41))
 			signal_event("fruit")
 			cherry += 1
-		elif x > z+25:
-			cherry += 1
-	if twist_index < track.twists.size():
-		var span: Vector2 = track.twists[twist_index]
-		if x >= span.x:
-			clean_roll = clean_roll and grounded and stun == 0
-			if x >= span.x + absf(span.y):
-				if clean_roll and vx > 185:
-					rolls += 1
-					points += 500
-					turbo = minf(3.0,turbo+.65)
-					signal_event("boost","TWIST +500")
-					style = ""
-					perfect = false
-				twist_index += 1
-				clean_roll = true
-	if x >= track.length:
-		finish = elapsed + dt*(track.length-prev)/maxf(.001,x-prev)
+		elif x>z+25: cherry += 1
+
+func screw(track: Course, jump: bool):
+	if twist_index>=track.twists.size(): return
+	var span: Vector4 = track.twists[twist_index]
+	var t := (x-span.x)/absf(span.y)
+	if t<0: return
+	clean_roll = clean_roll and grounded and stun<=0
+	# Tap on the centre collar for a second thrust without detaching from the wall.
+	if absf(t-.5)<.087 and (jump or ai) and pulse!=twist_index and grounded:
+		pulse = twist_index
+		rings += 1
+		points += 250
+		blast = .74
+		signal_event("jet","PULSO +250")
+	if t>=1:
+		if clean_roll and vx>185:
+			rolls += 1
+			points += 500
+			turbo = minf(3,turbo+.72)
+			style = ""
+			perfect = false
+			signal_event("boost","TWIST +500")
+		twist_index += 1
+		clean_roll = true
+
+func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool, action: int):
+	events.clear()
+	if finish>=0: return
+	message_time = maxf(0,message_time-dt)
+	if fall>0:
+		respawn(dt,track)
+		return
+	stun = maxf(0,stun-dt)
+	impact = maxf(0,impact-dt)
+	blast = maxf(0,blast-dt)
+	shock = maxf(0,shock-dt)
+	syrup = maxf(0,syrup-dt)
+	recovery = maxf(0,recovery-dt)
+	coyote = maxf(0,coyote-dt)
+	turbo = maxf(0,turbo-dt)
+	jump_buffer = maxf(0,jump_buffer-dt)
+	chain_time = maxf(0,chain_time-dt)
+	if chain_time==0 and grounded:
+		chain = 0
+		last_trick = -1
+	var angle := track.angle_at(x)
+	var locked := track.roll(x)!=0
+	if ai: autopilot(track)
+	if jump: jump_buffer = .115
+	if locked and grounded: jump_buffer = 0
+	if action>=0 and stun==0 and shock<=0 and (not grounded or jump_buffer>0):
+		queued = action
+	if grounded or coyote>0:
+		var on_pad := spring<track.springs.size() and absf(track.springs[spring]-x)<=25
+		if jump_buffer>0 and stun<=0 and not on_pad and not locked:
+			launch(305+vx*.12-minf(sin(angle)*vx*.28,0))
+	# Horizontal speed is a speed along the centreline. Gravity acts along its tangent.
+	var target := (MAX_SPEED if turbo>0 else CRUISE)*throttle
+	if ai and not show_pilot: target *= .85 if track.stage==0 else .9
+	if blast>0 and throttle>=0: target = BLAST
+	if syrup>0: target = minf(target,122)
+	if stun>0: target = 90
+	if grounded: target *= 1+.115*sin(angle)
+	if locked and throttle>=0: target = maxf(target,334)
+	var acceleration := 412.0 if grounded else 172.0
+	if blast>0: acceleration = 1210
+	if throttle<0: acceleration = 770
+	vx = move_toward(vx,maxf(0,target),dt*acceleration)
+	if grounded and vx>1: vx = clampf(vx+sin(angle)*dt*157,0,BLAST)
+	var prev := x
+	x += vx*dt
+	wheel = fmod(wheel+vx*dt/9.3,TAU)
+	var ground := track.height(x)
+	if grounded:
+		y = ground
+		tilt = track.angle_at(x)
+	else:
+		airtime += dt
+		tilt = move_toward(tilt,0,dt*4.8)
+		if trick==-1 and queued>=0:
+			trick = queued
+			queued = -1
+			phase = 0
+			signal_event("trick")
+		if trick!=-1:
+			phase += dt*(1+.11*lift)/DURATIONS[trick]
+			if phase>=1:
+				sequence.append(trick)
+				trick = -1
+		var apex := 1.0-smoothstep(0,110,absf(vy))
+		vy += GRAVITY*dt*(1.0-apex*(.2+.33*lift))
+		y += vy*dt
+		# The magnetic throat seats a late airborne rider before the vertical climb.
+		if track.roll(x)!=0: y = move_toward(y,ground,dt*1380)
+		var clear := not track.gap_at(x)
+		if gap<track.gaps.size() and x>=track.gaps[gap].x and y>ground+7:
+			clear = false
+		if y>=ground and clear:
+			y = ground
+			land()
+			tilt = track.angle_at(x)
+	handle_gap(track)
+	if fall>0: return
+	surfaces(track)
+	screw(track,jump)
+	var desired := .39*smoothstep(72,BLAST,vx) if grounded and not locked else -.1
+	lean_rate += ((desired-lean)*188-lean_rate*19)*dt
+	lean += lean_rate*dt
+	if x>=track.length:
+		finish = elapsed+dt*(track.length-prev)/maxf(.001,x-prev)

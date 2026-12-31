@@ -117,7 +117,7 @@ for team in range(2):
         with Image.open(renders/f'cart{team}_{i:02}.png') as frame:
             im.paste(frame,(160*(i%10),160*(i//10)))
     save(f'cart{team}')
-for name in ['hero0','hero1','bear','pin','mouth','fruit']:
+for name in ['hero0','hero1','bear','pin','fruit']:
     shutil.copyfile(renders/(name+'.png'),OUT/(name+'.png'))
 
 # The two rows share a cylindrical section. Only the enamel changes at a joint.

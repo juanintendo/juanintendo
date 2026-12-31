@@ -32,19 +32,24 @@ func run_test():
 	g.key(KEY_ESCAPE)
 	for stage in 2:
 		check(g.course.stage==stage,"Wrong stage")
-		for twist: Vector2 in g.course.twists:
+		var wall := false
+		for twist: Vector4 in g.course.twists:
 			var start := twist.x
-			var halfway := start+absf(twist.y)*.5
-			var h := g.course.height(halfway)
-			check(g.cart_at(start,g.course.height(start)).y<g.course.height(start),"Upright on entry")
-			check(is_equal_approx(g.course.roll(halfway),PI*signf(twist.y)),"Roll midpoint")
-			for i in 65:
-				var x := start + absf(twist.y)*i/64.0
-				var pos := g.cart_at(x,h)
-				check(is_equal_approx(g.course.height(x),h),"Rail must stay level")
-				check(is_equal_approx(pos.x,x) and pos.y<h-13,"Roll stays above rail")
-				check(is_equal_approx(g.cart_at(x,h-25,false).y,h-43),"Jump independent of roll")
-			check(is_zero_approx(g.course.roll(start+absf(twist.y))),"Upright on exit")
+			var distance := absf(twist.y)
+			var radius := Game.HALF+Game.REST
+			check(distance>=760 and twist.w>=2,"Short screw")
+			for i in 129:
+				var x := start + distance*i/128.0
+				var pos := g.cart_at(x,g.course.height(x))
+				var normal := g.course.normal(x)
+				var delta := pos-g.axis(x)
+				var theta := g.course.roll(x)
+				if absf(normal.x)>.995: wall = true
+				check(absf(delta.cross(normal))<.003,"Drift along the tangent")
+				check(absf(delta.dot(normal)-radius*cos(theta))<.003,"Wheel detached from cylinder")
+				if i==0 or i==128: check(theta==0,"Upright on entry and exit")
+			check(absf(g.course.height(start)-g.course.height(start+distance))>310,"No vertical climb")
+		check(wall,"Missing vertical wall")
 		g.touch=true
 		g.key(KEY_ENTER)
 		check(g.state==S.COUNT,"No countdown")

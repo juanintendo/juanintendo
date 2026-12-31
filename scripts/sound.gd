@@ -26,6 +26,9 @@ func _ready():
 	cue("land", .09, 168, 45, .55)
 	cue("crash", .31, 155, 32, .94)
 	cue("boost", .39, 78, 620, .43)
+	cue("jet", .48, 120, 1440, .35)
+	cue("return", .23, 365, 1010, .12)
+	cue("slow", .32, 500, 60, .34)
 	cue("finish", .55, 295, 1540, .19)
 
 func cue(id: String, secs: float, start: float, end: float, noise: float):

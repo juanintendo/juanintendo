@@ -20,6 +20,72 @@ float line(float distance_from_line,float thickness) {
 	return 1.-smoothstep(thickness,thickness+.9,abs(distance_from_line));
 }
 
+// Five backdrops per route. Each wipe sweeps across the screen in track space.
+vec3 act(float section,vec2 p,vec3 city){
+	if(section<.5) return city;
+	vec2 q=(p-vec2(295.,134.))/145.;
+	float t=pulse*.32;
+	float x=drift.x*.0012;
+	float r=length(q);
+	float a=atan(q.y,q.x);
+	float dots=smoothstep(.15,.31,length(fract(p*.24)-.5));
+	vec3 lime=vec3(.69,1.,.04);
+	vec3 gold=vec3(1.,.43,.04);
+	if(stage<.5){
+		if(section<1.5){
+			// A pop-art tunnel printed in lime and black.
+			float f=fract(1.65*log(.15+r)+.18*sin(5.*a+t*2.)-x*.66);
+			vec3 ink=mix(black,vec3(.081,.012,.16),dots);
+			vec3 paint=mix(lime,vec3(.96,.82,.08),.5+.5*sin(a*2.+t));
+			return mix(ink,paint*(.62+.23*dots),smoothstep(.76,.79,f))+hot*.84*line((f-.65)*95.,1.4);
+		}
+		if(section<2.5){
+			// Melted candy, flowing across a dark sky.
+			float w=q.y+.32*sin(q.x*2.7+t)+.24*sin(q.x*3.3+q.y*2.+x);
+			float f=fract(w*1.27+.16*q.x+x*.34);
+			vec3 c=black+grape*.18*(.5+.5*sin(w*19.));
+			c+=hot*.94*line((f-.5)*95.,4.8);
+			c+=ice*.82*line((f-.64)*95.,3.6);
+			return c+gold*.94*line((f-.76)*95.,2.2);
+		}
+		if(section<3.5){
+			// Solar eclipse through a screen of newsprint.
+			float u=length(q*vec2(.73,1.))-.58;
+			float crown=sin(a*23.+6.*sin(a*3.+t)+x)*.053;
+			vec3 base=mix(vec3(.09,.01,.14),hot*.72+gold*.4,1.-smoothstep(.02,.85,u));
+			base*=.6+.38*dots;
+			base=mix(black,base,smoothstep(-.012,.013,u));
+			return base+gold*.84*line(u*140.,2.)+gold*.73*line((u-.17+crown)*95.,.7);
+		}
+		float f=fract(.34*q.x+.52*q.y+.11*sin(6.*q.y+t*2.)+x*.56);
+		float checks=checker(vec2(q.x*6.+sin(q.y*4.+t),q.y*5.+sin(q.x*4.+t)+x));
+		vec3 c=mix(black,vec3(.41,.036,.47),checks);
+		return mix(c,vec3(.96,.85,.66)*(.66+checks*.3),smoothstep(.78,.8,f));
+	}
+	if(section<1.5){
+		// Spinning tape spools of a blue-print audio deck.
+		float wave=abs(q.y-.28*sin(q.x*9.+t*7.)*sin(q.x*4.-x));
+		float tick=step(.85,fract(q.x*14.+x));
+		vec3 col=black+ice*.16*exp(-abs(q.y)*1.8);
+		col+=ice*(.83*line(wave*145.,.6)+.34*tick*step(wave,.42));
+		return col+grape*.76*line((wave-.14)*144.,.63);
+	}
+	if(section<2.5){
+		float d=max(abs(q.x),abs(q.y))+.09*sin(4.*a+x);
+		float f=fract(2.*log(.17+d)-t*1.47);
+		vec3 ray=mix(grape,ice,.5+.5*cos(a*2.+t));
+		return black+ray*(.16+.6*line((f-.45)*50.,1.3)+.19*step(.81,f))+hot*.53*line((f-.33)*85.,.3);
+	}
+	if(section<3.5){
+		float e=sin(7.*a+sin(11.*r-t*2.)+x)+sin(q.x*6.+t);
+		return mix(vec3(.025,.037,.14),ice*(.52+.33*dots),smoothstep(.14,.21,e))+grape*.76*line((e+.33)*20.,1.);
+	}
+	vec2 z=vec2(q.x+.12*sin(q.y*3.+t)+x*.6,q.y+.12*cos(q.x*4.-t));
+	float shards=abs(fract(z.x*2.)-.5)+abs(fract(z.y*2.)-.5);
+	vec3 c=mix(vec3(.04,.02,.17),grape*.88,smoothstep(.1,.89,shards));
+	return c+ice*line((shards-.52)*49.,.72)+hot*.81*line((shards-.37)*49.,.44);
+}
+
 void fragment() {
 	vec2 p=UV*vec2(480.,270.);
 	float t=pulse*.45;
@@ -81,8 +147,17 @@ void fragment() {
 			col+=mix(grape,neon,.37)*max(horizontal,vertical)*.58;
 			col*=1.-.7*smoothstep(29.,74.,d);
 		}
+		float progress=drift.x/mix(16000.,19200.,stage);
+		float chapter=clamp(5.*progress-.125*UV.x+.064*UV.y+.037*sin(p.y*.067+t),0.,4.9);
+		float u=fract(chapter);
+		float id=floor(chapter);
+		col=act(id,p,col);
+		if(u>.82 && id<4.){
+			col=mix(col,act(id+1.,p,col),smoothstep(.82,.995,u));
+			col+=line((u-.914)*370.,1.2)*neon;
+		}
 		float afterglow=exp(-abs(r)*.116);
-		col=mix(col,col*.53+neon*.21*afterglow,eclipse);
+		col=mix(col,col*.74+neon*.16*afterglow,eclipse);
 	}
 	float scan=.97+.03*sin(p.y*3.14159);
 	COLOR=vec4(col*scan+vec3((grain-.5)*.032),1.);

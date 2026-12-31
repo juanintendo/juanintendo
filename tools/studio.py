@@ -1,6 +1,6 @@
 """Blender 4.3.2 • clay miniature studio. Run from the project root.
 blender -b -t 4 --factory-startup --python-exit-code 1 --python tools/studio.py -- hero 0
-Modes hero, frames, model, bear, pin, mouth, fruit. Cart index 0 EFE, 1 Tío Rico.
+Modes hero, frames, model, bear, pin, fruit. Cart index 0 EFE, 1 Tío Rico.
 """
 import bpy as b, sys, os, math as m
 from mathutils import Vector
@@ -154,29 +154,32 @@ def lettering(word,center,w,h,mat,side=0):
 
 def cart():
     pivot=empty()
-    for x in [-1.04,1.04]:
-        axle=cyl((x,0,-.975),.095,1.97,steel)
-        parent(axle,pivot)
-        for y in [-.69,.69]:
-            mount=cube((x,y,-.7),(.29,.14,.56),dark)
-            parent(mount,pivot)
-    wheels=[]
-    for x in [-1.04,1.04]:
-        for side in (-1,1):
-            y=.83*side
-            o=empty((x,y,-.975))
-            parent(o,pivot)
-            wheels.append(o)
-            parent(cyl((x,y,-.975),.377,.27,tire,bevel=.082),o)
-            for radius,depth,ink in [(.272,.139,dark),(.236,.15,red if team else steel),(.176,.156,dark),(.137,.17,red),(.076,.19,steel)]:
-                parent(cyl((x,y+side*depth,-.975),radius,.04,ink,bevel=.012),o)
-            for j in range(6):
-                a=tau*j/6
-                parent(cyl((x+.202*m.sin(a),y+side*.178,-.975+.202*m.cos(a)),.021,.009,dark,bevel=.003),o)
-            for j in range(3):
-                a=tau*j/3
-                parent(sphere((x+.306*m.sin(a),y+side*.13,-.975+.306*m.cos(a)),(.032,.01,.032),shell),o)
+    # Single broad pneumatic wheel, two enamel sidewalls and a floating fork.
+    wheel=empty((0,0,-.64))
+    b.context.view_layer.update()
+    parent(wheel,pivot)
+    wheels=[wheel]
+    def rolling(ob):
+        parent(ob,wheel)
+    rolling(cyl((0,0,-.64),.91,.54,tire,bevel=.139))
+    ink=cyan if team else red
+    for side in (-1,1):
+        for radius,depth,metal in [(.731,.258,dark),(.683,.275,steel),(.628,.304,ink),
+                                   (.505,.318,dark),(.35,.34,steel),(.281,.354,red)]:
+            rolling(cyl((0,side*depth,-.64),radius,.052,metal,bevel=.018))
+        for i in range(10):
+            a=tau*i/10
+            rolling(cyl((.436*m.sin(a),side*.344,-.64+.436*m.cos(a)),.044,.02,steel))
+        for i in range(3):
+            a=tau*i/3
+            rolling(sphere((.796*m.sin(a),side*.251,-.64+.796*m.cos(a)),(.05,.024,.049),yellow))
+        fork=tube([(0,side*.389,-.64),(-.21,side*.39,-.06),(-.14,side*.38,.41)],.094,steel)
+        parent(fork,pivot)
+        for radius,depth,metal in [(.235,.441,dark),(.181,.47,ink),(.112,.492,shell)]:
+            parent(cyl((0,side*depth,-.64),radius,.07,metal),pivot)
+    parent(cube((0,0,.382),(1.2,.96,.154),dark,.067),pivot)
     body=empty((0,0,-.51))
+    b.context.view_layer.update()
     parent(body,pivot)
     existing=set(b.data.objects)
     # Extruded profile with a rounded nose and short flat back.
@@ -223,17 +226,20 @@ def cart():
     o.rotation_euler.x=1.28
     for ob in set(b.data.objects)-existing:
         parent(ob,body)
+    body.location.z=.469
+    body.scale=(.73,.76,.73)
     if mode=='hero':
-        cam((9,-18,5.1),4.47)
-        pivot.rotation_euler.y=-.10
+        cam((8,-18,4.7),4.26)
+        s.camera.data.shift_y=.078
+        pivot.rotation_euler.y=.17
         render('hero'+str(team),720,36)
         return
-    cam((0,-20,0),4.55)
+    cam((0,-20,0),4.42)
     if mode=='model':
         s.frame_start,s.frame_end,s.render.fps=1,80,24
         s.render.resolution_x=s.render.resolution_y=720
         s.cycles.samples=36
-        pivot.name='01 • Giro de pista'
+        pivot.name='01 • Órbita'
         body.name='02 • Suspensión'
         for j,w in enumerate(wheels): w.name=f'03 • Rueda {j+1}'
         for j,label in [(1,'Rodaje'),(9,'Tirabuzón'),(41,'Giro'),(65,'Aterrizaje')]:
@@ -248,14 +254,14 @@ def cart():
     for i in range(80):
         a=tau*i/8
         for wheel in wheels: wheel.rotation_euler.y=a
-        body.scale.z=1+.016*m.sin(a)
+        body.scale.z=.73+.014*m.sin(a)
         body.rotation_euler.y=.015*m.cos(a)
         pivot.rotation_euler.x=tau*(i-8)/32 if 8<=i<40 else 0
         pivot.rotation_euler.z=tau*(i-40)/24 if 40<=i<64 else 0
         if i>=64:
             u=(i-64)/15
-            body.scale.z=1-.18*m.cos(tau*u)
-            body.rotation_euler.y=.11*m.sin(tau*u)
+            body.scale.z=.73*(1-.26*m.cos(tau*u)*m.exp(-u*2.7))
+            body.rotation_euler.y=.15*m.sin(tau*u)*m.exp(-u*2.3)
             pivot.rotation_euler.z=.25*m.sin(tau*u)
         if mode=='model':
             for element in wheels+[pivot,body]:
@@ -333,44 +339,6 @@ if mode=='pin':
     safety_pin(.22)
     cam((0,-20,1),4.90)
     render('pin',640,24)
-if mode=='mouth':
-    # Curved lips made with variable-radius swept rings.
-    lip=material('Chicle',(.86,.011,.147),.28,.03,.38,.16)
-    tongue=material('Lengua',(.954,.052,.26),.31,0,.25,.19)
-    def lip_mesh(upper):
-        vertices=[]
-        faces=[]
-        for i in range(73):
-            u=i/72
-            k=2*u-1
-            r=m.sin(pi*u)**.52
-            z=(1.03*r-.19*m.exp(-k*k*33)) if upper else (-.94*r)
-            for j in range(24):
-                a=tau*j/24
-                vertices.append((1.89*k,-.437*r+(.36*r+.02)*m.cos(a),z+(.301*r+.016)*m.sin(a)))
-                if i:
-                    t=i*24+j
-                    q=i*24+(j+1)%24
-                    faces.append((t-24,q-24,q,t))
-        mesh=b.data.meshes.new("Lip")
-        mesh.from_pydata(vertices,[],faces)
-        o=b.data.objects.new("Smile",mesh)
-        b.context.collection.objects.link(o)
-        o.data.materials.append(lip)
-        for p in mesh.polygons:p.use_smooth=True
-    lip_mesh(True)
-    lip_mesh(False)
-    sphere((0,.14,0),(1.72,.38,1.01),dark)
-    for i in range(10):
-        x=(i-4.5)*.291
-        tooth=cube((x,-.30+.24*x*x,.5-.15*x*x),(.303,.35,.581),shell,.09)
-        tooth.rotation_euler.y=x*.22
-    for j in [-1,1]:
-        b.ops.mesh.primitive_cone_add(vertices=48,radius1=.031,radius2=.212,depth=.99,location=(.97*j,-.386,.055),rotation=(0,.22*j,0))
-        obj(shell,.028)
-    o=melt([sphere((0,-.63,-.535),(.795,.56,.47),tongue),sphere((.017,-.955,-.905),(.756,.495,.565),tongue),sphere((.258,-1.25,-1.205),(.634,.358,.442),tongue)],.032,12)
-    cam((2,-22,-1.6),4.1)
-    render('mouth',660,24)
 if mode=='fruit':
     for i in [-1,1]:
         fruit=sphere((i*.70,0,-.52+i*.136),(.76,.72,.74),red)

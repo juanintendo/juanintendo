@@ -1,6 +1,6 @@
 # Jodaracers · el estudio de miniaturas
 
-Los dos modelos se construyeron en Blender 4.3.2 a partir de las fotos de los carritos. El script talla las cajas, añade letras en relieve, ejes, llantas, tapas y asas, e ilumina cada modelo con paneles grandes. El relieve fino, el brillo irregular y los rebotes magenta y cian dan a la superficie un aspecto de plastilina barnizada.
+Los dos modelos se construyeron en Blender 4.3.2 a partir de las fotos de los carritos. El script talla las cajas, añade letras en relieve, una horquilla, un neumático ancho con aros esmaltados, tapas y asas, e ilumina cada modelo con paneles grandes. El relieve fino, el brillo irregular y los rebotes magenta y cian dan a la superficie un aspecto de plastilina barnizada.
 
 ## Fotogramas de cada carrito
 
@@ -15,13 +15,28 @@ Abre los archivos de Blender y arrastra el cursor de tiempo para examinar las po
 
 La cámara de carrera mira directamente al costado del carrito. En Godot, la distancia recorrida elige la pose de rodaje. Al entrar en un tramo de acero, la posición sobre el riel determina el ángulo de giro. El carrito recorre los 32 fotogramas del tirabuzón en uno u otro sentido según el tramo.
 
-La pista se construye una vez por circuito. Su perfil siempre mide 12 píxeles lógicos de altura y cada segmento toma su color de la textura de esmalte o de acero. En las zonas de giro la superficie queda horizontal. Cada pose se apoya en el riel según el borde inferior de su silueta. Si cambias la forma o el encuadre del modelo, revisa los 32 valores de `CONTACT` en `scripts/view.gd`. Cada valor es la coordenada del límite inferior de la región opaca menos 80, medida en el fotograma de 160 × 160.
+La malla del riel se construye una vez por circuito y queda fija. El recorrido se integra por longitud de arco a intervalos de cuatro píxeles. El ángulo local controla las curvas y permite subir una pared de 90° o incluso sobrepasar la vertical. El radio de giro suma los seis píxeles del tubo y la distancia del pivote al borde del neumático. La proyección de ese radio sobre la normal local coloca la rueda a cada lado. El signo de la profundidad determina cuándo el tubo tapa parte de la cava.
 
-Si saltas a mitad del giro, la caja termina de rotar en el aire y pierdes el bono de esa sección. La cámara mantiene la escala y anticipa la caída. El contraluz mezcla el color elegido con la iluminación de la ciudad.
+## Los doce principios en carrera
 
-## Escena nocturna
+| Principio | Aplicación |
+| --- | --- |
+| Compresión y estiramiento | La caja se comprime antes del muelle y al aterrizar. La silueta se estira durante el despegue. |
+| Anticipación | La suspensión se carga al aproximarse a la rampa y una línea de puntos avisa del hueco. |
+| Puesta en escena | La cámara muestra la salida de la curva y deja el horizonte estable en las paredes. |
+| Acción directa y pose a pose | Las poses del modelo se combinan con partículas simuladas libremente. |
+| Acción continuada y superposición | La inclinación responde con inercia y la tapa rebota al recuperar altura. |
+| Aceleración y desaceleración | Las acrobacias suavizan la entrada y la salida del giro. |
+| Arcos | Los saltos siguen una trayectoria balística y los tornillos describen una hélice alrededor del tubo. |
+| Acción secundaria | Las banderas ondean y las estelas siguen la trayectoria reciente de la rueda. |
+| Ritmo | La velocidad regula el rodaje, el tiempo en el aire, el margen al saltar tarde y la velocidad de los trucos. |
+| Exageración | El impulso abre líneas de velocidad. Las caídas incluyen una voltereta antes de reaparecer. |
+| Dibujo sólido | La horquilla, las llantas y las caras de la cava se renderizan desde un modelo tridimensional. |
+| Atractivo | Las siluetas compactas conservan los colores, los rótulos propios y la iluminación de contorno. |
 
-`prism.gdshader` dibuja el cielo, el sol a franjas de Oso Ácido, el eclipse de Boca Disco y la cuadrícula del horizonte. Los edificios y los objetos de primer plano se desplazan a velocidades distintas. `print.gdshader` proyecta las miniaturas del oso y la boca en semitonos o caracteres de la tipografía del juego. `gel.gdshader` ilumina el contorno de los carritos.
+## Escenas nocturnas
+
+Cada circuito recorre cinco fondos. En Oso Ácido la ciudad da paso a un remolino de tinta, franjas de caramelo, un eclipse solar y una bandera psicodélica. Pulso Polar atraviesa un eclipse frío, ondas de sonido, un túnel cuadrado, una aurora y cristales. Los cambios se activan por distancia. El oso, el imperdible, la paleta, el disco, el casete y la proyección ASCII ocupan cada uno una sola zona del recorrido.
 
 ## Regeneración opcional
 
@@ -35,7 +50,7 @@ for team in 0 1; do
     blender -b -t 4 --factory-startup --python-exit-code 1 --python tools/studio.py -- "$job" "$team"
   done
 done
-for job in bear pin mouth fruit; do
+for job in bear pin fruit; do
   blender -b -t 4 --factory-startup --python-exit-code 1 --python tools/studio.py -- "$job"
 done
 python3 tools/art.py

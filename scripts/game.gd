@@ -16,7 +16,9 @@ var jump := false
 var move := -1
 var before_pause := State.RACE
 var brake_finger := -1
+var coast := 0.0
 var shake := 0.0
+var camera_offset := Vector2(150,151)
 
 func _ready():
 	load_art()
@@ -40,7 +42,8 @@ func begin():
 	track_time = 0.0
 	camera_floor = 0
 	shake = 0
-	cam = Vector2(-150,-151)
+	camera_offset = Vector2(150,151)
+	cam = -camera_offset
 	player = Racer.new()
 	cpu = Racer.new()
 	cpu.ai = true
@@ -52,8 +55,8 @@ func begin():
 	jump = false
 	move = -1
 	brake_finger = -1
-	record = saves.get_value("noche/"+course.title,"best",0.0)
-	ghost = saves.get_value("noche/"+course.title,"ghost",PackedVector2Array())
+	record = saves.get_value("orbita/"+course.title,"best",0.0)
+	ghost = saves.get_value("orbita/"+course.title,"ghost",PackedVector2Array())
 	ghost_active = mode == Mode.TRIAL and not ghost.is_empty()
 	ghost_pos = Vector2.ZERO
 	run = PackedVector2Array([Vector2.ZERO])
@@ -61,14 +64,15 @@ func begin():
 	sound.song(course.stage)
 
 func finish():
-	state = State.RESULTS
+	state = State.COAST
+	coast = .82
 	track_time = player.finish
 	sound.play("finish")
 	if mode!=Mode.SHOW and (record==0 or record>track_time):
 		record = track_time
 		is_record = true
-		saves.set_value("noche/"+course.title,"best",record)
-		saves.set_value("noche/"+course.title,"ghost",run)
+		saves.set_value("orbita/"+course.title,"best",record)
+		saves.set_value("orbita/"+course.title,"ghost",run)
 		saves.save(save_path)
 
 func pause():
@@ -199,12 +203,13 @@ func _input(e: InputEvent):
 func fx(id: String):
 	sound.play(id)
 	if id=="crash": shake = .17
-	if id not in ["spring","boost","crash","land","jump","fruit"]:
+	if id=="return": trail.clear()
+	if id not in ["spring","boost","crash","land","jump","fruit","return","jet","slow"]:
 		return
 	var tint := RED if id=="crash" else (BLUE if id=="fruit" else YELLOW)
 	for i in (17 if id in ["crash","boost"] else 5):
 		particles.append({
-			"pos":Vector2(player.x,player.y-(23 if id=="fruit" else 3)),
+			"pos":cart_at(player.x,player.y,player.grounded),
 			"vel":Vector2(randf_range(-139,92),randf_range(-129,-23)),
 			"color":tint if i%2 else WHITE,"life":randf_range(.13,.35)
 		})
@@ -220,16 +225,17 @@ func update_fx(dt: float):
 	trail.append(cart_at(player.x,player.y,player.grounded))
 	if trail.size()>26:
 		trail.pop_front()
-	# Side camera at constant magnification. Follow the road, never the cart roll.
-	var road := course.height(player.x)
-	var ahead := course.height(player.x+78)
-	var ground := minf(road*.72+ahead*.28,player.y+74)
-	# On a high jump preserve room below the front wheels to see the landing.
-	if not player.grounded:
-		var landing := course.height(player.x+clampf(player.vx*.48,60,180))
-		ground = maxf(ground,minf(landing-76,player.y+84))
-	camera_floor = lerpf(camera_floor,ground,1-exp(-11*dt))
-	cam = Vector2(player.x-150,minf(camera_floor,player.y+84)-151)
+	# Follow arc distance, anticipating the tangent without rotating the horizon.
+	var foot := course.point(player.x)
+	var ahead := course.point(player.x+104)-foot
+	var airborne := clampf(foot.y-player.y-70,0,240)
+	var offset := Vector2(92-.87*ahead.x,clampf(-ahead.y*.38,-42,33)+airborne)
+	if not player.grounded: offset.y = maxf(airborne,offset.y)
+	var target := Vector2(150,151)+offset
+	camera_offset = camera_offset.lerp(target,1-exp(-dt*12))
+	camera_offset.y = maxf(camera_offset.y,foot.y-player.y+62)
+	camera_floor = clampf((foot.y-camera_offset.y+151)*.26,-90,90)
+	cam = foot-camera_offset
 	if shake>0:
 		shake -= dt
 		cam += Vector2(randf_range(-2,2),randf_range(-2,2))
@@ -248,6 +254,18 @@ func _physics_process(dt: float):
 			sound.play("go")
 		elif old != ceili(countdown):
 			sound.play("tick")
+	elif state==State.COAST:
+		coast -= dt
+		player.vx = move_toward(player.vx,0,dt*620)
+		player.x += dt*player.vx*.57
+		player.wheel = fmod(player.wheel+dt*player.vx/9.3,TAU)
+		player.y = move_toward(player.y,course.height(player.x),dt*470)
+		player.tilt = move_toward(player.tilt,0,dt*5)
+		player.lean = move_toward(player.lean,0,dt*2)
+		player.trick = -1
+		player.grounded = true
+		player.message_time = 0
+		if coast<=0: state = State.RESULTS
 	elif state==State.RACE:
 		var accel := touch or Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)
 		var brake := brake_finger>=0 or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A)

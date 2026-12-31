@@ -6,9 +6,14 @@ uniform vec4 neon : source_color = vec4(1.);
 uniform float eclipse = 0.;
 uniform float paint_mix = 0.;
 uniform float width_px = 2.;
+uniform bool racing = false;
+uniform bool back = false;
+uniform vec4 rail;
 uniform float ghost = 1.;
 
 void fragment(){
+	if(racing && (SCREEN_UV.y<.106 || SCREEN_UV.y>.894)) discard;
+	if(back && abs(dot(SCREEN_UV*vec2(480.,270.)-rail.xy,rail.zw)) < 6.) discard;
 	vec4 tex = texture(TEXTURE,UV);
 	vec2 d = width_px * TEXTURE_PIXEL_SIZE;
 	float left = texture(TEXTURE,UV-vec2(d.x,0.)).a;

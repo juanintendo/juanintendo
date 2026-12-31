@@ -16,7 +16,7 @@ const DIM := Color("bfb4d9")
 const PAINT := [Color("fff5d8"),Color("34ebe4"),Color("ff5499"),Color("ffb127"),Color("a278ff"),Color("ccfc0c")]
 enum Mode { DUEL, TRIAL, SHOW }
 const MODES := ["DUELO CPU", "CRONO", "EXHIBICIÓN"]
-enum State { MENU, HELP, COUNT, RACE, PAUSE, RESULTS }
+enum State { MENU, HELP, COUNT, RACE, COAST, PAUSE, RESULTS }
 
 var state := State.MENU
 var course := Course.new(0)
@@ -83,7 +83,7 @@ const TEAMS := ["EFE","TÍO RICO"]
 const FLAVOURS := ["ORIGINAL","MENTA","FRESA","MANGO","UVA","LIMA"]
 
 func load_art():
-	for name in ["hero0","hero1","cart0","cart1","bear","pin","mouth","fruit","lane0","lane1","city0","city1"]:
+	for name in ["hero0","hero1","cart0","cart1","bear","pin","fruit","lane0","lane1","city0","city1"]:
 		images[name] = load("res://art/%s.png" % name)
 	sky.size = Vector2(480,270)
 	sky.show_behind_parent = true
@@ -114,7 +114,7 @@ func show_cart(slot: int, pos: Vector2, width: float, angle: float, frame: int, 
 	var side := team if slot==1 else 1-team
 	var big := frame<0
 	var tint := paint if slot==1 else 0
-	s.visible = state in [State.MENU,State.COUNT,State.RACE]
+	s.visible = state in [State.MENU,State.COUNT,State.RACE,State.COAST]
 	s.texture = images[("hero" if big else "cart")+str(side)]
 	s.hframes = 1 if big else 10
 	s.vframes = 1 if big else 8
@@ -131,6 +131,8 @@ func show_cart(slot: int, pos: Vector2, width: float, angle: float, frame: int, 
 	mat.set_shader_parameter("neon",cast)
 	mat.set_shader_parameter("width_px",8.0 if big else 2.4)
 	mat.set_shader_parameter("ghost",opacity)
+	mat.set_shader_parameter("back",false)
+	mat.set_shader_parameter("racing",not big)
 
 func picture(id: String,pos: Vector2,w: float,rot:=0.0,tint:=Color.WHITE):
 	draw_set_transform_matrix(Transform2D(rot,pos))
@@ -155,12 +157,12 @@ func stars(advance: float):
 func menu():
 	stars(clock*8)
 	var bob := sin(floorf(clock*12)*.27)
-	show_cart(1,Vector2(350,97+1.5*bob),219,-.12+.02*bob,-1)
+	show_cart(1,Vector2(350,97+1.5*bob),196,-.08+.02*bob,-1)
 	glint(Vector2(443,45),12,INK)
 	glint(Vector2(443,45),9,WHITE)
 	glint(Vector2(268,47),9,INK)
 	glint(Vector2(268,47),6,WHITE)
-	picture("bear" if course.stage==0 else "mouth",Vector2(450,161+bob*2),82,.34)
+	picture("bear" if course.stage==0 else "pin",Vector2(450,161+bob*2),82,.34)
 	picture("fruit",Vector2(241,140-bob*2),38,-.31)
 	slab(28,9,175,15,INK)
 	label(116,13,"JODAGRÁFICA PRESENTA",WHITE,1,1,2)
@@ -203,7 +205,7 @@ func menu():
 	label(92,254,"COLOR" if touch else ("Y COLOR" if pad else "TAB COLOR"),WHITE)
 	label(171,254,"AYUDA" if touch else ("X AYUDA" if pad else "H AYUDA"),WHITE)
 	label(249,254,("AUDIO " if touch else "M AUDIO ") + ("NO" if sound.muted else "SÍ"),DIM)
-	label(462,254,"JUGAR" if touch else ("A JUGAR" if pad else "ENTER JUGAR"),YELLOW,1,2)
+	label(462,254,("" if touch else ("A " if pad else "ENTER "))+("VER" if mode==Mode.SHOW else "JUGAR"),YELLOW,1,2)
 	if sound.notice_time>0:
 		rect(0,246,480,24,INK)
 		label(240,254,sound.notice,BLUE,1,1)
@@ -231,8 +233,8 @@ func controls():
 		label(320,y,rows[i][2],BLUE)
 	rect(93,158,289,1,PURPLE)
 	label(237,170,"EN EL AIRE, ENLAZA TRUCOS. ATERRIZA RECTO.",WHITE,1,1)
-	label(237,185,"CADA COMBO DA TURBO. REPETIR PUNTÚA MENOS.",WHITE,1,1)
-	label(237,200,"AMARILLO SALTA / ACERO AZUL GIRA Y SUMA 500",BLUE,1,1)
+	label(237,185,"SALTA ROJO Y HUECOS. VERDE DA VELOCIDAD.",WHITE,1,1)
+	label(237,200,"EN EL TORNILLO PULSA SALTO EN EL ARO DORADO.",BLUE,1,1)
 	label(237,214,"ARRASTRA TU MP3 U OGG AL MENÚ PARA PONER MÚSICA.",DIM,1,1)
 	label(237,231,"A  VOLVER" if pad else "ENTER  VOLVER",YELLOW,1,1,1)
 
@@ -241,75 +243,126 @@ func checkers(x: int,y: int,n: int):
 		for j in 3:
 			rect(x+i*4,y+j*4,4,4,WHITE if (i+j)%2==0 else INK)
 
+# Every landmark has one position. The horizon, projections and rail travel at
+# different rates so the racing line remains legible during the colour changes.
 func scenery():
+	var progress := player.x/course.length
 	var skyline := images["city"+str(course.stage)] as Texture2D
 	var horizon := 202-roundf(camera_floor*.16)
-	var offset := roundf(fposmod(cam.x*.18,960))
-	draw_texture_rect_region(skyline,Rect2(0,horizon-112,480,112),Rect2(offset,0,480,112))
-	rect(0,horizon,480,1,Color("c357ff") if course.stage else Color("ff4480"))
-	# Halftone projections drift behind the skyline, with room between motifs.
-	var advance := cam.x*.31
-	for j in 2:
-		var i := floori((advance+104)/422)+j
-		var art := projections[j]
-		art.visible = true
-		art.texture = images["mouth" if course.stage else "bear"]
-		art.position = Vector2(i*422+104-advance,102-camera_floor*.18+5*sin(clock*.9))
-		art.rotation = -.22+.09*sin(clock*.63)
-		art.scale = Vector2.ONE*(146.0 if course.stage else 156.0)/art.texture.get_width()
-		art.material.set_shader_parameter("stage",float(course.stage))
-		art.material.set_shader_parameter("pulse",clock)
-		art.material.set_shader_parameter("letters",bool(posmod(i+course.stage,2)))
-	var tint := Color("ceb6ea").lerp(Color("7767a5"),eclipse*.74)
-	for p in course.moulds:
-		if p<cam.x-170 or p>cam.x+650: continue
-		var center := Vector2(p,course.height(p))-cam
-		if course.stage==0:
-			picture("bear",center+Vector2(-19,78),235,-.19,tint)
-		else:
-			picture("mouth",center+Vector2(0,83),245,-.04,tint)
-	for p in course.pins:
-		if p<cam.x-218 or p>cam.x+698: continue
-		picture("pin",Vector2(p,course.height(p)+66)-cam,396,1.66,tint)
+	var offset := roundf(fposmod(player.x*.19,960))
+	var fade := (1-smoothstep(.12,.22,progress))*(1.0-eclipse)
+	if fade>0:
+		draw_texture_rect_region(skyline,Rect2(0,horizon-112,480,112),Rect2(offset,0,480,112),Color(1,1,1,fade))
+		rect(0,horizon,480,1,Color(BLUE if course.stage else RED,fade))
+	var x := player.x
+	if course.stage==0:
+		var bear := projections[0]
+		bear.visible = x<2270
+		bear.texture = images["bear"]
+		bear.position = Vector2(525-x*.31,106-camera_floor*.2+4*sin(clock*.9))
+		bear.rotation = -.31+.09*sin(clock*.63)
+		bear.scale = Vector2.ONE*184/bear.texture.get_width()
+		bear.material.set_shader_parameter("stage",0.0)
+		bear.material.set_shader_parameter("pulse",clock)
+		if absf(x-2032)<572:
+			picture("pin",course.point(2032)-cam+Vector2(-16,77),449,1.66,Color("a379da"))
+		if absf(x-7320)<1200:
+			# A single large, striped rocket pop on the way out of the vortex.
+			var p := Vector2(264+(7320-x)*.31,136)
+			draw_set_transform(p,.34)
+			draw_line(Vector2(0,39),Vector2(0,106),Color("f7ac69"),13,true)
+			for i in 3:
+				var col: Color = [RED,WHITE,BLUE][i]
+				var yy := -52+i*33
+				draw_line(Vector2(0,yy),Vector2(0,yy+22),col,66,true)
+			draw_line(Vector2(-17,-52),Vector2(-17,-22),Color(1,1,1,.62),6,true)
+			draw_set_transform_matrix(Transform2D.IDENTITY)
+	else:
+		var disc := Vector2(506-x*.345,104)
+		if x<1800:
+			draw_circle(disc,83,Color("0e0629"))
+			for i in 20:
+				draw_arc(disc,27+i*2.7,0,TAU,92,Color("433467"),.7,true)
+			for i in 4:
+				var a := clock*1.6+i*PI*.5
+				for j in 17:
+					draw_arc(disc,32+j*2.8,a,a+.18,7,Color(BLUE if i%2 else RED,.54),1.6,true)
+			draw_circle(disc,25,Color("fa376f"))
+			draw_circle(disc,8,INK)
+			draw_circle(disc,3,WHITE)
+		if absf(x-6784)<1150:
+			var p := Vector2(310+(6784-x)*.36,103)
+			draw_set_transform(p,-.22)
+			draw_rect(Rect2(-97,-62,194,124),INK)
+			draw_rect(Rect2(-94,-59,188,118),Color("6551aa"))
+			draw_rect(Rect2(-87,-50,174,86),WHITE)
+			for j in 3: rect(-87,-22+j*11,174,11,[RED,YELLOW,BLUE][j])
+			label(0,-42,"LADO B   /   JODA",INK,1,1,2)
+			for i in [-1,1]:
+				var c := Vector2(i*43,-4)
+				draw_circle(c,23,INK)
+				for k in 6:
+					draw_circle(c+Vector2.from_angle(k*TAU/6+clock*4)*12,3,WHITE)
+			draw_set_transform_matrix(Transform2D.IDENTITY)
+		# ASCII ice projection in the final act.
+		if absf(x-15850)<1020:
+			var art := projections[1]
+			art.visible = true
+			art.texture = images["fruit"]
+			art.position = Vector2(330+(15850-x)*.45,112)
+			art.rotation = -.27
+			art.scale = Vector2.ONE*.88
+			art.material.set_shader_parameter("stage",1.0)
+			art.material.set_shader_parameter("letters",true)
+			art.material.set_shader_parameter("pulse",clock)
+	if player.blast>0:
+		var a := course.angle_at(x)
+		for j in 27:
+			var pos := Vector2(fposmod(j*113.0-x*1.4,680)-340,fposmod(j*193.0,480)-240)
+			if absf(pos.y)<53: continue
+			pos = pos.rotated(a)+Vector2(240,136)
+			draw_line(pos,pos+Vector2.from_angle(a)*(11+j%7*6),Color(BLUE if j%2 else WHITE,.38*minf(1,player.blast*4)),1)
 
-const CART_SIZE := 60.0
-# Distance from axle animation pivot to silhouette bottom in each 160px studio frame.
-const CONTACT := [48,54,57,58,57,55,50,44,38,38,43,48,51,55,56,57,56,58,59,56,51,47,42,38,38,44,50,55,57,58,57,54]
-
+const CART_SIZE := 45.0
+const REST := CART_SIZE*1.55/4.42
+const HALF := 6.0
 func roll_pose(angle: float) -> int:
 	return posmod(roundi(angle*32.0/TAU),32)
 
+# The wheel follows the surface of a solid cylinder. Project the radius onto
+# the local normal, not onto world Y. The depth coordinate selects the far side.
 func cart_at(x: float,y: float,grounded:=true) -> Vector2:
-	var roll := course.roll(x) if grounded else 0.0
-	var radius: float = CONTACT[roll_pose(roll)] * CART_SIZE/160.0
-	var up := Vector2(course.slope(x),-1).normalized() if grounded else Vector2.UP
-	return Vector2(x,y)+up*radius
+	var p := course.point(x)
+	if not grounded: return Vector2(p.x,y-REST)
+	var theta := course.roll(x)
+	return p+course.normal(x)*((HALF+REST)*cos(theta)-HALF)
 
-# Build once per circuit. The mesh contains no moving parts. Each section selects
-# its own row of the material atlas, with two distinct UVs at a shared seam.
+func axis(x: float) -> Vector2:
+	return course.point(x)-course.normal(x)*HALF
+
 var lane_stage := -1
 func build_lane():
 	var vertices := PackedVector2Array()
 	var uvs := PackedVector2Array()
-	var upper := Vector2(-512,course.height(-512))
-	var depth := Vector2(0,12)
-	var section := 0
-	for x in range(-512,int(course.length)+512,4):
-		var next := Vector2(x+4,course.height(x+4))
+	for x in range(-512,int(course.length)+512,Course.STEP):
+		if course.gap_at(x): continue
+		var b := x+Course.STEP
+		var top := course.point(x)
+		var end := course.point(b)
+		var low := top-course.normal(x)*12
+		var bottom := end-course.normal(b)*12
 		var t := 0.0
 		var u := x/128.0
-		if section<course.twists.size():
-			var span: Vector2 = course.twists[section]
-			if x>=span.x:
+		for span: Vector4 in course.twists:
+			if x<span.x: break
+			if x<span.x+absf(span.y):
 				t = .5
 				u = (x-span.x)/128.0
-				if x+4>=span.x+absf(span.y):
-					section += 1
-		var v := u+4.0/128.0
-		vertices.append_array([upper,upper+depth,next,next,upper+depth,next+depth])
+				break
+		var v := u+Course.STEP/128.0
+		vertices.append_array([top,low,end,end,low,bottom])
 		uvs.append_array([Vector2(u,t),Vector2(u,t+.5),Vector2(v,t),
 			Vector2(v,t),Vector2(u,t+.5),Vector2(v,t+.5)])
-		upper = next
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX] = vertices
@@ -318,71 +371,132 @@ func build_lane():
 	lane_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
 	lane_stage = course.stage
 
+func place(x: float):
+	draw_set_transform(course.point(x)-cam,course.angle_at(x))
+
+func flag(x: float):
+	var p := course.point(x)-cam
+	if x==0: p.x -= 62
+	if p.x< -80 or p.x>560: return
+	var t := clock*6
+	draw_set_transform(p)
+	rect(-2,-95,4,95,INK)
+	rect(-1,-93,2,93,DIM)
+	draw_circle(Vector2(0,-94),3,YELLOW)
+	for i in 27:
+		var u := i*2.0
+		var dy := sin(u*.136-t)*u*.081
+		var off := sin((u+2)*.136-t)*(u+2)*.081
+		for j in 4:
+			var y := -91+j*7.0
+			var col := WHITE if (floori(i/3.0)+j)%2==0 else INK
+			quad([Vector2(u,y+dy),Vector2(u+2,y+off),Vector2(u+2,y+7+off),Vector2(u,y+7+dy)],col)
+	slab(-4,-59,47,13,INK,2)
+	label(19,-56,"SALIDA" if x==0 else "META",YELLOW,1,1)
+	checkers(56 if x==0 else -6,0,3)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
 func road():
 	if lane_stage!=course.stage: build_lane()
-	var stop := cam.x+516
-	var top := PackedVector2Array()
-	for x in range(floori(cam.x/4)*4-8,ceili(stop),4):
-		top.append(Vector2(x,course.height(x)+6)-cam)
-	draw_polyline(top,Color("61145954"),21,true)
-	draw_polyline(top,Color("08031f"),15,true)
+	var run := PackedVector2Array()
+	for x in range(floori(player.x/8.0)*8-648,ceili(player.x)+780,8):
+		var hole := course.gap_at(x)
+		if hole or x>player.x+771:
+			if run.size()>1:
+				draw_polyline(run,Color("9f48fd52"),21,true)
+				draw_polyline(run,INK,15,true)
+			run.clear()
+		elif not hole: run.append(axis(x)-cam)
 	draw_mesh(lane_mesh,images["lane"+str(course.stage)],Transform2D(0,-cam))
-	for span: Vector2 in course.twists:
-		if span.x>stop: break
-		if span.x+absf(span.y)<cam.x-20: continue
-		var entry := Vector2(span.x,course.height(span.x))-cam
-		for edge in [entry,entry+Vector2(absf(span.y),0)]:
-			rect(edge.x-2,edge.y-1,4,14,BLUE)
-			rect(edge.x-1,edge.y-1,2,14,Color.WHITE)
-		# Luminous chevrons on the approach, clear of the driving line.
-		for j in 3:
-			var p := entry+Vector2(8+j*9,20)
-			var col := BLUE if int(clock*8)%3==j else Color("6374c8")
-			draw_polyline(PackedVector2Array([p+Vector2(-4,-3),p,p+Vector2(-4,3)]),col,2)
-	for gx in [0.0,course.length]:
-		if gx==0 and state==State.COUNT: continue
-		if absf((gx-cam.x)-240)>305: continue
-		var p := Vector2(gx,course.height(gx))-cam
-		rect(p.x-3,p.y-98,6,92,INK)
-		rect(p.x,p.y-97,1,87,DIM)
-		rect(p.x-49,p.y-118,98,27,INK)
-		for j in [-1,1]:
-			checkers(int(p.x)+j*38-8,int(p.y)-111,4)
-		label(p.x,p.y-108,"SALIDA" if gx==0 else "META",WHITE,1,1)
-		checkers(int(p.x)-6,int(p.y)-6,3)
+	for span: Vector4 in course.twists:
+		if player.x<span.x-700 or player.x>span.x+absf(span.y)+480: continue
+		for d in [0,.5,1.0]:
+			var s: float = span.x+absf(span.y)*d
+			place(s)
+			rect(-3,-2,6,16,BLUE if d!=.5 else YELLOW)
+			rect(-1,-1,2,14,WHITE)
+			if d==.5:
+				draw_arc(Vector2(0,6),25+sin(clock*8)*2,0,TAU,40,YELLOW,1.5,true)
+				draw_arc(Vector2(0,6),30,0,TAU,48,Color(YELLOW,.34),1,true)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+	for start in course.jets:
+		if absf(start-player.x)>650: continue
+		for j in 10:
+			place(start+j*15)
+			rect(-1,-1,16,14,Color("17fca5"))
+			var k := int(clock*25)%10
+			draw_polyline(PackedVector2Array([Vector2(3,0),Vector2(10,6),Vector2(3,12)]),WHITE if j==k else INK,3)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
 	for gx in course.springs:
-		if absf((gx-cam.x)-240)>278: continue
-		var p := Vector2(gx,course.height(gx))-cam
-		draw_set_transform_matrix(Transform2D(atan(course.slope(gx)),p))
-		slab(-28,-2,56,16,INK)
-		slab(-26,-1,52,14,YELLOW)
+		if absf(gx-player.x)>560: continue
+		place(gx)
+		slab(-25,-2,51,16,INK)
+		slab(-23,-1,47,14,YELLOW)
 		for j in 3:
 			var a := Vector2(-19+j*14,10-int(clock*18)%3)
 			draw_polyline(PackedVector2Array([a,a+Vector2(5,-6),a+Vector2(10,0)]),INK,3)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
+	for mark in course.traps:
+		var gx := absi(mark)
+		if absf(gx-player.x)>580: continue
+		place(gx)
+		rect(-25,-1,50,14,INK)
+		for i in 6:
+			var k := -24+i*8
+			if mark>0:
+				draw_circle(Vector2(k+4,-1),5+2*sin(clock*7+i),RED)
+				rect(k,0,9,10,Color("b20b5c"))
+				draw_circle(Vector2(k+4,-2),1.5,WHITE)
+			else:
+				quad([Vector2(k,11),Vector2(k+4,-10-3*sin(clock*9+i)),Vector2(k+8,11)],RED)
+				rect(k+3,-8,2,6,WHITE)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+	for hole: Vector2 in course.gaps:
+		if absf(hole.x-player.x)>620: continue
+		for gx in [hole.x-4,hole.x+hole.y+4]:
+			place(gx)
+			rect(-4,-2,8,16,INK)
+			rect(-3,-1,6,14,RED)
+			for j in 3: rect(-3,1+4*j,6,2,WHITE)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+		for j in 8:
+			var t := j/7.0
+			draw_circle(course.point(hole.x+t*hole.y)-cam-Vector2(0,13+45*sin(PI*t)),1.6,Color(YELLOW,.74))
 	for i in range(player.cherry,course.fruit.size()):
 		var gx: float = course.fruit[i]
-		if gx>stop: break
-		var p := Vector2(gx,course.height(gx)-65+sin(clock*5)*3)-cam
-		draw_circle(p,19,Color("270b39c0"))
-		draw_arc(p,19,0,TAU,32,YELLOW,1.5,true)
-		picture("fruit",p,32,sin(clock*4)*.1)
-		glint(p+Vector2(-12,-13),4.5,WHITE)
+		if gx>player.x+560: break
+		var p := course.point(gx)+Vector2(0,-67+sin(clock*5)*3)-cam
+		draw_circle(p,15,Color("270b39c0"))
+		draw_arc(p,15,0,TAU,32,YELLOW,1,true)
+		picture("fruit",p,26,sin(clock*4)*.1)
+		glint(p+Vector2(-10,-10),4,WHITE)
+	flag(0)
+	flag(course.length)
 
 func rider(r: Racer, other: bool):
 	var spot := cart_at(r.x,r.y,r.grounded)-cam
-	if spot.x < -48 or spot.x > 480+48: return
+	if spot.x< -48 or spot.x>528 or spot.y< -56 or spot.y>330: return
 	var t := smoothstep(0,1,r.phase)
-	var angle := r.tilt + .023*sin(r.wheel*.37)*r.vx/405 - .105*smoothstep(180,410,r.vx)
+	var angle := r.tilt+r.lean
 	var frame := posmod(roundi(r.wheel*8.0/TAU),8)
-	var roll := course.roll(r.x) if r.grounded else r.air_roll
+	var roll := course.roll(r.x) if r.grounded else 0.0
 	if roll!=0:
 		frame = 8+roll_pose(roll)
-		angle = 0
-	if r.stun>0:
-		angle += TAU*r.stun/.34
+		angle = course.angle_at(r.x)
+	elif r.grounded:
+		# Lean about the wheel axle, preserving its tangent contact.
+		var axle := Vector2.DOWN*(CART_SIZE*.64/4.42)
+		spot += axle.rotated(r.tilt)-axle.rotated(angle)
+	if r.fall>0:
+		var u := 1-r.fall/Racer.RETURN_TIME
+		spot += Vector2(u*42,u*u*244)
+		angle += TAU*u*1.32
+	elif r.stun>0:
+		angle += TAU*r.stun/Racer.CRASH_TIME
+	elif r.shock>0:
+		angle -= TAU*r.shock/.45
 	elif r.impact>0 and roll==0:
-		frame = 64+clampi(roundi(15*(1-r.impact/.14)),0,15)
+		frame = 64+clampi(roundi(15*(1-r.impact/.22)),0,15)
 	match r.trick:
 		0: angle += TAU*t
 		1: angle -= TAU*t
@@ -390,22 +504,40 @@ func rider(r: Racer, other: bool):
 		3:
 			frame = 8+posmod(roundi(t*32),32)
 			angle -= PI*sin(t*PI)*.33
-	var p := Vector2(r.x,course.height(r.x))-cam
-	var dx := Vector2(18,course.slope(r.x)*18)
-	draw_line(p-dx,p+dx,Color("1205289f"),2,true)
-	if not other and r.turbo>0 and trail.size()>1:
+	if not other and (r.turbo>0 or r.blast>0 or roll!=0) and trail.size()>1:
 		for i in range(1,trail.size()):
 			var f := float(i)/trail.size()
 			for j in 3:
-				var off := Vector2(0,(j-1)*4*f)
-				draw_line(trail[i-1]-cam+off,trail[i]-cam+off,Color([RED,YELLOW,BLUE][j],.86*f),f*5+1)
-	var overlap := absf(player.x-cpu.x)<60 and absf(player.y-cpu.y)<49
+				var off := Vector2(0,(j-1)*3*f).rotated(r.tilt)
+				draw_line(trail[i-1]-cam+off,trail[i]-cam+off,Color([RED,YELLOW,BLUE][j],.76*f),f*3+1)
+	var overlap := absf(player.x-cpu.x)<42 and absf(player.y-cpu.y)<36
 	if other and overlap and absf(player.x-cpu.x)<3: return
-	show_cart(0 if other else 1,spot,CART_SIZE,angle,frame,.65 if other and overlap else 1.0)
-	if other and overlap: return
+	var slot := 0 if other else 1
+	var opacity := .63 if (other and overlap) or (r.recovery>0 and int(clock*14)%2==0) else 1.0
+	show_cart(slot,spot,CART_SIZE,angle,frame,opacity)
+	var s := carts[slot]
+	if sin(roll)<0:
+		s.material.set_shader_parameter("back",true)
+		s.material.set_shader_parameter("rail",Vector4(axis(r.x).x-cam.x,axis(r.x).y-cam.y,course.normal(r.x).x,course.normal(r.x).y))
+	var squash := sin(PI*clampf(r.airtime/.13,0,1)) if not r.grounded else 0.0
+	if r.impact>0 and roll==0: squash = -.65*sin(PI*r.impact/.22)
+	if r.grounded and roll==0 and r.spring<course.springs.size():
+		var until: float = course.springs[r.spring]-r.x
+		if until>0 and until<84:
+			squash = -.9*(1-smoothstep(23,84,until))
+	s.scale *= Vector2(1-.12*squash,1+.12*squash)
+	if r.grounded: s.position += course.normal(r.x)*REST*.12*squash
+	if (other and overlap) or r.fall>0 or spot.y<27 or spot.y>242: return
+	if roll!=0:
+		# Keep the marker in a stable place while the rider circles the rail.
+		var pin := axis(r.x)-cam+Vector2(-39,-31)
+		if pin.y>=33 and pin.y<=215:
+			draw_circle(pin,5,INK)
+			draw_circle(pin,3,BLUE if other else YELLOW)
+		return
 	var pos := spot.round()
-	var y := maxf(34,pos.y-38)
-	if y>pos.y-34: pos.x += 52
+	if absf(sin(angle))>.68 or pos.y<66: pos += Vector2(39,29)
+	var y := clampf(pos.y-33,34,214)
 	if not other and r.trick!=-1:
 		slab(pos.x-26,y,52,13,INK,3)
 		label(pos.x,y+3,Racer.TRICKS[r.trick],YELLOW,1,1)
@@ -414,6 +546,35 @@ func rider(r: Racer, other: bool):
 		var tag := "CPU" if other else "TÚ"
 		if mode==Mode.SHOW: tag = "2" if other else "1"
 		label(pos.x,y+3,tag,BLUE if other else YELLOW,1,1)
+
+func warning():
+	var caption := ""
+	var col := RED
+	var nearest := 1.0e6
+	for hole: Vector2 in course.gaps:
+		var dx := hole.x-player.x
+		if dx>=0 and dx<nearest:
+			caption = "MEGASALTO" if hole.y>250 else "SALTA   /   VACÍO"
+			nearest = dx
+			if hole.y>250: col = YELLOW
+	for trap in course.traps:
+		var dx := absi(trap)-player.x
+		if dx>=0 and dx<nearest:
+			col = RED
+			caption = "SALTA   /   JARABE" if trap>0 else "SALTA   /   DESCARGA"
+			nearest = dx
+	if nearest>maxf(219,player.vx*.84):
+		caption = ""
+		if player.twist_index<course.twists.size():
+			var span: Vector4 = course.twists[player.twist_index]
+			var t := (player.x-span.x)/absf(span.y)
+			if t>.15 and t<.58 and player.pulse!=player.twist_index and mode!=Mode.SHOW:
+				caption = "SALTO EN EL ARO"
+				col = YELLOW if t>.413 else BLUE
+	if caption:
+		var y := 186 if touch else 211
+		slab(160,y,160,17,INK)
+		label(240,y+5,caption,col,1,1,1)
 
 func hud():
 	var winning := player.x >= cpu.x if cpu.finish < 0 else (player.finish >= 0 and player.finish <= cpu.finish)
@@ -438,9 +599,9 @@ func hud():
 	slab(-10,237,135,27,INK)
 	label(10,244,"%03d" % roundi(player.vx*.36),WHITE,2)
 	label(53,249,"KM/H",DIM)
-	label(91,249,"TURBO",YELLOW if player.turbo>0 else PURPLE)
+	label(91,249,"NITRO" if player.blast>0 else "TURBO",YELLOW if player.turbo>0 or player.blast>0 else PURPLE)
 	for i in 12:
-		slab(124+i*9,247,10,11,(YELLOW if i<9 else RED) if i<ceil(player.turbo*4) else NAVY,3)
+		slab(124+i*9,247,10,11,(YELLOW if i<9 else RED) if i<ceil(player.turbo*4) or player.blast>0 else NAVY,3)
 	slab(341,237,150,27,INK)
 	label(358,244,"%06d" % player.points,YELLOW,2)
 	label(442,249,"PTS",DIM)
@@ -461,6 +622,7 @@ func hud():
 		label(384,44,"COMBO X%d" % player.chain,YELLOW)
 		rect(377,55,91*player.chain_time/1.45,2,YELLOW)
 	if state==State.RACE:
+		warning()
 		if track_time<.65:
 			title(240,62,"¡YA!",YELLOW,3)
 		elif mode==Mode.SHOW:
@@ -477,6 +639,8 @@ func hud():
 				label(i*80+39,217,["FRENO","SALTO","FRONT","BACK","GIRO","COMETA"][i],YELLOW,1,1)
 			rect(46,8,26,20,INK)
 			label(53,15,"II",WHITE)
+	if state==State.COAST:
+		title(240,58,"¡META!",YELLOW,3)
 	if state==State.COUNT:
 		slab(120,51,240,26,INK)
 		title(240,57,course.title,YELLOW)
@@ -535,7 +699,7 @@ func _draw():
 	elif ghost_active:
 		var grounded := absf(ghost_pos.y-course.height(ghost_pos.x))<1
 		var frame := 8+roll_pose(course.roll(ghost_pos.x)) if grounded else 0
-		show_cart(0,(cart_at(ghost_pos.x,ghost_pos.y,grounded)-cam),CART_SIZE,atan(course.slope(ghost_pos.x)),frame,.42)
+		show_cart(0,(cart_at(ghost_pos.x,ghost_pos.y,grounded)-cam),CART_SIZE,course.angle_at(ghost_pos.x),frame,.42)
 	rider(player,false)
 	for p in particles:
 		draw_line(p.pos-cam,p.pos-cam-p.vel*.032,p.color,2)

@@ -21,9 +21,17 @@ func simulate(stage: int, style: String) -> float:
 		var jump := false
 		var action := -1
 		if style in ["jump","combo","expert"]:
+			if r.gap<course.gaps.size() and course.gaps[r.gap].x-r.x<22 and r.grounded:
+				jump = true
+			if r.trap<course.traps.size() and absi(course.traps[r.trap])-r.x<64 and r.grounded:
+				jump = true
+			if r.twist_index<course.twists.size():
+				var span: Vector4 = course.twists[r.twist_index]
+				if absf(r.x-span.x-absf(span.y)*.5)<6: jump = true
+		if style in ["jump","combo","expert"]:
 			if r.cherry<course.fruit.size():
 				var dx: float = course.fruit[r.cherry]-r.x
-				jump = r.grounded and dx>0 and dx<.28*r.vx
+				jump = jump or (r.grounded and dx>0 and dx<.28*r.vx)
 			if style=="expert" and r.grounded and r.chain_time<.65:
 				jump = true
 			if style in ["combo","expert"] and not r.grounded and r.trick<0:
@@ -34,13 +42,14 @@ func simulate(stage: int, style: String) -> float:
 		r.tick(DT,course,i*DT,1.0,jump,action)
 		if "crash" in r.events: crashes+=1
 		if "boost" in r.events: boosts+=1
-		check(r.y<=course.height(r.x)+.01,"Below road")
-		check(r.vx>=0 and r.vx<430,"Illegal speed")
+		check(not r.grounded or is_equal_approx(r.y,course.height(r.x)),"Below road")
+		check(r.vx>=0 and r.vx<=Racer.BLAST,"Illegal speed")
 		if r.finish>=0:
 			break
 	check(r.finish>0 and r.x>=course.length, "Unfinished: "+style)
 	if style=="flat":
-		check(crashes==0 and r.rolls==course.twists.size() and r.rolls==boosts,"Complete all chrome sections on the ground")
+		check(r.rolls==course.twists.size() and r.rolls==boosts,"Complete all chrome sections on the ground")
+		check(r.falls==course.gaps.size()-1 and r.jets_hit==course.jets.size(),"Gaps and accelerators")
 	if style=="jump":
 		check(r.picked>2,"Catch cherries above the lane")
 	if style=="combo":
@@ -84,18 +93,39 @@ func edge_cases():
 	r.tick(DT,c,0,1,false,0)
 	for i in 10: r.tick(DT,c,0,1,false,-1)
 	check(r.stun>0 and r.points==0 and r.chain==0,"Unfinished trick must crash")
-	# A jump at the midpoint continues the cart's pose, but forfeits the ground bonus.
 	for stage in 2:
 		var course := Course.new(stage)
-		for span: Vector2 in course.twists:
+		for span: Vector4 in course.twists:
 			r = Racer.new()
 			r.x = span.x + absf(span.y)*.5
 			r.y = course.height(r.x)
 			r.vx = Racer.CRUISE
 			r.twist_index = course.twists.find(span)
-			r.spring = course.springs.bsearch(r.x)
-			r.cherry = course.fruit.bsearch(r.x)
+			r.gap = course.gaps.size()
 			r.tick(DT,course,0,1,true,-1)
-			check(not r.grounded and is_equal_approx(absf(r.air_roll),PI),"No snap at takeoff")
-			for i in 74: r.tick(DT,course,i*DT,1,false,-1)
-			check(is_zero_approx(r.air_roll) and r.rolls==0 and not r.message.begins_with("TWIST"),"No mid-air twist bonus")
+			check(r.grounded and r.rings==1 and r.blast>0,"Pulse on the wall")
+			r.tick(DT,course,0,1,true,-1)
+			check(r.rings==1,"Duplicate pulse")
+		for idx in course.gaps.size():
+			var hole: Vector2 = course.gaps[idx]
+			if hole.y>250: continue
+			r = Racer.new()
+			r.x = hole.x-1
+			r.vx = Racer.CRUISE
+			r.y = course.height(r.x)
+			r.gap = idx
+			for i in 8: r.tick(DT,course,0,1,false,-1)
+			check(r.coyote>0 and not r.grounded,"Coyote window")
+			r.tick(DT,course,0,1,true,2)
+			check(r.vy<0 and r.coyote==0,"Late jump")
+			for i in 85: r.tick(DT,course,0,1,false,-1)
+			check(r.gap>idx and r.falls==0,"Missed late gap jump")
+	# The same jump gains airtime with speed.
+	var slow := Racer.new()
+	var fast := Racer.new()
+	fast.vx = Racer.MAX_SPEED
+	fast.turbo = 1
+	for i in 145:
+		slow.tick(DT,c,i*DT,1,i==0,-1)
+		fast.tick(DT,c,i*DT,1,i==0,-1)
+	check(fast.airtime>slow.airtime,"Speed should affect hang time")
