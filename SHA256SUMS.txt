@@ -1,2 +1,3 @@
-5930238d70cd6683756285b96047bf858f5ef6b3f4a65fd986c4da587e12eb49  Jodaracers-Orbita-Linux-x64.zip
-70d708da22ceebe5b4e136fc322f2da7e20a3159aab35cf261bbdf855279ca59  Jodaracers-Orbita-Windows-x64.zip
+d0e63894974a0de68790a05b46e1e5cb06b6c611235aa7fdc1d4d70b98b79f57  Jodaracers-Prisma-Instalar-Windows-x64.zip
+6e815763dbd35bcc54cbf68af49ac8358aac70e91bb42996c845e3cf743dd759  Jodaracers-Prisma-Linux-x64.zip
+3c0ec8b8afe5f60af04bc555fbd6b7ce3d8aa3ba969f0f523d678cef636cc80a  Jodaracers-Prisma-Portable-Windows-x64.zip
