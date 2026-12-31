@@ -1,4 +1,4 @@
-JODARACERS   /   PRISMA   0.6.0
+JODARACERS   /   VÉRTIGO   0.7.0
 Jodagráfica
 
 Windows de 64 bits
@@ -28,13 +28,24 @@ Salto                          A                   Espacio
 Mortal adelante / atrás        RB / LB             Z / X
 Giro de cava                   B                   C
 Giro de todo el carrito        Cruceta abajo       Flecha abajo
-Roll / rollout en el piso      X                   F
+Contragiro                     X                   H
+Roll / rollout en el piso      Cruceta arriba      F
 Z flip                         Y                   V
 Mesa                           LB + RB             G
 Pausa                          Start               Esc
 Reiniciar                      View / Select       R
 Salir desde pausa              B                   Q
 
+Toca RB o LB en el aire para un mortal. Mantén RB para inclinar la cava
+hacia delante y bajar antes. Mantén LB para levantar la punta y alargar
+el vuelo. Al soltar, el carrito vuelve a centrarse. En teclado usa Z y X.
+
+Con X del mando o H en teclado, la cava y la rueda giran en sentidos
+opuestos. El indicador CONTRA cuenta los tres segundos de recarga.
+El contragiro da 150 puntos o 350 en un tornillo. Actívalo justo antes
+del aro dorado para ganar 600 puntos adicionales y acelerar.
+
+Sigue acelerando al salir del turbo para conservar tu velocidad.
 En FLATLAND practica sin trampas. Salta y pulsa LB + B para una hélice.
 Aterriza con la rueda hacia la pista. Si vas de cabeza a media vuelta,
 pulsa salto justo antes de tocar el suelo para rebotar.
