@@ -1,0 +1,30 @@
+shader_type canvas_item;
+render_mode unshaded;
+
+uniform vec4 flavour : source_color = vec4(1.);
+uniform vec4 neon : source_color = vec4(1.);
+uniform float eclipse = 0.;
+uniform float paint_mix = 0.;
+uniform float width_px = 2.;
+uniform float ghost = 1.;
+
+void fragment(){
+	vec4 tex = texture(TEXTURE,UV);
+	vec2 d = width_px * TEXTURE_PIXEL_SIZE;
+	float left = texture(TEXTURE,UV-vec2(d.x,0.)).a;
+	float right = texture(TEXTURE,UV+vec2(d.x,0.)).a;
+	float top = texture(TEXTURE,UV-vec2(0.,d.y)).a;
+	float below = texture(TEXTURE,UV+vec2(0.,d.y)).a;
+	float rim = max(0.,1.-min(min(left,right),min(top,below)));
+	float outside = max(max(left,right),max(top,below));
+	float luma = dot(tex.rgb,vec3(.30,.58,.12));
+	float sat = max(max(tex.r,tex.g),tex.b)-min(min(tex.r,tex.g),tex.b);
+	float mask = (1.-smoothstep(.15,.42,sat))*smoothstep(.25,.68,luma)*paint_mix;
+	vec3 dye = flavour.rgb*luma*luma*1.08+vec3(.095)*smoothstep(.88,1.,luma);
+	vec3 day = mix(tex.rgb,dye,mask);
+	vec3 bounce = mix(neon.rgb,flavour.rgb,.28*paint_mix);
+	vec3 dark = vec3(.022,.01,.063)+day*.105 + bounce*max(0.,luma-.79)*.56;
+	vec3 shade = mix(day,dark,eclipse) + rim*bounce*(.17+.77*eclipse);
+	vec3 edge = mix(vec3(.05,.022,.1),bounce,.48*eclipse);
+	COLOR=vec4(mix(edge,shade,tex.a),ghost*max(tex.a,outside*.93));
+}

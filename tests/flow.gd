@@ -19,11 +19,27 @@ func run_test():
 	root.add_child(g)
 	g.set_physics_process(false)
 	check(g.state==S.MENU,"No menu")
+	g.key(KEY_B)
+	check(g.team==1 and g.paint==0,"Original Tío Rico")
+	g.key(KEY_TAB)
+	check(g.team==1 and g.paint==1,"Flavour selector")
+	g.pointer(Vector2(79,142),0)
+	check(g.team==0 and g.paint==1,"Team independent of colour")
+	g.pointer(Vector2(29,172),0)
+	check(g.team==0 and g.paint==0,"Original EFE")
 	g.key(KEY_H)
 	check(g.state==S.HELP,"No help")
 	g.key(KEY_ESCAPE)
 	for stage in 2:
 		check(g.course.stage==stage,"Wrong stage")
+		for twist: Vector2 in g.course.twists:
+			var start := twist.x
+			var halfway := start+absf(twist.y)*.5
+			var h := g.course.height(halfway)
+			check(g.cart_at(start,g.course.height(start)).y<g.course.height(start),"Upright on entry")
+			check(is_equal_approx(g.course.roll(halfway),PI*signf(twist.y)),"Roll midpoint")
+			check(g.cart_at(halfway,h).y>h+32,"Wheels above the box at inversion")
+			check(is_zero_approx(g.course.roll(start+absf(twist.y))),"Upright on exit")
 		g.touch=true
 		g.key(KEY_ENTER)
 		check(g.state==S.COUNT,"No countdown")

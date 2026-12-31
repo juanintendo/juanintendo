@@ -5,15 +5,15 @@ const Course = preload("res://scripts/course.gd")
 const Sound = preload("res://scripts/sound.gd")
 const FONT = preload("res://art/type.png")
 const LOGO = preload("res://art/logo.png")
-const INK := Color("100c25")
+const INK := Color("0b061e")
 const NAVY := Color("21163b")
 const PURPLE := Color("534570")
 const WHITE := Color("fffae8")
-const YELLOW := Color("ffda41")
-const RED := Color("ff3753")
-const BLUE := Color("47f5ef")
+const YELLOW := Color("e4ff10")
+const RED := Color("ff176a")
+const BLUE := Color("00f4ff")
 const DIM := Color("bfb4d9")
-const PAINT := [Color("ff4639"), Color("30edff"), Color("fe64de"), Color("ffb11c")]
+const PAINT := [Color("fff5d8"),Color("34ebe4"),Color("ff5499"),Color("ffb127"),Color("a278ff"),Color("ccfc0c")]
 const MODES := ["DUELO CPU", "CRONO"]
 enum State { MENU, HELP, COUNT, RACE, PAUSE, RESULTS }
 
@@ -40,14 +40,6 @@ var touch := false
 var ghost_pos := Vector2.ZERO
 var ghost_active := false
 var camera_floor := 0.0
-
-func load_art():
-	for i in 2:
-		for key in ["sky","hills","near"]:
-			images[key+str(i)] = load("res://art/%s%d.png" % [key,i])
-		for j in 4:
-			for key in ["wheel","fork","pedal"]:
-				images[key+str(j)+str(i)] = load("res://art/%s%d%d.png" % [key,j,i])
 
 func rect(x: float, y: float, w: float, h: float, color: Color):
 	if w > 0 and h > 0:
@@ -82,101 +74,131 @@ func time_text(t: float) -> String:
 	var cs := floori(t*100)
 	return "%02d:%02d.%02d" % [floori(cs/6000.0), floori(cs/100.0)%60, cs%100]
 
-func skyline(offset: Vector2):
-	var id := str(course.stage)
-	draw_texture(images["sky"+id],Vector2(0,-10))
-	for key in ["hills","near"]:
-		var img: Texture2D = images[key+id]
-		var factor := .15 if key=="hills" else .42
-		var x := -roundf(fposmod(offset.x*factor,img.get_width()))
-		var y := roundf(-14-offset.y*factor)
-		draw_texture(img, Vector2(x,y))
-		if x+img.get_width() < 480:
-			draw_texture(img, Vector2(x+img.get_width(),y))
-	# Embers and drifting dust at different depths.
-	for i in 32:
-		var px := fposmod(i*113-offset.x*.66-clock*(9+i%22),480)
-		var py := 89+fposmod(i*51-clock*(8+i%6),182)
-		rect(px,py,1+i%3,1,Color(1,.82,.6,.38+.3*sin(i+clock*3)))
+var team := 0
+var carts: Array[Sprite2D] = []
+var sky := ColorRect.new()
+var lane_mesh := ArrayMesh.new()
+var eclipse := 0.0
+const TEAMS := ["EFE","TÍO RICO"]
+const FLAVOURS := ["ORIGINAL","MENTA","FRESA","MANGO","UVA","LIMA"]
 
-func bike(pos: Vector2, color: int, rotation_angle: float, roll: float, big:=false, twist:=1.0, kick:=0.0, alpha:=1.0):
-	var key := str(color)+("0" if big else "1")
-	var radius := 64 if big else 20
-	var modulate_color := Color(1,1,1,alpha)
-	var u := Vector2(-radius,-radius)
-	var f := Vector2(-radius,-116 if big else -36)
-	var base := Transform2D(rotation_angle,pos.round()).scaled_local(Vector2(twist,1))
-	draw_set_transform_matrix(world*base.rotated_local(roll))
-	draw_texture(images["wheel"+key],u,modulate_color)
-	draw_set_transform_matrix(world*base.rotated_local(roll*.5))
-	draw_texture(images["pedal"+key],u,modulate_color)
-	draw_set_transform_matrix(world*base.rotated_local(kick))
-	draw_texture(images["fork"+key],f,modulate_color)
+func load_art():
+	for name in ["hero0","hero1","cart0","cart1","bear","pin","mouth","fruit","lane0","lane1"]:
+		images[name] = load("res://art/%s.png" % name)
+	sky.size = Vector2(480,270)
+	sky.show_behind_parent = true
+	sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sky.material = ShaderMaterial.new()
+	sky.material.shader = preload("res://scripts/prism.gdshader")
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(sky)
+	for i in 2:
+		var s := Sprite2D.new()
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		s.material = ShaderMaterial.new()
+		s.material.shader = preload("res://scripts/gel.gdshader")
+		add_child(s)
+		carts.append(s)
+
+func show_cart(slot: int, pos: Vector2, width: float, angle: float, frame: int, opacity:=1.0):
+	var s := carts[slot]
+	var side := team if slot==1 else 1-team
+	var big := frame<0
+	var tint := paint if slot==1 else 0
+	s.visible = state in [State.MENU,State.COUNT,State.RACE]
+	s.texture = images[("hero" if big else "cart")+str(side)]
+	s.hframes = 1 if big else 10
+	s.vframes = 1 if big else 8
+	s.frame = maxi(0,frame)
+	s.position = pos
+	s.rotation = angle
+	s.scale = Vector2.ONE*width/(720 if big else 160)
+	var mat: ShaderMaterial = s.material
+	var cast := BLUE.lerp(RED,.5+.5*sin(clock*1.8+slot))
+	if not big: cast = cast.lerp(PAINT[tint] if tint else (RED if side==0 else BLUE),.40)
+	mat.set_shader_parameter("flavour",PAINT[tint])
+	mat.set_shader_parameter("paint_mix",0.0 if tint==0 else .96)
+	mat.set_shader_parameter("eclipse",0.0 if big else eclipse)
+	mat.set_shader_parameter("neon",cast)
+	mat.set_shader_parameter("width_px",8.0 if big else 2.4)
+	mat.set_shader_parameter("ghost",opacity)
+
+func picture(id: String,pos: Vector2,w: float,rot:=0.0,tint:=Color.WHITE):
+	draw_set_transform_matrix(world*Transform2D(rot,pos))
+	draw_texture_rect(images[id],Rect2(-w*.5,-w*.5,w,w),false,tint)
 	draw_set_transform_matrix(world)
 
-func menu_art():
-	skyline(Vector2(clock*10,8))
-	for i in range(7):
-		var y := 144+i*6
-		var col: Color = [Color("fb3167"),Color("e32a57"),INK,YELLOW][i%4]
-		var x := int(fposmod(i*571-clock*190,114))
-		slab(x-32,y,338-x,2+i%4,col,4)
-	# Tilted, striped rail.
-	for i in 76:
-		var x := i*7-20
-		var y := 232-floori(x*.12)
-		rect(x,y,7,80,INK)
-		rect(x,y,7,3,WHITE)
-		rect(x,y+3,7,5,RED)
-		rect(x,y+10,7,3,PURPLE)
-		if (i+int(clock*22))%4 < 2:
-			rect(x,y+4,7,3,YELLOW)
-	var pos := Vector2(363,126+sin(clock*4))
-	for i in 55:
-		var t := fposmod(clock*(.63+i%7*.1)+i*.351,1)
-		var p := Vector2(372-205*t,186+t*26-(i%10)*24*t*(1-t))
-		draw_line(p,p+Vector2(3+t*14,(i%7)*.4),[WHITE,YELLOW,PAINT[paint]][i%3],1+i%2)
-	bike(pos,paint,.39+.035*sin(clock*3),clock*2.7,true)
-	draw_texture(LOGO,Vector2(4,29))
-	label(150,19,"JODAGRÁFICA",WHITE,1,1,4)
-	for x in [57,210]:
-		for i in 3:
-			slab(x+i*7,19,6,7,YELLOW,3)
-	slab(18,158,183,17,INK)
-	label(109,163,"UNA RUEDA. CERO MIEDO.",YELLOW,1,1,1)
+func glint(p: Vector2,r: float,c: Color):
+	var pts := PackedVector2Array()
+	for i in 8:
+		pts.append(p + Vector2.from_angle(PI*.25*i)*r*(.253 if i%2 else 1.0))
+	draw_colored_polygon(pts,c)
+
+func stars(advance: float):
+	for i in 42:
+		var u := fposmod(593.0*i-advance*.23,492)-6
+		var v := fposmod(i*113.0,243)
+		var pulse := .72+.27*sin(i+clock*2)
+		if i%4==0:
+			glint(Vector2(u,v),pulse*(3+i%8),WHITE)
+		else: draw_circle(Vector2(u,v),pulse*1.3,Color(1,1,1,.75))
 
 func menu():
-	menu_art()
-	quad([Vector2(0,193),Vector2(480,202),Vector2(480,270),Vector2(0,270)],INK)
-	rect(0,200,480,1,PURPLE)
-	rect(11,209,2,30,RED)
-	label(24,209,"CIRCUITO 0%d / 02" % (course.stage+1),DIM)
-	label(174,209,"%.1f KM" % (course.length/10000.0),YELLOW,1,2)
-	label(19,224,course.title,WHITE,2)
-	label(192,221,"< >",YELLOW,2,1)
-	rect(214,209,1,30,PURPLE)
-	label(228,209,"MODO",DIM)
-	label(228,225,MODES[mode],WHITE,1,0,1)
-	label(309,225,"^",YELLOW)
-	label(321,225,"_",YELLOW)
-	slab(340,210,129,33,RED,10)
-	slab(340,206,129,33,YELLOW,10)
-	label(360,216,"JUGAR",INK,2)
+	stars(clock*8)
+	var bob := sin(floorf(clock*12)*.27)
+	show_cart(1,Vector2(350,97+1.5*bob),219,-.12+.02*bob,-1)
+	glint(Vector2(443,45),12,INK)
+	glint(Vector2(443,45),9,WHITE)
+	glint(Vector2(268,47),9,INK)
+	glint(Vector2(268,47),6,WHITE)
+	picture("bear" if course.stage==0 else "mouth",Vector2(450,161+bob*2),82,.34)
+	picture("fruit",Vector2(241,140-bob*2),38,-.31)
+	slab(28,9,175,15,INK)
+	label(116,13,"JODAGRÁFICA PRESENTA",WHITE,1,1,2)
+	draw_texture_rect(LOGO,Rect2(8,21,236,104),false)
+	# Two independent selectors. The swatches and both team buttons are clickable.
+	slab(14,129,211,27,INK)
+	label(26,139,"BANDO",BLUE)
+	for i in 2:
+		var x := 68+i*61
+		var w := 58 if i==0 else 86
+		slab(x,132,w,21,YELLOW if team==i else NAVY,5)
+		label(x+w/2.0,139,TEAMS[i],INK if team==i else WHITE,1,1,1)
+	slab(10,159,211,26,INK)
+	for i in PAINT.size():
+		var p := Vector2(29+i*18,172)
+		if i==paint: draw_circle(p,8.5,WHITE)
+		draw_circle(p,7.3,INK)
+		draw_circle(p,6,PAINT[i])
+		draw_circle(p-Vector2(2,2),1.6,Color(1,1,1,.69))
+	label(166,169,FLAVOURS[paint],PAINT[paint],1,1,1)
+	rect(0,192,480,78,INK)
+	for i in 24:
+		rect(i*20,192,20,3,[RED,YELLOW,BLUE,WHITE][i%4])
+	label(15,204,"CIRCUITO 0%d / 02" % (course.stage+1),BLUE)
+	label(192,204,"%.1f KM" % (course.length/10000.0),DIM,1,2)
+	label(15,220,course.title,WHITE,2)
+	label(177,220,"< >",YELLOW,2,1)
+	rect(209,203,1,32,PURPLE)
+	label(224,204,"MODO",BLUE)
+	label(224,223,MODES[mode],WHITE,1,0,1)
+	label(305,223,"^ _",YELLOW)
+	slab(336,207,133,33,RED,10)
+	slab(336,203,133,33,YELLOW,10)
+	label(355,213,"JUGAR",INK,2)
 	for j in 2:
-		var x := 431+9*j+roundi(sin(clock*6)*2)
-		draw_polyline(PackedVector2Array([Vector2(x,217),Vector2(x+6,223),Vector2(x,229)]),INK,3)
-	rect(0,247,480,23,NAVY)
-	label(13,255,"COLOR" if touch else ("Y COLOR" if pad else "TAB COLOR"),PAINT[paint])
-	label(112,255,"CONTROLES" if touch else ("X CONTROLES" if pad else "H CONTROLES"),WHITE)
-	label(231,255,("AUDIO " if touch else "M AUDIO ") + ("NO" if sound.muted else "SÍ"),DIM)
-	label(462,255,"JUGAR" if touch else ("A  JUGAR" if pad else "ENTER  JUGAR"),YELLOW,1,2)
+		var x := 429+10*j+roundi(sin(clock*6)*2)
+		draw_polyline(PackedVector2Array([Vector2(x,213),Vector2(x+6,220),Vector2(x,227)]),INK,3)
+	rect(0,246,480,24,NAVY)
+	label(13,254,"BANDO" if touch else ("B BANDO" if pad else "B BANDO"),WHITE)
+	label(92,254,"COLOR" if touch else ("Y COLOR" if pad else "TAB COLOR"),WHITE)
+	label(171,254,"AYUDA" if touch else ("X AYUDA" if pad else "H AYUDA"),WHITE)
+	label(249,254,("AUDIO " if touch else "M AUDIO ") + ("NO" if sound.muted else "SÍ"),DIM)
+	label(462,254,"JUGAR" if touch else ("A JUGAR" if pad else "ENTER JUGAR"),YELLOW,1,2)
 	if sound.notice_time>0:
-		slab(96,176,292,18,INK)
-		label(241,181,sound.notice,BLUE,1,1)
-	elif sound.music.playing:
-		slab(211,174,79,16,INK)
-		label(251,179,"TEMA ACTIVO",BLUE,1,1)
-
+		rect(0,246,480,24,INK)
+		label(240,254,sound.notice,BLUE,1,1)
 
 func panel(y: int,h: int):
 	rect(0,0,480,270,Color("08041ab0"))
@@ -202,135 +224,154 @@ func controls():
 	rect(93,158,289,1,PURPLE)
 	label(237,170,"EN EL AIRE, ENLAZA TRUCOS. ATERRIZA RECTO.",WHITE,1,1)
 	label(237,185,"CADA COMBO DA TURBO. REPETIR PUNTÚA MENOS.",WHITE,1,1)
-	label(237,200,"AZUL = MUELLE    /    ROJO = SALTA LOS PINCHOS",BLUE,1,1)
+	label(237,200,"MUELLE AZUL / CEREZAS DAN TURBO / TWIST +500",BLUE,1,1)
 	label(237,214,"ARRASTRA TU MP3 U OGG AL MENÚ PARA PONER MÚSICA.",DIM,1,1)
 	label(237,231,"A  VOLVER" if pad else "ENTER  VOLVER",YELLOW,1,1,1)
-
-func track_point(x: float) -> Vector2:
-	return (Vector2(x,course.height(x))-cam).round()
-
-func stripe(a: Vector2,b: Vector2,y: float,h: float,col: Color):
-	var u := Vector2(0,y)
-	var v := Vector2(0,y+h)
-	quad([a+u,b+u,b+v,a+v],col)
 
 func checkers(x: int,y: int,n: int):
 	for i in n:
 		for j in 3:
 			rect(x+i*4,y+j*4,4,4,WHITE if (i+j)%2==0 else INK)
 
+func scenery():
+	var offset := cam.x*.45
+	var span := 480/lens
+	var tint := Color.WHITE.lerp(Color("523367"),eclipse*.72)
+	for j in range(floori(offset/331),ceili((offset+span)/331)+1):
+		var side := posmod(j+course.stage,3)
+		var x := 331*j+161-offset
+		var y := 128+26*sin(j*27.0+clock*.45)-camera_floor*.35
+		var k := .24*sin(j*78.0+clock*.27)
+		var id: String = ["bear","mouth","pin"][side]
+		picture(id,Vector2(x,y),[218,188,234][side],k+(.44 if side==2 else -.2),tint)
+	for p in course.moulds:
+		if p<cam.x-170 or p>cam.x+span+170: continue
+		var center := Vector2(p,course.height(p))-cam
+		if course.stage==0:
+			picture("bear",center+Vector2(-19,78),235,-.19,tint)
+		else:
+			picture("mouth",center+Vector2(0,83),245,-.04,tint)
+	for p in course.pins:
+		if p<cam.x-218 or p>cam.x+span+218: continue
+		picture("pin",Vector2(p,course.height(p)+66)-cam,396,1.66,tint)
+
+func center_at(x: float,theta: float) -> Vector2:
+	# Helix around the path's longitudinal axis, projected in the studio view.
+	var n := Vector2(-course.slope(x),1).normalized()
+	var y := 16.0*(1.0-cos(theta))
+	return Vector2(x,course.height(x))+n*y
+
+func cart_at(x: float,y: float) -> Vector2:
+	var theta := course.roll(x)
+	var height := course.height(x)-y
+	var n := Vector2(-course.slope(x),1).normalized()
+	var up := cos(theta)-.18*sin(theta)
+	var pos := center_at(x,theta)-n*23.6*up
+	pos.x -= 4.0*sin(theta)
+	# Airborne carts peel off the helix and rejoin it on landing.
+	pos.y -= height
+	return pos
+
 func road():
-	var hot := Color("fb325e") if course.stage==0 else Color("11ded6")
-	var pale := Color("ffae46") if course.stage==0 else Color("88ffb2")
-	var start := floori(cam.x/12)*12-12
-	for i in range(start,start+ceili(480/lens)+36,12):
-		var a := track_point(i)
-		var b := track_point(i+12)
-		var l := floori(i/12.0)
-		if l%8==0:
-			rect(a.x-6,a.y,12,120,INK)
-			rect(a.x-2,a.y,3,118,NAVY)
-			draw_line(a+Vector2(0,20),a+Vector2(94,104),INK,6)
-			draw_line(a+Vector2(0,20),a+Vector2(-94,104),INK,6)
-		if l%28==0 and absf(i-course.length)>90 and i>1:
-			rect(a.x-3,a.y-39,6,36,INK)
-			slab(a.x-19,a.y-45,43,21,INK,4)
-			for j in 3:
-				var p := a+Vector2(j*10-12,-41)
-				draw_polyline(PackedVector2Array([p,p+Vector2(6,6),p+Vector2(0,12)]),pale,3)
-	for i in range(start,start+ceili(480/lens)+36,12):
-		var a := track_point(i)
-		var b := track_point(i+12)
-		var l := floori(i/12.0)
-		stripe(a,b,-2,25,INK)
-		stripe(a,b,0,3,WHITE)
-		stripe(a,b,3,6,pale if l%4<2 else hot)
-		stripe(a,b,10,3,PURPLE)
-		stripe(a,b,14,6,NAVY)
-		stripe(a,b,20,1,hot)
-		if l%2==0:
-			rect(a.x+4,a.y+15,3,3,INK)
-			rect(a.x+4,a.y+15,2,1,DIM)
+	var start := floori(cam.x/5)*5-30
+	var stop := start+ceili(480/lens)+75
+	var vertices := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var cols := PackedColorArray()
+	var edge_a := PackedVector2Array()
+	var edge_b := PackedVector2Array()
+	for i in range(start,stop,5):
+		var theta := course.roll(i)
+		var p := center_at(i,theta)-cam
+		var cross := Vector2(6.7*cos(theta),-35*sin(theta)-10*cos(theta))
+		var a := p+cross
+		var b := p-cross
+		edge_a.append(a)
+		edge_b.append(b)
+		var brightness := .66+.34*absf(cos(theta))
+		var col := Color(brightness,brightness,brightness)
+		for j in 2:
+			vertices.append(a if j==0 else b)
+			uvs.append(Vector2(float(i)/149.0,j))
+			cols.append(col)
+	var data := []
+	data.resize(Mesh.ARRAY_MAX)
+	data[Mesh.ARRAY_VERTEX] = vertices
+	data[Mesh.ARRAY_TEX_UV] = uvs
+	data[Mesh.ARRAY_COLOR] = cols
+	lane_mesh.clear_surfaces()
+	lane_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLE_STRIP,data)
+	for edge in [edge_a,edge_b]:
+		draw_polyline(edge,INK,7,true)
+		draw_polyline(edge,WHITE if edge==edge_a else BLUE,3,true)
+	draw_mesh(lane_mesh,images["lane"+str(course.stage)],Transform2D.IDENTITY)
 	for gx in [0.0,course.length]:
-		if absf((gx-cam.x)*lens-240)>305:
-			continue
-		var p := track_point(gx)
-		rect(p.x-3,p.y-98,6,96,INK)
-		rect(p.x,p.y-97,1,94,DIM)
+		if gx==0 and state==State.COUNT: continue
+		if absf((gx-cam.x)*lens-240)>305: continue
+		var p := Vector2(gx,course.height(gx))-cam
+		rect(p.x-3,p.y-98,6,92,INK)
+		rect(p.x,p.y-97,1,87,DIM)
 		rect(p.x-49,p.y-118,98,27,INK)
 		for j in [-1,1]:
 			checkers(int(p.x)+j*38-8,int(p.y)-111,4)
 		label(p.x,p.y-108,"SALIDA" if gx==0 else "META",WHITE,1,1)
-		rect(p.x-1,p.y,3,20,WHITE)
+		checkers(int(p.x)-6,int(p.y)-6,3)
 	for gx in course.springs:
-		if absf((gx-cam.x)*lens-240)>275:
-			continue
-		var p := track_point(gx)
+		if absf((gx-cam.x)*lens-240)>278: continue
+		var p := Vector2(gx,course.height(gx))-cam
 		draw_set_transform_matrix(world*Transform2D(atan(course.slope(gx)),p))
-		rect(-26,-6,52,14,INK)
-		rect(-24,-4,48,4,BLUE)
-		rect(-23,2,46,3,Color("328be7"))
+		slab(-28,-11,58,22,INK)
+		slab(-26,-9,54,18,BLUE)
 		for j in 3:
-			var a := Vector2(-19+j*14,-8-int(clock*22)%6)
-			draw_polyline(PackedVector2Array([a,a+Vector2(5,-5),a+Vector2(10,0)]),BLUE,2)
+			var a := Vector2(-19+j*14,4-int(clock*22)%4)
+			draw_polyline(PackedVector2Array([a,a+Vector2(5,-6),a+Vector2(10,0)]),INK,3)
 		draw_set_transform_matrix(world)
-	for gx in course.spikes:
-		if absf((gx-cam.x)*lens-240)>290:
-			continue
-		var p := track_point(gx)
-		draw_set_transform_matrix(world*Transform2D(atan(course.slope(gx)),p))
-		rect(-22,-5,44,10,INK)
-		rect(-20,-3,40,6,RED)
-		for j in 3:
-			var x := j*13-13
-			quad([Vector2(x-8,-4),Vector2(x,-27),Vector2(x+8,-4)],INK)
-			quad([Vector2(x-5,-4),Vector2(x,-22),Vector2(x+5,-4)],RED)
-			draw_line(Vector2(x,-20),Vector2(x-3,-7),WHITE,2)
-		draw_set_transform_matrix(world)
-		draw_set_transform_matrix(Transform2D.IDENTITY)
-		var warning := (p*lens).round()
-		slab(warning.x-8,warning.y-48,16,14,INK,2)
-		label(warning.x,warning.y-45,"!",YELLOW if int(clock*6)%2 else RED,1,1)
-		draw_set_transform_matrix(world)
+	for i in range(player.cherry,course.fruit.size()):
+		var gx: float = course.fruit[i]
+		if gx>stop: break
+		var p := Vector2(gx,course.height(gx)-69+sin(clock*5)*3)-cam
+		draw_circle(p,19,Color("270b39c0"))
+		draw_arc(p,19,0,TAU,32,YELLOW,1.5,true)
+		picture("fruit",p,32,sin(clock*4)*.1)
+		glint(p+Vector2(-12,-13),4.5,WHITE)
 
 func rider(r: Racer, other: bool):
-	var color := (paint+1)%4 if other else paint
-	var pos := Vector2(r.x,r.y-20)-cam
-	if pos.x < -24 or pos.x > 480/lens+24:
-		return
-	var angle := r.tilt*.73+clampf(r.vx/2400.0,0,.2)
-	var twist := 1.0
-	var kick := 0.0
+	var spot := cart_at(r.x,r.y)-cam
+	if spot.x < -48 or spot.x > 480/lens+48: return
 	var t := smoothstep(0,1,r.phase)
+	var angle := r.tilt + .023*sin(r.wheel*.37)*r.vx/405 - .105*smoothstep(180,410,r.vx)
+	var frame := posmod(roundi(r.wheel*8.0/TAU),8)
+	var roll := course.roll(r.x)
+	if roll!=0:
+		frame = 8+posmod(roundi(roll*32.0/TAU),32)
+	if r.stun>0:
+		angle += TAU*r.stun/.34
+	elif r.impact>0 and roll==0:
+		frame = 64+clampi(roundi(15*(1-r.impact/.14)),0,15)
 	match r.trick:
 		0: angle += TAU*t
 		1: angle -= TAU*t
-		2: twist = cos(TAU*t)
+		2: frame = 40+posmod(roundi(t*24),24)
 		3:
-			kick = TAU*t
-			angle -= PI*sin(t*PI)*.37
-	if r.stun > 0:
-		angle += r.stun*TAU/.34
-	elif r.impact > 0:
-		angle += sin(r.impact*PI/.14)*.23
-	var spot := track_point(r.x)
-	draw_line(spot-Vector2(16,0),spot+Vector2(16,0),Color("12052888"),3)
+			frame = 8+posmod(roundi(t*32),32)
+			angle -= PI*sin(t*PI)*.33
+	var p := center_at(r.x,roll)-cam
+	var dx := Vector2(22,course.slope(r.x)*22)
+	draw_line(p-dx,p+dx,Color("1205289f"),4,true)
 	if not other and r.turbo>0 and trail.size()>1:
 		for i in range(1,trail.size()):
 			var f := float(i)/trail.size()
-			draw_line(trail[i-1]-cam,trail[i]-cam,Color(PAINT[paint],f*.78),f*13+1)
-			draw_line(trail[i-1]-cam,trail[i]-cam,Color(YELLOW,f),f*4+1)
-	var overlap := absf(player.x-cpu.x)<38 and absf(player.y-cpu.y)<49
-	if other and overlap:
-		pos += Vector2(9,-9)
-	bike(pos,color,angle,r.wheel,false,twist,kick,.65 if other and overlap else 1.0)
-	if other and overlap:
-		return
-	# Keep pixel lettering on the native grid even when the camera pulls back.
+			for j in 3:
+				var off := Vector2(0,(j-1)*4*f)
+				draw_line(trail[i-1]-cam+off,trail[i]-cam+off,Color([RED,YELLOW,BLUE][j],.86*f),f*5+1)
+	var overlap := absf(player.x-cpu.x)<60 and absf(player.y-cpu.y)<49
+	if other and overlap: spot += Vector2(10,-10)
+	show_cart(0 if other else 1,spot*lens,76*lens,angle,frame,.65 if other and overlap else 1.0)
+	if other and overlap: return
 	draw_set_transform_matrix(Transform2D.IDENTITY)
-	pos = (pos*lens).round()
-	var y := maxf(34,pos.y-roundf(55*lens))
-	if y>pos.y-45*lens: pos.x += 45
+	var pos := (spot*lens).round()
+	var y := maxf(34,pos.y-roundf(45*lens))
+	if y>pos.y-39*lens: pos.x += 52
 	if not other and r.trick!=-1:
 		slab(pos.x-26,y,52,13,INK,3)
 		label(pos.x,y+3,Racer.TRICKS[r.trick],YELLOW,1,1)
@@ -366,6 +407,11 @@ func hud():
 	slab(341,237,150,27,INK)
 	label(358,244,"%06d" % player.points,YELLOW,2)
 	label(442,249,"PTS",DIM)
+	if state==State.RACE and player.x>=900:
+		slab(9,38,77,16,INK,4)
+		picture("fruit",Vector2(21,46),14)
+		label(33,43,"%02d" % player.picked,WHITE)
+		label(51,43,"T%02d" % player.rolls,BLUE)
 	if player.message_time>0:
 		slab(317,39,158,24,INK)
 		title(396,44,player.message,RED if player.message=="¡GOLPE!" else YELLOW)
@@ -383,7 +429,7 @@ func hud():
 		elif player.x<460 and not touch:
 			slab(110,213,260,16,INK)
 			label(240,218,"> ACELERA    A SALTA" if pad else "> ACELERA     ESPACIO SALTA",YELLOW,1,1)
-		elif player.x<1250 and not touch and player.points==0:
+		elif player.x<900 and not touch and player.points==0:
 			slab(110,213,260,16,INK)
 			label(240,218,"EN EL AIRE  X  Y  B  RB" if pad else "EN EL AIRE  Z  X  C  V",BLUE,1,1)
 		if touch:
@@ -412,30 +458,40 @@ func overlay():
 		var headline := ("VICTORIA" if won else "SEGUNDO") if mode==0 else "META"
 		title(240,44,headline,YELLOW,3)
 		label(240,78,course.title,WHITE,1,1,2)
+		label(240,170,"CEREZAS %d / %d    TWISTS %d / %d" % [player.picked,course.fruit.size(),player.rolls,course.twists.size()],YELLOW,1,1)
 		for i in 4:
 			var row: String = ["TIEMPO", "MEJOR MARCA", "PUNTOS", "MEJOR COMBO"][i]
 			var val: String = [time_text(player.finish), time_text(record), str(player.points), "X%d" % player.best_chain][i]
 			label(116,101+i*19,row,DIM)
 			label(353,101+i*19,val,WHITE,1,2)
 		if is_record:
-			label(240,180,"* NUEVO RÉCORD *",BLUE,1,1,1)
+			label(240,183,"* NUEVO RÉCORD *",BLUE,1,1,1)
 		rect(102,197,271,1,PURPLE)
 		label(240,214,"REPETIR         MENÚ" if touch else ("A   REPETIR       B   MENÚ" if pad else "ENTER   REPETIR       ESC   MENÚ"),YELLOW,1,1,1)
 
 func _draw():
-	if state==State.MENU or state==State.HELP:
+	var cover := state==State.MENU or state==State.HELP
+	eclipse = 0 if cover else course.light_cut(player.x)
+	sky.material.set_shader_parameter("cover",1.0 if cover else 0.0)
+	sky.material.set_shader_parameter("eclipse",eclipse)
+	sky.material.set_shader_parameter("stage",float(course.stage))
+	sky.material.set_shader_parameter("pulse",clock)
+	sky.material.set_shader_parameter("drift",Vector2(player.x,camera_floor))
+	for s in carts: s.hide()
+	if cover:
 		menu()
-		if state==State.HELP:
-			controls()
+		if state==State.HELP: controls()
 		return
-	skyline(Vector2(player.x-114,camera_floor))
+	stars(player.x)
 	world = Transform2D.IDENTITY.scaled(Vector2.ONE*lens)
 	draw_set_transform_matrix(world)
+	scenery()
 	road()
 	if mode==0:
 		rider(cpu,true)
 	elif ghost_active:
-		bike(ghost_pos-cam-Vector2(0,20),1,0,ghost_pos.x/19,false,1,0,.38)
+		var frame := 8+posmod(roundi(course.roll(ghost_pos.x)*32.0/TAU),32)
+		show_cart(0,(cart_at(ghost_pos.x,ghost_pos.y)-cam)*lens,76*lens,atan(course.slope(ghost_pos.x)),frame,.42)
 	rider(player,false)
 	for p in particles:
 		draw_line(p.pos-cam,p.pos-cam-p.vel*.032,p.color,2)

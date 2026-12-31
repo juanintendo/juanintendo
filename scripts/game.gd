@@ -25,7 +25,8 @@ func _ready():
 	if FileAccess.file_exists(save_path):
 		saves.load(save_path)
 	sound.muted = saves.get_value("prefs","mute",false)
-	paint = saves.get_value("prefs","paint",0)
+	team = saves.get_value("prefs","team",0)
+	paint = saves.get_value("prefs","cart_paint",0)
 	touch = DisplayServer.is_touchscreen_available()
 	sound.song(course.stage)
 
@@ -96,9 +97,13 @@ func key(k: int):
 					sound.song(course.stage)
 				KEY_UP,KEY_DOWN,KEY_W,KEY_S:
 					mode = 1-mode
+				KEY_B,KEY_C:
+					team = 1-team
+					saves.set_value("prefs","team",team)
+					saves.save(save_path)
 				KEY_TAB,KEY_X:
-					paint = (paint+1)%4
-					saves.set_value("prefs","paint",paint)
+					paint = (paint+1)%PAINT.size()
+					saves.set_value("prefs","cart_paint",paint)
 					saves.save(save_path)
 				KEY_H,KEY_Z: state = State.HELP
 				_: return
@@ -134,16 +139,24 @@ func pointer(at: Vector2, finger: int):
 	match state:
 		State.MENU:
 			if at.y>=246:
-				if at.x<101: key(KEY_TAB)
-				elif at.x<215: key(KEY_H)
+				if at.x<80: key(KEY_B)
+				elif at.x<160: key(KEY_TAB)
+				elif at.x<236: key(KEY_H)
 				elif at.x<330: key(KEY_M)
 				else: begin()
 			elif at.y>=193:
 				if at.x<215: key(KEY_RIGHT)
 				elif at.x<340: key(KEY_UP)
 				else: begin()
-			elif at.x>275:
+			elif at.x>238:
+				key(KEY_B)
+			elif at.y>=159:
+				if at.x>=19 and at.x<128:
+					paint = clampi(int((at.x-20)/18),0,5)-1
 				key(KEY_TAB)
+			elif at.y>=124:
+				if at.x>=68: team = 1 if at.x<128 else 0
+				key(KEY_B)
 		State.HELP: key(KEY_ESCAPE)
 		State.PAUSE:
 			if at.y<143: key(KEY_ESCAPE)
@@ -175,21 +188,21 @@ func _input(e: InputEvent):
 	elif e is InputEventScreenTouch:
 		pad = false
 		touch = true
-		if e.pressed: pointer(e.position,e.index)
+		if e.pressed: pointer(to_local(e.position),e.index)
 		elif e.index == brake_finger: brake_finger = -1
 	elif e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.device != InputEvent.DEVICE_ID_EMULATION:
-		if e.pressed: pointer(e.position,0)
+		if e.pressed: pointer(to_local(e.position),0)
 		elif brake_finger==0: brake_finger = -1
 
 func fx(id: String):
 	sound.play(id)
 	if id=="crash": shake = .17
-	if id not in ["spring","boost","crash","land","jump"]:
+	if id not in ["spring","boost","crash","land","jump","fruit"]:
 		return
 	var tint := RED if id=="crash" else (BLUE if id=="spring" else YELLOW)
 	for i in (17 if id in ["crash","boost"] else 5):
 		particles.append({
-			"pos":Vector2(player.x,player.y-3),
+			"pos":Vector2(player.x,player.y-(23 if id=="fruit" else 3)),
 			"vel":Vector2(randf_range(-139,92),randf_range(-129,-23)),
 			"color":tint if i%2 else WHITE,"life":randf_range(.13,.35)
 		})
@@ -202,7 +215,7 @@ func update_fx(dt: float):
 		p.vel.y += 330*dt
 		if p.life <= 0:
 			particles.remove_at(i)
-	trail.append(Vector2(player.x,player.y-21))
+	trail.append(cart_at(player.x,player.y))
 	if trail.size()>26:
 		trail.pop_front()
 	# Widen the shot only on long drops to keep the landing zone visible.
@@ -211,8 +224,11 @@ func update_fx(dt: float):
 	var far := course.height(player.x+209)
 	var drop := maxf(road,maxf(ahead,far))-player.y
 	var target_lens := clampf(132.0/maxf(1,drop),.58,1)
+	var inverted := .5-.5*cos(course.roll(player.x))
+	target_lens = minf(target_lens,1-.16*inverted)
 	lens = lerpf(lens,target_lens,1-exp(-dt*(15 if target_lens<lens else 5)))
 	var ground := minf(road*.58+ahead*.28+far*.14,player.y+85/lens)
+	ground += inverted*43.0
 	camera_floor = lerpf(camera_floor,ground,1-exp(-11*dt))
 	cam = Vector2(player.x-114/lens,minf(camera_floor,player.y+91/lens)-182/lens)
 	if shake>0:

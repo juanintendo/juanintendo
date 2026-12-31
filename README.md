@@ -1,16 +1,17 @@
-# Jodaracers
+# Jodaracers · Copa heladera
 
-Juego original de carreras y acrobacias para Godot 4.7.2. Una rueda, cero miedo.
+Carreras de carritos de helados EFE y Tío Rico en Godot 4.7.2. Cada bando conserva su acabado original y ofrece cinco variantes de color. La elección es visual y ambos usan la misma física.
 
 ## Primera carrera
 
 En Windows o Linux, descomprime el ZIP y abre el ejecutable. En Linux, si se perdió el permiso, usa `chmod +x Jodaracers.x86_64`. Para la edición HTML usa un navegador reciente con WebGL 2 y DecompressionStream. Si el navegador bloquea los archivos locales, ejecuta `python3 -m http.server 7711 --bind 127.0.0.1` en la carpeta del HTML y ábrelo desde ese servidor.
 
-Elige **Sierra Neón** (1,2 km) para empezar y **Fundición 13** (1,5 km) para apretar. En **Duelo CPU** gana quien cruza antes. En **Crono** corres contra el fantasma de tu mejor tiempo en ese circuito, registrado en cualquiera de los dos modos.
+Elige **Oso Ácido** (1,2 km) para empezar y **Boca Disco** (1,5 km) para apretar. En **Duelo CPU** gana quien cruza antes. En **Crono** corres contra el fantasma de tu mejor tiempo en ese circuito, registrado en cualquiera de los dos modos.
 
 | Acción | Teclado | Mando tipo Xbox |
 | --- | --- | --- |
 | Cambiar circuito / modo | ← → / ↑ ↓ | Cruceta |
+| Cambiar bando | B | B |
 | Cambiar color / ver controles | Tab / H | Y / X |
 | Jugar | Enter | A |
 | Acelerar / frenar | Mantén → / ← o D / A | Cruceta o palanca izquierda |
@@ -26,7 +27,8 @@ En pantalla táctil, toca los selectores y Jugar. La aceleración es automática
 
 ## Cómo volar
 
-- Mantén la aceleración desde la salida. Los muelles azules te lanzan solos. Salta los pinchos rojos.
+- Mantén la aceleración desde la salida. Los muelles azules te lanzan solos. Recoge las cerezas en el aire para ganar 150 puntos e impulso sin interrumpir el movimiento.
+- Para un **twist** limpio, mantén las ruedas pegadas a la cinta durante el tirabuzón y sal a más de 66,6 km/h. Te llevas 500 puntos y 0,65 s de turbo. Puedes saltar si prefieres probar una acrobacia. Oso Ácido tiene seis giros y Boca Disco tiene nueve.
 - En el aire, pulsa Z y después C para hacer **Hélice**. Puedes dejar un truco en cola mientras gira el anterior. Prueba Z + X para **Péndulo**, V + C para **Supernova** o X + V para **Eclipse**. Pulsa las teclas en secuencia.
 - Aterriza con el giro terminado para sumar puntos y turbo. Un giro a medias rompe la cadena y te frena. El multiplicador de puntos llega a ×8. Repetir el mismo truco vale el 60 %.
 - Salta de nuevo en menos de 1,45 s para mantener la cadena. Pulsa salto en los últimos 115 ms del vuelo antes de clavar un truco para hacer **Rebote**, con 250 puntos extra y 0,35 s adicionales de turbo.
@@ -34,7 +36,7 @@ En pantalla táctil, toca los selectores y Jugar. La aceleración es automática
 
 ## Desarrollo
 
-Importa `project.godot` en Godot 4.7.2 y pulsa F5. No necesitas complementos. El juego dibuja a 480 × 270 con filtro de vecino más cercano. La simulación de 120 Hz se separa del renderizado. Las marcas y preferencias se guardan en `user://marcas.cfg`.
+Importa `project.godot` en Godot 4.7.2 y pulsa F5. No necesitas complementos. El juego dibuja a 960 × 540 sobre una cuadrícula lógica de 480 × 270. La simulación de 120 Hz se separa del renderizado. Las marcas y preferencias se guardan en `user://marcas.cfg`.
 
 ```sh
 godot --headless --import
@@ -43,11 +45,11 @@ godot --headless -s tests/flow.gd
 godot --path .
 ```
 
-- `scripts/course.gd` define las alturas, muelles y pinchos de cada circuito. Cada muestra de altura equivale a 120 píxeles horizontales.
+- `scripts/course.gd` define las alturas, puentes, giros, muelles y cerezas de cada circuito. Cada muestra de altura equivale a 120 píxeles horizontales.
 - `scripts/racer.gd` contiene la física, las reglas de puntuación y el piloto automático.
 - `scripts/game.gd` gestiona los controles, el estado de carrera, la cámara y las repeticiones. `scripts/view.gd` dibuja el juego. `scripts/sound.gd` controla efectos y pistas importadas.
-- `art/` contiene gráficos listos para usar. Para regenerarlos de forma opcional, ejecuta `python3 tools/art.py` con Python 3 y Pillow 13.
-- `tests/race.gd` compara cinco estrategias en cada pista y comprueba frenado, rebote y fallo de giro. `tests/flow.gd` recorre las pantallas, completa ambos circuitos y verifica el guardado con un archivo temporal propio.
+- `art/` contiene gráficos listos para usar. Los scripts para regenerarlos están en `tools/`. Consulta [el proceso de animación](ESTUDIO.md).
+- `tests/race.gd` compara cinco estrategias en cada pista y comprueba frenado, rebote, caída y continuidad de los puentes. `tests/flow.gd` comprueba los selectores y las inversiones, recorre las pantallas, completa ambos circuitos y verifica el guardado con un archivo temporal propio.
 
 Para generar los binarios instala las plantillas oficiales de Godot 4.7.2 y ejecuta desde la raíz en una terminal Bash.
 

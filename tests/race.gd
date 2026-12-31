@@ -21,8 +21,8 @@ func simulate(stage: int, style: String) -> float:
 		var jump := false
 		var action := -1
 		if style in ["jump","combo","expert"]:
-			if r.spike<course.spikes.size():
-				var dx: float = course.spikes[r.spike]-r.x
+			if r.cherry<course.fruit.size():
+				var dx: float = course.fruit[r.cherry]-r.x
 				jump = r.grounded and dx>0 and dx<.28*r.vx
 			if style=="expert" and r.grounded and r.chain_time<.65:
 				jump = true
@@ -40,7 +40,9 @@ func simulate(stage: int, style: String) -> float:
 			break
 	check(r.finish>0 and r.x>=course.length, "Unfinished: "+style)
 	if style=="flat":
-		check(crashes>0 and boosts==0,"Hazards should have an effect")
+		check(crashes==0 and r.rolls==course.twists.size() and r.rolls==boosts,"Stay attached on the ribbon")
+	if style=="jump":
+		check(r.picked>2,"Catch cherries above the lane")
 	if style=="combo":
 		check(r.best_chain>=2 and boosts>1 and r.points>0,"Combo failed")
 	print("%s %s %.2fs   %d crashes   %d boosts   x%d   %d points" % [course.title,style,r.finish,crashes,boosts,r.best_chain,r.points])
@@ -49,6 +51,12 @@ func simulate(stage: int, style: String) -> float:
 func _init():
 	edge_cases()
 	for stage in 2:
+		var track := Course.new(stage)
+		var max_step := 0.0
+		for i in int(track.length):
+			max_step = maxf(max_step,absf(track.height(i+1)-track.height(i)))
+		print("Largest step: ",max_step)
+		check(max_step<1.6,"Broken bridge transition")
 		var cpu := simulate(stage,"cpu")
 		var flat := simulate(stage,"flat")
 		var jump := simulate(stage,"jump")

@@ -30,7 +30,11 @@ var turbo := 0.0
 var stun := 0.0
 var impact := 0.0
 var spring := 0
-var spike := 0
+var cherry := 0
+var picked := 0
+var twist_index := 0
+var clean_roll := true
+var rolls := 0
 var finish := -1.0
 var message := ""
 var message_time := 0.0
@@ -114,12 +118,12 @@ func land():
 
 func autopilot(track: Course):
 	if grounded:
-		if spike < track.spikes.size():
-			var dx: float = track.spikes[spike]-x
-			if dx < vx*.28 and dx > 0 and spike%7 != 5:
+		if cherry < track.fruit.size():
+			var dx: float = track.fruit[cherry]-x
+			if dx < vx*.28 and dx > 0 and cherry%7 != 5:
 				jump_buffer = .09
 	elif trick == -1 and sequence.size() < (2 if track.stage == 1 else 1):
-		var id := (spring+spike+sequence.size())%3
+		var id := (spring+cherry+sequence.size())%3
 		var dt: float = DURATIONS[id]
 		if y + vy*dt + .5*GRAVITY*dt*dt < track.height(x+vx*dt)-9:
 			queued = id
@@ -152,6 +156,9 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 	else:
 		tilt = move_toward(tilt,0,dt*3)
 	var target := (CRUISE if turbo <= 0 else MAX_SPEED) * throttle
+	if grounded:
+		# Gravity contributes on either side of the cruising speed, including hills.
+		target *= 1.0+.14*sin(atan(slope))
 	if ai:
 		target *= (.88 if track.stage == 0 else .96)
 	if stun > 0:
@@ -164,7 +171,7 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 		vx = clampf(vx + slope*dt*184, 0, MAX_SPEED+24)
 	var prev := x
 	x += vx*dt
-	wheel = fmod(wheel + vx*dt/19.0, TAU)
+	wheel = fmod(wheel + vx*dt/6.1, TAU)
 	var ground := track.height(x)
 	if grounded:
 		y = ground
@@ -191,12 +198,30 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 			spring += 1
 		elif x > s+25:
 			spring += 1
-	if spike < track.spikes.size():
-		var z: float = track.spikes[spike]
-		if absf(x-z) < 21 and ground-y < 23:
-			crash()
-			spike += 1
-		elif x > z+21:
-			spike += 1
+	if cherry < track.fruit.size():
+		var z: float = track.fruit[cherry]
+		if absf(x-z) < 25 and absf(ground-y-52) < 39:
+			picked += 1
+			points += 150
+			turbo = minf(3.0,turbo+.49)
+			vx = minf(MAX_SPEED,vx+41)
+			signal_event("fruit")
+			cherry += 1
+		elif x > z+25:
+			cherry += 1
+	if twist_index < track.twists.size():
+		var span: Vector2 = track.twists[twist_index]
+		if x >= span.x:
+			clean_roll = clean_roll and grounded and stun == 0
+			if x >= span.x + absf(span.y):
+				if clean_roll and vx > 185:
+					rolls += 1
+					points += 500
+					turbo = minf(3.0,turbo+.65)
+					signal_event("boost","TWIST +500")
+					style = ""
+					perfect = false
+				twist_index += 1
+				clean_roll = true
 	if x >= track.length:
 		finish = elapsed + dt*(track.length-prev)/maxf(.001,x-prev)

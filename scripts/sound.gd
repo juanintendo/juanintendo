@@ -17,6 +17,7 @@ func _ready():
 	music.volume_db = -5
 	# Short, non-musical cues. No backing track is synthesized.
 	cue("click", .07, 850, 370, .09)
+	cue("fruit", .18, 660, 1770, .04)
 	cue("tick", .12, 550, 525, .02)
 	cue("go", .30, 980, 1020, .04)
 	cue("jump", .14, 220, 840, .13)
