@@ -1,0 +1,28 @@
+JODARACERS   /   ÓRBITA   0.4.0
+Jodagráfica
+
+Windows de 64 bits
+Descomprime el ZIP en una carpeta. Ejecuta Jodaracers.exe para jugar
+directamente o Instalar-Jodaracers.exe para añadirlo al menú Inicio.
+El instalador es opcional, solo afecta a tu usuario y deja intactas tus
+partidas al desinstalar. Ambos ejecutables carecen de firma digital.
+
+Linux de 64 bits
+Ejecuta Jodaracers.x86_64. Si fuera necesario, recupera el permiso con
+chmod +x Jodaracers.x86_64
+
+En el menú
+Usa izquierda o derecha para cambiar de circuito. B cambia el equipo,
+Tab el color y H muestra la ayuda. Baja una vez para ver Exhibición.
+Enter empieza una carrera. M silencia los efectos y la música importada.
+
+En carrera
+Mantén derecha para acelerar y usa izquierda para frenar.
+Espacio salta. En el aire, enlaza Z, X, C y V. Aterriza con la rueda abajo.
+En acero azul la cava gira alrededor del riel. Pulsa Espacio cuando cruce
+el aro dorado para disparar otro impulso. Mantente sobre las flechas verdes.
+Los muelles amarillos lanzan la cava automáticamente. Salta sobre el jarabe
+rosa, las púas y los huecos. Si te caes reapareces al otro lado.
+Esc pausa. R reinicia. Q desde la pausa vuelve al menú.
+
+Puedes arrastrar tu música MP3 u OGG al menú de cada circuito.
