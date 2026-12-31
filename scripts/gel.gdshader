@@ -3,6 +3,8 @@ render_mode unshaded;
 
 uniform vec4 flavour : source_color = vec4(1.);
 uniform vec4 neon : source_color = vec4(1.);
+uniform float silhouette;
+uniform vec2 grid;
 uniform float eclipse = 0.;
 uniform float paint_mix = 0.;
 uniform float width_px = 2.;
@@ -31,5 +33,14 @@ void fragment(){
 	vec3 dark = vec3(.022,.01,.063)+day*.19 + bounce*max(0.,luma-.79)*.56;
 	vec3 shade = mix(day,dark,eclipse) + rim*bounce*(.25+.86*eclipse);
 	vec3 edge = mix(vec3(.05,.022,.1),bounce,.48*eclipse);
+	// Restrict the coloured ink to raised lettering on the cooler.
+	vec2 tile=fract(UV*grid);
+	float mark=step(.24,tile.x)*step(tile.x,.73)*step(.137,tile.y)*step(tile.y,.34);
+	vec3 ink=tex.rgb/max(max(tex.r,tex.g),max(.01,tex.b));
+	ink=mix(ink,vec3(1.,.026,.018),step(max(tex.g,tex.b)*1.25,tex.r));
+	vec3 night=vec3(.041,.009,.025)+vec3(.18,.059,.006)*rim*.44;
+	night=mix(night,ink,mark*smoothstep(.085,.29,sat));
+	edge=mix(edge,vec3(.046,.012,.026),silhouette);
+	shade=mix(shade,night,silhouette);
 	COLOR=vec4(mix(edge,shade,tex.a),ghost*max(tex.a,outside*.93));
 }

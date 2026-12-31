@@ -27,6 +27,8 @@ var blast := 0.0
 var syrup := 0.0
 var shock := 0.0
 var jet := 0
+var portal := 0
+var last_gate := -1
 var trap := 0
 var gap := 0
 var falls := 0
@@ -154,8 +156,8 @@ func land():
 	points += earned
 	best_chain = maxi(best_chain, chain)
 	chain_time = 1.45
-	turbo = minf(3.0, turbo + .43*sequence.size() + minf(.4,chain*.05))
-	vx = maxf(vx,minf(MAX_SPEED, vx + 45*sequence.size()))
+	turbo = minf(3.0, turbo + .54*sequence.size() + minf(.4,chain*.05))
+	vx = maxf(vx,minf(MAX_SPEED, vx + 62*sequence.size()))
 	signal_event("boost", "X%d  +%d" % [chain, earned])
 	sequence.clear()
 
@@ -171,15 +173,19 @@ func autopilot(track: Course):
 			if dx>0 and dx<vx*.19 and (show_pilot or trap%4!=2):
 				jump_buffer = .09
 				return
+		if portal<track.portals.size() and track.portals[portal]-x<658:
+			return
 		if cherry<track.fruit.size() and track.roll(x)==0:
 			var dx: float = track.fruit[cherry]-x
 			if dx>0 and dx<vx*.28 and (show_pilot or cherry%5!=3):
 				jump_buffer = .09
-	elif trick==-1 and shock<=0 and sequence.size()<(2 if show_pilot or track.stage==1 else 1):
+	elif trick==-1 and shock<=0 and sequence.size()<(2 if show_pilot or track.stage%2==1 else 1):
 		var id := (spring+cherry+sequence.size())%3
 		if show_pilot: id = (id+1+int(cherry/2.0))%6
 		var dt: float = DURATIONS[id]
-		if y+vy*dt+.5*GRAVITY*dt*dt<track.height(x+vx*dt)-11:
+		var target := track.height(x+vx*dt)
+		if took_off_inverted: target = 2*track.height(x)-target
+		if y+vy*dt+.5*GRAVITY*dt*dt<target-11:
 			queued = id
 			if show_pilot and id<2 and track.freestyle(x): request_trick(2)
 
@@ -222,6 +228,16 @@ func handle_gap(track: Course):
 		airtime = 0
 
 func surfaces(track: Course):
+	if portal<track.portals.size() and x>=track.portals[portal]:
+		# The gate never blocks a jump. Ride through its centre for the kick.
+		if grounded and stun<=0:
+			last_gate = portal
+			if track.stage==3 and portal==1: launch(394,true)
+			points += 400
+			blast = 1.24
+			vx = maxf(480,vx)
+			signal_event("jet", ["OSO","ECO","MAREA","OVNI" if portal==0 else "FLÍPER"][track.stage]+" +400")
+		portal += 1
 	if jet<track.jets.size():
 		var start: float = track.jets[jet]
 		if x>=start and x<=start+152 and grounded and stun<=0:
@@ -372,6 +388,9 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 		tilt = track.angle_at(x)
 	else:
 		airtime += dt
+		# y encodes the distance to the ceiling mirrored around the contact line.
+		# Keep the world trajectory ballistic even on a curved ceiling.
+		if took_off_inverted: y += 2*(ground-track.height(prev))
 		tilt = move_toward(tilt,signf(tilt)*PI if took_off_inverted else 0.,dt*4.8)
 		if trick==-1 and queued>=0:
 			trick = queued
@@ -400,7 +419,11 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 		vy += GRAVITY*dt*(1.0-apex*(.2+.33*lift))
 		y += vy*dt
 		# The magnetic throat seats a late airborne rider before the vertical climb.
-		if track.roll(x)!=0: y = move_toward(y,ground,dt*1380)
+		if track.roll(x)!=0:
+			if took_off_inverted or absf(track.angle_at(x))>.38:
+				y = ground
+			else:
+				y = move_toward(y,ground,dt*1380)
 		var clear := not track.gap_at(x)
 		if gap<track.gaps.size() and x>=track.gaps[gap].x and y>ground+7:
 			clear = false
@@ -413,6 +436,10 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 				sequence.append(6)
 				signal_event("spring","CABEZA")
 			else:
+				# The magnetic collar aligns the wheel on entry. Only completed tricks score.
+				if track.roll(x)!=0:
+					if phase<.86: trick = -1
+					if extra_phase<.86: extra = -1
 				land()
 				took_off_inverted = false
 				tilt = track.angle_at(x)

@@ -30,7 +30,7 @@ func run_test():
 	g.key(KEY_H)
 	check(g.state==S.HELP,"No help")
 	g.key(KEY_ESCAPE)
-	for stage in 2:
+	for stage in Game.Course.TITLES.size():
 		check(g.course.stage==stage,"Wrong stage")
 		var wall := false
 		for twist: Vector4 in g.course.twists:

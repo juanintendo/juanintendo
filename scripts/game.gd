@@ -95,8 +95,8 @@ func begin():
 	second = -1
 	held_drive = 0
 	brake_finger = -1
-	record = saves.get_value("magnet/"+course.title,"best",0.0)
-	ghost = saves.get_value("magnet/"+course.title,"ghost",PackedVector2Array())
+	record = saves.get_value("prisma/"+course.title,"best",0.0)
+	ghost = saves.get_value("prisma/"+course.title,"ghost",PackedVector2Array())
 	ghost_active = mode == Mode.TRIAL and not ghost.is_empty()
 	ghost_pos = Vector2.ZERO
 	run = PackedVector2Array([Vector2.ZERO])
@@ -112,8 +112,8 @@ func finish():
 	if mode!=Mode.SHOW and (record==0 or record>track_time):
 		record = track_time
 		is_record = true
-		saves.set_value("magnet/"+course.title,"best",record)
-		saves.set_value("magnet/"+course.title,"ghost",run)
+		saves.set_value("prisma/"+course.title,"best",record)
+		saves.set_value("prisma/"+course.title,"ghost",run)
 		saves.save(save_path)
 
 func pause():
@@ -139,7 +139,8 @@ func key(k: int):
 				return
 			match k:
 				KEY_LEFT,KEY_RIGHT,KEY_A,KEY_D:
-					course = Course.new(1-course.stage)
+					var delta := -1 if k in [KEY_LEFT,KEY_A] else 1
+					course = Course.new(posmod(course.stage+delta,Course.TITLES.size()))
 					sound.song(course.stage)
 				KEY_UP,KEY_DOWN,KEY_W,KEY_S:
 					var direction := 1 if k in [KEY_UP,KEY_W] else -1
@@ -193,7 +194,7 @@ func pointer(at: Vector2, finger: int):
 				elif at.x<330: key(KEY_M)
 				else: begin()
 			elif at.y>=193:
-				if at.x<215: key(KEY_RIGHT)
+				if at.x<215: key(KEY_LEFT if at.x<176 else KEY_RIGHT)
 				elif at.x<340: key(KEY_UP)
 				else: begin()
 			elif at.x>238:
@@ -274,7 +275,10 @@ func update_fx(dt: float):
 	var offset := Vector2(92-.87*ahead.x,clampf(-ahead.y*.38,-42,33)+airborne)
 	if not player.grounded: offset.y = maxf(airborne,offset.y)
 	if course.ceiling(player.x):
-		offset.y = -31-airborne
+		offset.y = -31-airborne-clampf(ahead.y*.35,-28,28)
+	for marker in course.portals:
+		var frame := 1.0-smoothstep(220,710,absf(marker-player.x))
+		offset.y += frame*(44 if course.stage in [0,3] else 21)
 	var target := Vector2(150,151)+offset
 	camera_offset = camera_offset.lerp(target,1-exp(-dt*12))
 	if course.ceiling(player.x):

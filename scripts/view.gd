@@ -83,7 +83,7 @@ const TEAMS := ["EFE","TÍO RICO"]
 const FLAVOURS := ["ORIGINAL","MENTA","FRESA","MANGO","UVA","LIMA"]
 
 func load_art():
-	for name in ["hero0","hero1","cart0","cart1","seat0","seat1","bear","pin","fruit","lane0","lane1","city0","city1"]:
+	for name in ["hero0","hero1","cart0","cart1","seat0","seat1","bear","pin","fruit","lane0","lane1","city0","city1","gate","saucer"]:
 		images[name] = load("res://art/%s.png" % name)
 	sky.size = Vector2(480,270)
 	sky.show_behind_parent = true
@@ -130,6 +130,8 @@ func show_cart(slot: int, pos: Vector2, width: float, angle: float, frame: int, 
 	mat.set_shader_parameter("paint_mix",0.0 if tint==0 else .96)
 	mat.set_shader_parameter("eclipse",0.0 if big else eclipse)
 	mat.set_shader_parameter("neon",cast)
+	mat.set_shader_parameter("grid",Vector2(s.hframes,s.vframes))
+	mat.set_shader_parameter("silhouette",0.0 if big else sunset)
 	mat.set_shader_parameter("width_px",8.0 if big else 2.4)
 	mat.set_shader_parameter("ghost",opacity)
 	mat.set_shader_parameter("back",false)
@@ -163,7 +165,7 @@ func menu():
 	glint(Vector2(443,45),9,WHITE)
 	glint(Vector2(268,47),9,INK)
 	glint(Vector2(268,47),6,WHITE)
-	picture("bear" if course.stage==0 else "pin",Vector2(450,161+bob*2),82,.34)
+	picture(["gate","pin","fruit","saucer"][course.stage],Vector2(450,161+bob*2),82,.34)
 	picture("fruit",Vector2(241,140-bob*2),38,-.31)
 	slab(28,9,175,15,INK)
 	label(116,13,"JODAGRÁFICA PRESENTA",WHITE,1,1,2)
@@ -187,7 +189,7 @@ func menu():
 	rect(0,192,480,78,INK)
 	for i in 24:
 		rect(i*20,192,20,3,[RED,YELLOW,BLUE,WHITE][i%4])
-	label(15,204,"CIRCUITO 0%d / 02" % (course.stage+1),BLUE)
+	label(15,204,"CIRCUITO 0%d / 04" % (course.stage+1),BLUE)
 	label(192,204,"%.1f KM" % (course.length/10000.0),DIM,1,2)
 	label(15,220,course.title,WHITE,2)
 	label(177,220,"< >",YELLOW,2,1)
@@ -248,25 +250,149 @@ func checkers(x: int,y: int,n: int):
 
 # Every landmark has one position. The horizon, projections and rail travel at
 # different rates so the racing line remains legible during the colour changes.
+var sunset := 0.0
+const COAL := Color("180b17")
+const AMBER := Color("ffcd69")
+
+func seascape():
+	var horizon := 164.0-camera_floor*.14
+	# A migrating flock in three depth planes.
+	for i in 12:
+		var x := fposmod(126.0+i*26-player.x*.046-clock*8,772)-32
+		var y := 62+absf(i-6)*4+6*sin(1.7*i+clock*.45)
+		var dy := -3+3*sin(clock*3+i*1.83)
+		draw_polyline(PackedVector2Array([Vector2(x-6,y+dy),Vector2(x-2,y-2),Vector2(x,y),Vector2(x+2,y-2),Vector2(x+6,y+dy)]),COAL,1.35)
+	for i in 4:
+		var px := fposmod(i*719+365-player.x*.097,2876)-40
+		var py := horizon+4+sin(i+clock*1.5)
+		if px< -40 or px>535: continue
+		draw_set_transform(Vector2(px,py),.035*sin(clock*2),Vector2.ONE*(.45+.12*i))
+		quad([Vector2(-19,-4),Vector2(18,-4),Vector2(12,1),Vector2(-12,1)],COAL)
+		quad([Vector2(-16,-6),Vector2(-1,-33),Vector2(-1,-6)],COAL)
+		quad([Vector2(1,-29),Vector2(13,-6),Vector2(1,-6)],COAL)
+		for j in 3: rect(-9+j,4+j*3,15-j*3,1,Color(COAL,.56))
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+	# A lighthouse on a moving headland, with an oscillating beam.
+	var point := 462-player.x*.168
+	if point> -129 and point<638:
+		draw_set_transform(Vector2(point,horizon+6))
+		quad([Vector2(-95,8),Vector2(-48,-14),Vector2(-12,-19),Vector2(26,-15),Vector2(91,9)],COAL)
+		quad([Vector2(-13,-12),Vector2(-6,-76),Vector2(6,-76),Vector2(13,-12)],COAL)
+		rect(-10,-78,20,4,COAL)
+		rect(-6,-87,12,10,COAL)
+		rect(-4,-86,8,7,AMBER)
+		quad([Vector2(-11,-87),Vector2(0,-95),Vector2(11,-87)],COAL)
+		var reach := 218*sin(clock*1.24)
+		if absf(reach)>1:
+			quad([Vector2(0,-82),Vector2(reach,-104),Vector2(reach,-58)],Color(AMBER,.21))
+		for j in 3: rect(-2,-64+j*12,3,6,AMBER)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+	# Near cliffs frame the water without occluding the track.
+	for i in 3:
+		var x := fposmod(i*336.0-player.x*.53,1008)-156
+		var y := 221+sin(i*18)*15
+		quad([Vector2(x-30,270),Vector2(x+32,y+4),Vector2(x+73,y),Vector2(x+104,y+12),Vector2(x+137,y+14),Vector2(x+257,270)],COAL)
+		for k in 6:
+			var root_pos := Vector2(x+57+4*k,y+6)
+			var tip := root_pos+Vector2(k*3-7,-11-10*absf(sin(k*17.)))
+			quad([root_pos,root_pos+Vector2(4,0),tip],COAL)
+
+func passage(id: int):
+	var marker := course.portals[id]
+	var distance := player.x-marker
+	if absf(distance)>655: return
+	var centre := course.point(marker)-cam
+	# Shallow parallax for the arch, with exact alignment at contact.
+	centre.x += distance*.29
+	var pop := sin(PI*clampf(distance/265.,0.,1.))
+	if player.last_gate!=id: pop = 0.
+	draw_set_transform(centre,0,Vector2.ONE*(.82 if course.stage==0 else .92))
+	match course.stage:
+		0:
+			# The top of the rail cuts between the bear's feet.
+			for i in 3: draw_arc(Vector2(0,-12),116+i*8+pop*10,PI,TAU,64,Color(RED,.5-i*.1),3)
+			draw_texture_rect(images["gate"],Rect2(-144,-194-pop*12,288,288+pop*12),false)
+			for side in [-1,1]:
+				glint(Vector2(35*side,-125-pop*9),2.6+pop*6,WHITE)
+				for k in 4:
+					glint(Vector2(side*(119+k*8),-76+29*sin(k*2.+clock)),3+pop*6,YELLOW)
+		1:
+			# Twin speakers around a rotating reel.
+			for side in [-1,1]:
+				var c := Vector2(93*side,-30)
+				draw_circle(c,68,INK)
+				for i in 6:
+					draw_arc(c,26+i*7,0,TAU,64,BLUE if i%2 else PURPLE,2)
+				for k in 5:
+					var v := c+Vector2.from_angle(k*TAU/5+clock*side*2)*38
+					draw_circle(v,17,INK)
+					draw_arc(v,16,0,TAU,24,WHITE,1)
+				draw_circle(c,18+pop*6,RED)
+				draw_circle(c,6,INK)
+			for j in 21:
+				var h := 8+absf(sin(j*.73+clock*4))*(20+pop*12)
+				rect(-81+j*8,-106-h,6,h,BLUE if j%3 else RED)
+		2:
+			# An arch of fossil ribs rises from the salt flat.
+			for j in 6:
+				var radius := 112.-j*10
+				var offset := Vector2((j-2.5)*39,18)
+				draw_arc(offset,radius,PI*.93,TAU+.22,38,COAL,8-j*.7,true)
+				draw_arc(offset,radius+4,PI*1.04,PI*1.7,30,AMBER,1)
+				draw_circle(offset+Vector2(0,-radius),7,COAL)
+			draw_polyline(PackedVector2Array([Vector2(-144,-102),Vector2(-110,-95),Vector2(113,-40),Vector2(179,-49)]),COAL,8,true)
+		3:
+			if id==0:
+				var h := -96+5*sin(clock*3)-pop*9
+				quad([Vector2(-32,h+16),Vector2(32,h+16),Vector2(104,14),Vector2(-104,14)],Color(BLUE,.26))
+				for j in 6:
+					var t := fposmod(clock*1.7+j/6.,1.)
+					rect(-30-55*t,h*(1.-t)+16,60+110*t,2,Color(BLUE,.65-t*.5))
+				draw_texture_rect(images["saucer"],Rect2(-103,h-103,206,206),false)
+			else:
+				for side in [-1,1]:
+					var pin := Vector2(side*124,-33)
+					var tip := pin+Vector2(-side*88,-31-pop*55)
+					draw_line(pin,tip,INK,30,true)
+					draw_line(pin,tip,RED,22,true)
+					draw_line(pin,tip,YELLOW,5,true)
+					draw_circle(pin,26,INK)
+					draw_circle(pin,21,WHITE)
+					draw_circle(pin,16,RED)
+					glint(pin,12,YELLOW)
+					draw_arc(pin,39+pop*14,0,TAU,54,BLUE,2)
+				title(0,-114,"JACKPOT",YELLOW,2)
+	if pop>0:
+		for i in 14:
+			var q := Vector2.from_angle(PI*(1.0+i/13.))*(54+pop*83)
+			glint(q,2+pop*3,AMBER if course.stage==2 else YELLOW)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+func bumpers():
+	for i in course.springs.size():
+		var marker: float = course.springs[i]
+		if absf(marker-player.x)>588: continue
+		var position_on_rail := course.point(marker)-cam
+		var hit := player.impact+maxf(0,1-absf(marker-player.x)/94)
+		var c := position_on_rail+Vector2(0,44)
+		draw_circle(c,45,INK)
+		for j in 3:
+			draw_arc(c,32+6*j+hit*6,0,TAU,64,BLUE if j%2 else RED,3)
+		for k in 10:
+			draw_circle(c+Vector2.from_angle(k*PI*.2+clock*2)*28,2,YELLOW)
+		title(c.x,c.y-8,"%02d" % (i+1),WHITE,2)
+
 func scenery():
 	var progress := player.x/course.length
-	var skyline := images["city"+str(course.stage)] as Texture2D
+	var skyline := images["city"+str(course.stage%2)] as Texture2D
 	var horizon := 202-roundf(camera_floor*.16)
 	var offset := roundf(fposmod(player.x*.19,960))
 	var fade := (1-smoothstep(.12,.22,progress))*(1.0-eclipse)
-	if fade>0:
+	if fade>0 and course.stage<2:
 		draw_texture_rect_region(skyline,Rect2(0,horizon-112,480,112),Rect2(offset,0,480,112),Color(1,1,1,fade))
 		rect(0,horizon,480,1,Color(BLUE if course.stage else RED,fade))
 	var x := player.x
 	if course.stage==0:
-		var bear := projections[0]
-		bear.visible = x<2270
-		bear.texture = images["bear"]
-		bear.position = Vector2(525-x*.31,106-camera_floor*.2+4*sin(clock*.9))
-		bear.rotation = -.31+.09*sin(clock*.63)
-		bear.scale = Vector2.ONE*184/bear.texture.get_width()
-		bear.material.set_shader_parameter("stage",0.0)
-		bear.material.set_shader_parameter("pulse",clock)
 		if absf(x-course.extended(2032))<572:
 			picture("pin",course.point(course.extended(2032))-cam+Vector2(-16,77),449,1.66,Color("a379da"))
 		if absf(x-course.extended(7320))<1200:
@@ -280,7 +406,7 @@ func scenery():
 				draw_line(Vector2(0,yy),Vector2(0,yy+22),col,66,true)
 			draw_line(Vector2(-17,-52),Vector2(-17,-22),Color(1,1,1,.62),6,true)
 			draw_set_transform_matrix(Transform2D.IDENTITY)
-	else:
+	elif course.stage==1:
 		var disc := Vector2(506-x*.345,104)
 		if x<1800:
 			draw_circle(disc,83,Color("0e0629"))
@@ -318,7 +444,10 @@ func scenery():
 			art.material.set_shader_parameter("stage",1.0)
 			art.material.set_shader_parameter("letters",true)
 			art.material.set_shader_parameter("pulse",clock)
-	if player.blast>0:
+	elif course.stage==2: seascape()
+	else: bumpers()
+	for id in course.portals.size(): passage(id)
+	if player.blast>0 and sunset<.5:
 		var a := course.angle_at(x)
 		for j in 27:
 			var pos := Vector2(fposmod(j*113.0-x*1.4,680)-340,fposmod(j*193.0,480)-240)
@@ -408,11 +537,11 @@ func road():
 		var hole := course.gap_at(x)
 		if hole or x>player.x+771:
 			if run.size()>1:
-				draw_polyline(run,Color("9f48fd52"),21,true)
+				draw_polyline(run,Color("9f48fd52").lerp(Color("ffbe5b99"),sunset),19,true)
 				draw_polyline(run,INK,15,true)
 			run.clear()
 		elif not hole: run.append(axis(x)-cam)
-	draw_mesh(lane_mesh,images["lane"+str(course.stage)],Transform2D(0,-cam))
+	draw_mesh(lane_mesh,images["lane"+str(course.stage%2)],Transform2D(0,-cam),Color.WHITE.lerp(Color("170d19"),sunset))
 	for span: Vector4 in course.twists:
 		if player.x<span.x-700 or player.x>span.x+absf(span.y)+480: continue
 		if absf(span.z)==180:
@@ -437,7 +566,7 @@ func road():
 		if absf(start-player.x)>650: continue
 		for j in 10:
 			place(start+j*15)
-			rect(-1,-1,16,14,Color("17fca5"))
+			rect(-1,-1,16,14,Color("17fca5").lerp(AMBER,sunset))
 			var k := int(clock*25)%10
 			draw_polyline(PackedVector2Array([Vector2(3,0),Vector2(10,6),Vector2(3,12)]),WHITE if j==k else INK,3)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
@@ -540,7 +669,7 @@ func rider(r: Racer, other: bool):
 			var f := float(i)/trail.size()
 			for j in 3:
 				var off := Vector2(0,(j-1)*3*f).rotated(r.tilt)
-				draw_line(trail[i-1]-cam+off,trail[i]-cam+off,Color([RED,YELLOW,BLUE][j],.76*f),f*3+1)
+				draw_line(trail[i-1]-cam+off,trail[i]-cam+off,Color([RED,YELLOW,BLUE][j].lerp(AMBER,sunset),.76*f),f*3+1)
 	var overlap := absf(player.x-cpu.x)<42 and absf(player.y-cpu.y)<36
 	if other and overlap and absf(player.x-cpu.x)<3: return
 	var slot := 0 if other else 1
@@ -657,7 +786,7 @@ func hud():
 		rect(377,55,91*player.chain_time/1.45,2,YELLOW)
 	if state==State.RACE:
 		var left := course.direction(player.x)<0
-		if course.freestyle(player.x) or player.idle>1.8:
+		if course.freestyle(player.x) or player.idle>1.8 or course.roll(player.x)!=0 or left:
 			var turn := course.roll(player.x)!=0
 			var cue := "TORNILLO" if turn else ("TECHO" if course.ceiling(player.x) else "FLATLAND")
 			slab(9,57,79,15,INK)
@@ -722,7 +851,14 @@ func _draw():
 	eclipse = 0 if cover else course.light_cut(player.x)*.78
 	sky.material.set_shader_parameter("cover",1.0 if cover else 0.0)
 	sky.material.set_shader_parameter("eclipse",eclipse)
-	sky.material.set_shader_parameter("stage",float(course.stage))
+	var progress := player.x/course.length
+	sunset = 0.0
+	if not cover and course.stage==2:
+		sunset = 1.0-smoothstep(.32,.43,progress)+smoothstep(.59,.68,progress)
+	sky.material.set_shader_parameter("stage",float(course.stage%2))
+	sky.material.set_shader_parameter("route",float(course.stage))
+	sky.material.set_shader_parameter("progress",progress)
+	sky.material.set_shader_parameter("dusk",sunset)
 	sky.material.set_shader_parameter("pulse",clock)
 	sky.material.set_shader_parameter("kick",sound.kick())
 	sky.material.set_shader_parameter("drift",Vector2(player.x,camera_floor))
@@ -732,7 +868,7 @@ func _draw():
 		menu()
 		if state==State.HELP: controls()
 		return
-	stars(player.x*.39)
+	if course.stage!=2: stars(player.x*.39)
 	scenery()
 	road()
 	if mode!=Mode.TRIAL:

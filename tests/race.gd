@@ -35,10 +35,13 @@ func simulate(stage: int, style: String) -> float:
 			if style=="expert" and r.grounded and r.chain_time<.65:
 				jump = true
 			if style in ["combo","expert"] and not r.grounded and r.trick<0:
-				if r.sequence.is_empty():
-					action = 0
-				elif r.sequence.size()==1 and r.vy<100:
-					action = 2
+				# On a bank the surface may arrive well before the jump apex.
+				var next := 0 if r.sequence.is_empty() else 2
+				var dt: float = Racer.DURATIONS[next]
+				var landing := course.height(r.x+r.vx*dt)
+				if r.took_off_inverted: landing = 2*course.height(r.x)-landing
+				if r.sequence.size()<2 and r.y+r.vy*dt+.5*Racer.GRAVITY*dt*dt<landing-8:
+					action = next
 		r.tick(DT,course,i*DT,1.0,jump,action)
 		if "crash" in r.events: crashes+=1
 		if "boost" in r.events: boosts+=1
@@ -59,7 +62,7 @@ func simulate(stage: int, style: String) -> float:
 
 func _init():
 	edge_cases()
-	for stage in 2:
+	for stage in Course.TITLES.size():
 		var track := Course.new(stage)
 		var max_step := 0.0
 		for i in int(track.length):
@@ -93,7 +96,7 @@ func edge_cases():
 	r.tick(DT,c,0,1,false,0)
 	for i in 10: r.tick(DT,c,0,1,false,-1)
 	check(r.stun>0 and r.points==0 and r.chain==0,"Unfinished trick must crash")
-	for stage in 2:
+	for stage in Course.TITLES.size():
 		var course := Course.new(stage)
 		for span: Vector4 in course.twists:
 			r = Racer.new()

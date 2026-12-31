@@ -1,10 +1,25 @@
-# Jodaracers · Imán 0.5.0
+# Jodaracers · Prisma 0.6.0
 
 Carreras de cavas EFE y Tío Rico sobre una rueda en Godot 4.7.2. Cada bando conserva su acabado original y ofrece cinco variantes de color. La elección es visual y ambos usan la misma física.
 
-Los dos circuitos tienen cuatro zonas de acrobacias libres cada uno. En las simulaciones, las carreras duraron entre 1 min 52 s y 2 min 22 s.
+**[Descarga Prisma para Windows y Linux](https://github.com/juanintendo/juanintendo/releases/tag/v0.6.0-prisma)**
 
-![Tornillo vertical en Oso Ácido](docs/twist.webp)
+![Carrera a contraluz sobre el agua en Sol de Sal](docs/sal.jpg)
+
+## Circuitos
+
+| Circuito | Longitud | Por dónde pasar |
+| --- | ---: | --- |
+| Oso Ácido | 5,696 km | Bajo la cara del oso de gomita |
+| Pulso Polar | 6,016 km | Entre dos bobinas animadas |
+| Sol de Sal | 4,872 km | Bajo las costillas de un fósil en la costa |
+| Flíper Lunar | 5,172 km | Por el haz del platillo y después entre las paletas |
+
+Deja la rueda apoyada al cruzar el centro de cada paso y ganarás 400 puntos e impulso. Las paletas de Flíper Lunar también te lanzan al aire. Las zonas de práctica alternan entre rectas de entrada, techos y salidas de curvas. Las simulaciones de carrera duraron entre 1 min 39 s y 2 min 21 s.
+
+![Puerta de gomita de Oso Ácido](docs/oso.jpg)
+
+
 
 **Para ver una carrera**, pulsa ↓ en el menú para elegir **Exhibición** y luego Enter. Dos pilotos automáticos corren con los carritos elegidos. Puedes pausar y volver al menú con Esc y Q. Esta modalidad deja intactos tus récords y fantasmas.
 
@@ -12,7 +27,7 @@ Los dos circuitos tienen cuatro zonas de acrobacias libres cada uno. En las simu
 
 En Windows x64, extrae el ZIP. Ejecuta `Jodaracers.exe` para jugar o `Instalar-Jodaracers.exe` para tenerlo en Inicio. El instalador solo afecta al usuario actual. Los binarios de prueba no tienen firma digital. En Linux, extrae el ZIP y ejecuta `Jodaracers.x86_64`. Si se perdió el permiso, usa `chmod +x Jodaracers.x86_64`. Para la edición HTML usa un navegador reciente con WebGL 2 y DecompressionStream. Si el navegador bloquea los archivos locales, ejecuta `python3 -m http.server 7711 --bind 127.0.0.1` en la carpeta del HTML y ábrelo desde ese servidor.
 
-Elige **Oso Ácido** (5,696 km) para empezar y **Pulso Polar** (6,016 km) para apretar. En **Duelo CPU** gana quien cruza antes. En **Crono** corres contra el fantasma de tu mejor tiempo en ese circuito, registrado en Duelo CPU o Crono. Cada circuito tiene sus propias marcas para Imán.
+Usa ← y → en el menú para elegir uno de los cuatro circuitos. En **Duelo CPU** gana quien cruza antes. En **Crono** corres contra el fantasma de tu mejor tiempo en ese circuito, registrado en Duelo CPU o Crono. Cada circuito tiene sus propias marcas para Prisma.
 
 | Acción | Teclado | Mando tipo Xbox |
 | --- | --- | --- |
@@ -48,7 +63,7 @@ En pantalla táctil, toca los selectores y Jugar. La aceleración es automática
 
 ## Música
 
-Las copias de prueba con música usan Neon Apocalypse – J.B – Mix en Oso Ácido y Chroma Velocity en Pulso Polar. La iluminación responde a la energía de las frecuencias graves. Los MP3 y sus curvas de energía son archivos locales excluidos de Git. Puedes abrir el proyecto sin ellos. Para usar otros temas, arrastra un MP3 u OGG al menú de cada circuito en escritorio. El tema que importes tendrá prioridad.
+Los ejecutables de Prisma incluyen Neon Apocalypse – J.B – Mix en Oso Ácido y Sol de Sal, y Chroma Velocity en Pulso Polar y Flíper Lunar. La iluminación responde a la energía de las frecuencias graves. Los MP3 y sus curvas de energía son archivos locales excluidos de Git. Puedes abrir el proyecto sin ellos. Para usar otros temas, arrastra un MP3 u OGG al menú de cada circuito en escritorio. El tema que importes tendrá prioridad.
 
 Si reemplazas los archivos locales `audio/sierra.mp3` y `audio/fundicion.mp3`, regenera las curvas antes de exportar con `python3 tools/pulses.py`. Necesitarás FFmpeg y NumPy. También puedes consultar las [propuestas para Suno](audio/SUNO.md).
 
@@ -68,7 +83,7 @@ godot --path .
 - `scripts/racer.gd` contiene la física, las reglas de puntuación y el piloto automático.
 - `scripts/game.gd` gestiona los controles, el estado de carrera, la cámara y las repeticiones. `scripts/view.gd` dibuja el juego. `scripts/sound.gd` controla efectos y pistas importadas.
 - `art/` contiene gráficos listos para usar. Los scripts para regenerarlos están en `tools/`. Consulta [el proceso de animación](ESTUDIO.md).
-- `tests/race.gd` compara cinco estrategias en cada pista y comprueba frenado, rebote, caída y continuidad de los puentes. `tests/flow.gd` comprueba los selectores, la órbita de la rueda en los 30 tornillos y la presencia de paredes verticales. Completa ambos circuitos, reproduce los fantasmas y verifica que Exhibición preserve los récords usando un archivo temporal propio. `tests/magnet.gd` verifica los botones del mando mediante llamadas simuladas, los dos ejes de giro, la dirección al salir del techo, el reposo y las acrobacias.
+- `tests/race.gd` compara cinco estrategias en cada pista y comprueba frenado, rebote, caída y continuidad de los puentes. `tests/flow.gd` comprueba los selectores, la órbita de la rueda en los 58 tornillos y la presencia de paredes verticales. Completa los cuatro circuitos, reproduce los fantasmas y verifica que Exhibición preserve los récords usando un archivo temporal propio. `tests/magnet.gd` verifica los botones del mando mediante llamadas simuladas, los dos ejes de giro, la dirección al salir del techo, el reposo y las acrobacias.
 
 Para generar los binarios instala las plantillas oficiales de Godot 4.7.2 y ejecuta desde la raíz en una terminal Bash.
 
@@ -88,6 +103,6 @@ Para compilar el instalador tras exportar Windows usa NSIS 3.11 y ejecuta `maken
 
 ## Referencias de diseño
 
-Las notas comunitarias sobre [tramos especiales](https://github.com/malmazuke/unirally-reconstruction/blob/HEAD/docs/research/R-0047-special-tiles.md) describen barro, elevación, impulso y tornillo. Las [notas sobre Hunter](https://github.com/malmazuke/unirally-reconstruction/blob/HEAD/docs/research/R-0052-hunter-effects.md) documentan, entre otros efectos, ralentización, rebotes y cambio de controles. Imán adapta las ideas de pérdida de velocidad y rebote en forma de jarabe y púas con aviso. Los trazados, valores de física, gráficos y reglas de puntuación son propios.
+Las notas comunitarias sobre [tramos especiales](https://github.com/malmazuke/unirally-reconstruction/blob/HEAD/docs/research/R-0047-special-tiles.md) describen barro, elevación, impulso y tornillo. Las [notas sobre Hunter](https://github.com/malmazuke/unirally-reconstruction/blob/HEAD/docs/research/R-0052-hunter-effects.md) documentan, entre otros efectos, ralentización, rebotes y cambio de controles. Prisma adapta las ideas de pérdida de velocidad y rebote en forma de jarabe y púas con aviso. Los trazados, valores de física, gráficos y reglas de puntuación son propios.
 
 Las notas comunitarias sobre [familias de acrobacias](https://github.com/malmazuke/unirally-reconstruction/blob/HEAD/docs/research/R-0042-stunt-name-captions.md) y [pruebas de mando](https://github.com/gamesbyian/UR-Recomp/blob/HEAD/docs/knowledge/movement-physics-and-stunts.md) orientaron los trucos. Los botones se adaptaron a los carritos y a los mandos actuales.

@@ -38,7 +38,13 @@ En los tornillos de retorno, dos diagonales enlazadas por una pared vertical inv
 
 ## Escenas nocturnas
 
-Cada circuito recorre cinco fondos. En Oso Ácido la ciudad da paso a un remolino de tinta, franjas de caramelo, un eclipse solar y una bandera psicodélica. Pulso Polar atraviesa un eclipse frío, ondas de sonido, un túnel cuadrado, una aurora y cristales. Los cambios se activan por distancia. El oso, el imperdible, la paleta, el disco, el casete y la proyección ASCII ocupan cada uno una sola zona del recorrido.
+Los dos primeros circuitos recorren cinco fondos cada uno. En Oso Ácido la ciudad da paso a un remolino de tinta, franjas de caramelo, un eclipse solar y una bandera psicodélica. Pulso Polar atraviesa un eclipse frío, ondas de sonido, un túnel cuadrado, una aurora y cristales. Los cambios se activan por distancia. El oso, el imperdible, la paleta, el disco, el casete y la proyección ASCII ocupan cada uno una sola zona del recorrido.
+
+## Prisma
+
+En Sol de Sal el sombreado de la cava aísla las tintas de los logotipos en los fotogramas de carrera. El sol se refleja en franjas de agua desplazadas de forma independiente, con islas y veleros en distintos planos. En Flíper Lunar la cámara pasa de un planeta anillado a un túnel de cuadros y un campo de bolas de acero.
+
+El oso de gomita y el platillo se modelaron en Blender para que cada abertura coincida con la pista al cruzar el centro. Sus renders se copian con `cp build/renders/{gate,saucer}.png art/` en Bash después de ejecutar Blender.
 
 ## Regeneración opcional
 
@@ -52,7 +58,7 @@ for team in 0 1; do
     blender -b -t 4 --factory-startup --python-exit-code 1 --python tools/studio.py -- "$job" "$team"
   done
 done
-for job in bear pin fruit; do
+for job in bear pin fruit gate saucer; do
   blender -b -t 4 --factory-startup --python-exit-code 1 --python tools/studio.py -- "$job"
 done
 python3 tools/art.py

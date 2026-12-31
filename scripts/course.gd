@@ -1,8 +1,8 @@
 extends RefCounted
 
 # Distances are measured along the rail, even when it points straight up.
-const LENGTH := [16000.0, 19200.0]
-const TITLES := ["OSO ÁCIDO", "PULSO POLAR"]
+const LENGTH := [16000.0, 19200.0, 18000.0, 21000.0]
+const TITLES := ["OSO ÁCIDO", "PULSO POLAR", "SOL DE SAL", "FLÍPER LUNAR"]
 const STEP := 4
 # Start, signed length (spin direction), angle of the climb in degrees, revolutions.
 const SCREWS := [
@@ -10,7 +10,12 @@ const SCREWS := [
 	 Vector4(8224,-832,68,2),Vector4(11120,1216,-91,3),Vector4(13904,-1120,89,3)],
 	[Vector4(768,-928,83,2),Vector4(2688,1024,-93,3),Vector4(5152,-1152,96,3),
 	 Vector4(7488,960,-84,3),Vector4(9936,-1280,98,4),Vector4(12560,1152,-104,3),
-	 Vector4(15040,992,89,3),Vector4(17248,-1248,-90,4)]
+	 Vector4(15040,992,89,3),Vector4(17248,-1248,-90,4)],
+	[Vector4(1544,960,79,2),Vector4(4024,-1088,-94,3),Vector4(6600,848,85,2),
+	 Vector4(8816,-1216,98,4),Vector4(11808,992,-82,3),Vector4(13904,-888,-90,2),Vector4(15808,1040,91,3)],
+	[Vector4(1088,-1024,-90,3),Vector4(3584,832,72,2),Vector4(5032,-1168,104,4),Vector4(7872,880,-98,2),
+	 Vector4(10016,-992,-74,3),Vector4(12424,1200,92,4),Vector4(14688,-880,90,3),
+	 Vector4(17120,960,-94,3),Vector4(18576,-1056,-92,3)]
 ]
 # Small hills, deep dips and ski jumps, with tangent joins to the level straights.
 const WAVES := [
@@ -19,18 +24,38 @@ const WAVES := [
 	 Vector3(12520,568,-.91),Vector3(15248,512,.83)],
 	[Vector3(188,448,.72),Vector3(1712,448,.68),Vector3(3752,340,.42),
 	 Vector3(4512,400,.48),Vector3(6496,528,-1.10),Vector3(8592,576,.83),
-	 Vector3(11408,400,.69),Vector3(13888,512,.93),Vector3(16192,456,-.72),Vector3(18560,420,.82)]
+	 Vector3(11408,400,.69),Vector3(13888,512,.93),Vector3(16192,456,-.72),Vector3(18560,420,.82)],
+	[Vector3(280,1040,-.72),Vector3(2576,728,.90),Vector3(5200,660,-.65),Vector3(5976,516,.51),
+	 Vector3(7552,704,-.93),Vector3(10144,536,.87),Vector3(10800,808,-.6),Vector3(12912,568,.71),
+	 Vector3(14912,580,-1.00),Vector3(16912,936,-.77)],
+	[Vector3(268,560,.68),Vector3(2192,672,-.65),Vector3(4496,388,.42),Vector3(6384,768,-.91),
+	 Vector3(8832,596,.84),Vector3(11152,884,-1.1),Vector3(13728,676,.58),
+	 Vector3(15632,784,-.88),Vector3(18168,368,.49),Vector3(19744,932,1.02)]
 ]
-const SPRINGS := [[1860,4412,9424,12672,15352],[1752,3920,6680,8704,13976,16284]]
+const SPRINGS := [[1860,4412,9424,12672,15352],[1752,3920,6680,8704,13976,16284],
+	[2792,5432,7840,11088,15232,17256], [2432,6704,9096,11568,13904,16016,20136]
+]
 const FRUIT := [[464,2008,2832,4552,5216,7152,7632,9580,10208,12824,13544,15516],
-	[428,1960,2404,4052,4608,6816,7220,8872,9500,11968,14120,14724,16432,16892,18832]]
+	[428,1960,2404,4052,4608,6816,7220,8872,9500,11968,14120,14724,16432,16892,18832],
+	[544,1144,2968,3736,5616,6096,7744,8376,10456,11200,13248,13648,15328,17160,17792],
+	[500,900,2608,3264,4712,6864,7496,9272,9760,11640,12104,14088,14400,16144,16784,18304,20064,20624]
+]
 # A boost lane charges on contact. Its final push continues onto the next helix.
-const JETS := [[648,2904,5368,7848,10704,13648],[552,2472,4832,7176,9600,12224,14812,16928]]
+const JETS := [[648,2904,5368,7848,10704,13648],[552,2472,4832,7176,9600,12224,14812,16928],
+	[1256,3720,6192,8504,11472,13632,15568,17424], [768,3200,4744,7552,9728,11924,14272,16784,18304,20544]
+]
 const GAPS := [[Vector2(2784,104),Vector2(4456,300),Vector2(5168,128),Vector2(7552,152),Vector2(10136,144),Vector2(13464,152)],
-	[Vector2(2344,120),Vector2(3960,320),Vector2(9464,128),Vector2(11896,160),Vector2(14640,156),Vector2(16800,168)]]
+	[Vector2(2344,120),Vector2(3960,320),Vector2(9464,128),Vector2(11896,160),Vector2(14640,156),Vector2(16800,168)],
+	[Vector2(3600,124),Vector2(5476,324),Vector2(8392,140),Vector2(10656,136),Vector2(13504,124),Vector2(17832,108)],
+	[Vector2(3104,132),Vector2(6744,304),Vector2(7416,128),Vector2(9552,156),Vector2(12176,128),Vector2(14312,112),Vector2(16656,128),Vector2(20432,108)]
+]
 # Negative = shock spring. Positive = syrup.
-const TRAPS := [[2416,-4892,7280,-9800,13104,-15712],[-4488,7048,-8976,11388,-14248,16568,-19072]]
-const CUTS := [[3380,6176,8544,11456,14000],[1248,3104,5584,7968,10528,13056,15536,17792]]
+const TRAPS := [[2416,-4892,7280,-9800,13104,-15712],[-4488,7048,-8976,11388,-14248,16568,-19072],
+	[-1344,3424,-6256,8616,-10416,13112,15664,-17008], [880,-2880,4608,-7296,8912,-9840,11200,-13800,16376,-18280,19992]
+]
+const CUTS := [[3380,6176,8544,11456,14000],[1248,3104,5584,7968,10528,13056,15536,17792],
+	[2224,4880,7176,9600,12160,14320,16592],[1720,3936,5720,8360,10584,12928,15424,17680,19200]
+]
 
 var stage: int
 var length: float
@@ -46,8 +71,19 @@ var tangents := PackedFloat32Array()
 
 # Each extension starts on a safe straight. The two hairpins use signed
 # tangents, so distance along the tube remains monotonic even on the ceiling.
-const INSERTS := [[1664,4136,9056,12336],[1696,3712,8448,13712]]
+const INSERTS := [[1664,4136,9056,12336],[1696,3712,8448,13712],
+	[2504,10032,14792], [2112,6200,13624]
+]
 const EXTRA := 10240
+# Entry to first bend, exit bend and inclination of the first drop.
+# A long landing after a technical run, or a short lead-in and a longer roof.
+const BENDS := [
+	[Vector3i(2208,5888,1),Vector3i(1488,5376,-1),Vector3i(3040,7408,1),Vector3i(1920,6624,-1)],
+	[Vector3i(1552,5408,-1),Vector3i(2848,6896,1),Vector3i(1680,6144,1),Vector3i(2512,5696,-1)],
+	[Vector3i(2880,6784,1),Vector3i(1536,5136,1),Vector3i(2496,7488,-1)],
+	[Vector3i(1696,6464,-1),Vector3i(3008,6624,1),Vector3i(1952,5424,-1)]]
+var rests: Array[Vector2] = []
+var portals: Array[int] = []
 var extensions: Array[int] = []
 var waves: Array[Vector3] = []
 var cuts: Array[int] = []
@@ -73,17 +109,47 @@ func _init(index: int):
 	for i in INSERTS[stage].size():
 		var base: int = INSERTS[stage][i]+EXTRA*i
 		extensions.append(base)
-		var sign_y := 1 if (i+stage)%2==0 else -1
-		var first: int = 2048+384*i
-		var second := first+4096
-		twists.append(Vector4(base+first,1280,sign_y*180,3))
-		twists.append(Vector4(base+second,-1280,sign_y*180,3))
+		var bend: Vector3i = BENDS[stage][i]
+		var first := bend.x
+		var second := bend.y
+		var side := bend.z
+		twists.append(Vector4(base+first,1280,side*180,3))
+		twists.append(Vector4(base+second,-1280,side*180,3))
 		for pos in [first+552,second+512]: cuts.append(base+pos)
-		for pos in [336,first-320,first+1504,first+2880,second-256,second+1584,9224]:
+		var middle := (first+second+1280)>>1
+		var exit := second+1280
+		# Give the player time to land a trick before the pitch changes.
+		var rest: int = (stage+i)%3
+		if rest==0:
+			rests.append(Vector2(base,base+first-244))
+		else:
+			waves.append(Vector3(base+120,first-528,side*.89))
+		if rest==1:
+			rests.append(Vector2(base+first+1440,base+second-128))
+		else:
+			waves.append(Vector3(base+first+1520,896,side*.59))
+			if second-first>4000:
+				waves.append(Vector3(base+second-1176,896,-side*.71))
+		if rest==2:
+			rests.append(Vector2(base+exit+184,base+EXTRA-180))
+		else:
+			var size := EXTRA-exit
+			if size>2536:
+				# Half-pipe followed by a rolling crest.
+				waves.append(Vector3(base+exit+176,1040,-side*1.03))
+				waves.append(Vector3(base+exit+1408,size-1616,side*.82))
+			else:
+				waves.append(Vector3(base+exit+148,size-296,-side*.96))
+		for pos in [248,first-292,first+1480,middle,second-248,exit+256,EXTRA-580]:
 			jets.append(base+pos)
-		for pos in [912,first-672,first+2112,first+3328,second+2184,9760]:
+		for pos in [832,first+1912,middle+456,exit+740,EXTRA-236]:
 			fruit.append(base+pos)
-		if i%2==1: waves.append(Vector3(base+256,656,-.36))
+		# Single-use interactive scenery, with a clear approach and run-out.
+		if stage==0 and i==0: portals.append(base+1120)
+		if stage==1 and i==1: portals.append(base+exit+1100)
+		if stage==2 and i==0: portals.append(base+exit+1060)
+		if stage==3 and i==0: portals.append(base+968)
+		if stage==3 and i==2: portals.append(base+exit+1168)
 	cuts.sort()
 	jets.sort()
 	fruit.sort()
@@ -108,7 +174,7 @@ func _init(index: int):
 		if wave_index<waves.size():
 			var wave := waves[wave_index]
 			var t := (x-wave.x)/wave.y
-			if t>=0: angle = wave.z*sin(TAU*t)
+			if t>=0: angle += wave.z*sin(TAU*t)
 			if t>=1: wave_index += 1
 		if x>0: p += Vector2.from_angle((last+angle)*.5)*STEP
 		path.append(p)
@@ -119,11 +185,11 @@ func direction(x: float) -> int:
 	return -1 if absf(angle_at(x))>PI*.5+.001 else 1
 
 func ceiling(x: float) -> bool:
-	return absf(angle_at(x))>PI-.001
+	return absf(angle_at(x))>PI*.6 and roll(x)==0
 
 func freestyle(x: float) -> bool:
-	for base in extensions:
-		if x>=base and x<base+EXTRA: return true
+	for zone in rests:
+		if x>=zone.x and x<zone.y: return true
 	return false
 
 func point(x: float) -> Vector2:

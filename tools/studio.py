@@ -354,3 +354,50 @@ if mode=='fruit':
     leaf.rotation_euler.y=.25
     cam((1,-14,2),3.38)
     render('fruit',216,18)
+
+# The arcade gate is hollow between the paws. Its centre sits 0.6 units above the track.
+if mode=='gate':
+    gum=material('Gominola',(.94,.009,.083),.235,.04,.48,.12)
+    bs=gum.node_tree.nodes['Principled BSDF']
+    bs.inputs['Subsurface Weight'].default_value=.21
+    bs.inputs['Subsurface Scale'].default_value=.39
+    bs.inputs['Transmission Weight'].default_value=.12
+    parts=[]
+    def bead(x,y,z,a,h,d):
+        parts.append(sphere((x,y,z),(a,h,d),gum))
+    bead(0,0,.98,1.30,.76,.98)
+    bead(0,-.55,.82,.62,.47,.35)
+    for i in [-1,1]:
+        bead(1.02*i,0,1.58,.44,.41,.42)
+        bead(1.37*i,.18,.04,.52,.62,.94)
+        bead(1.69*i,-.37,.47,.46,.48,.62)
+        bead(1.47*i,-.06,-.83,.77,.65,.56)
+    melt(parts,.027,10)
+    sphere((0,-1.03,.96),(.225,.127,.148),dark)
+    for i in [-1,1]:
+        sphere((i*.59,-.727,1.26),(.12,.12,.166),dark)
+        sphere((i*.59-.04,-.83,1.32),(.036,.024,.044),shell)
+        sphere((i*1.03,-.324,1.63),(.25,.095,.244),red)
+        for j in range(3):
+            sphere((i*(1.17+.29*j),-.673,-.80-.055*(j-1)**2),(.119,.076,.129),yellow)
+        tube([(0,-1.016,.87),(.105*i,-1.012,.745),(.24*i,-.987,.778)],.03,dark)
+    cam((0,-18,.16),4.8)
+    render('gate',640,32)
+if mode=='saucer':
+    grape=material('Carroceria',(.175,.025,.57),.22,.55)
+    glass=material('Cúpula',(.022,.52,.97),.13,.37,.45)
+    sphere((0,0,.29),(1.05,1.05,.95),glass)
+    for j in range(3):
+        sphere((0,0,.27-j*.176),(1.79+.31*(j%2),1.79+.31*(j%2),.34),[grape,steel,grape][j])
+    cyl((0,0,-.47),1.04,.16,steel,'z')
+    cyl((0,0,-.57),.92,.1,cyan,'z')
+    for i in range(16):
+        a=tau*i/16
+        sphere((1.7*m.cos(a),1.7*m.sin(a),.30),(.17,.17,.14),yellow if i%2 else red)
+    for i in [-1,1]:
+        tube([(i*.51,0,1.01),(i*.67,0,1.39),(i*.89,0,1.52)],.047,steel)
+        sphere((i*.89,0,1.52),(.14,.14,.14),red)
+        sphere((i*.285,-1,.69),(.149,.15,.25),dark)
+        sphere((i*.285-.055,-1.12,.79),(.05,.042,.06),shell)
+    cam((0,-18,2.1),4.52)
+    render('saucer',512,24)

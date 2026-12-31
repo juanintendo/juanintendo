@@ -1,6 +1,6 @@
 extends Node
 
-const FILES := ["sierra", "fundicion"]
+const FILES := ["sierra", "fundicion", "sal", "lunar"]
 var samples := {}
 var channels: Array[AudioStreamPlayer] = []
 var slot := 0
@@ -130,11 +130,12 @@ func song(stage: int):
 				if stream:
 					start_music(stream)
 					return
+	var soundtrack: String = FILES[stage%2]
 	for ext in ["ogg","mp3"]:
-		var rel := "res://audio/%s.%s" % [FILES[stage],ext]
+		var rel := "res://audio/%s.%s" % [soundtrack,ext]
 		if ResourceLoader.exists(rel):
 			start_music(load(rel))
-			var data := "res://audio/%s.pulse" % FILES[stage]
+			var data := "res://audio/%s.pulse" % soundtrack
 			if FileAccess.file_exists(data):
 				envelope = FileAccess.get_file_as_bytes(data)
 			return

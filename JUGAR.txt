@@ -1,4 +1,4 @@
-JODARACERS   /   IMÁN   0.5.0
+JODARACERS   /   PRISMA   0.6.0
 Jodagráfica
 
 Windows de 64 bits
@@ -44,3 +44,13 @@ Salta sobre el jarabe rosa, las púas y los huecos.
 
 Puedes arrastrar tu música MP3 u OGG al menú de cada circuito. Si ya
 guardaste una canción, tendrá prioridad sobre la que viene en el juego.
+
+Circuitos
+1  Oso Ácido       Pasa por debajo del oso de gomita.
+2  Pulso Polar     Cruza el centro de las bobinas.
+3  Sol de Sal      A contraluz, busca el arco de costillas sobre el agua.
+4  Flíper Lunar    Pasa bajo el ovni y usa las paletas para salir disparado.
+
+En estas puertas, mantén la rueda pegada a la pista para ganar 400 puntos
+e impulso. Puedes saltar si prefieres seguir un combo.
+Neon Apocalypse suena en 1 y 3. Chroma Velocity suena en 2 y 4.
