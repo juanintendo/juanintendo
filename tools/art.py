@@ -1,4 +1,4 @@
-"""Build the cart atlases, pixel type, title and ribbon textures for Jodaracers (Pillow)."""
+"""Build the cart atlases, pixel type, title and night scenery for Jodaracers (Pillow)."""
 from PIL import Image, ImageDraw, ImageChops
 from pathlib import Path
 import shutil
@@ -120,16 +120,63 @@ for team in range(2):
 for name in ['hero0','hero1','bear','pin','mouth','fruit']:
     shutil.copyfile(renders/(name+'.png'),OUT/(name+'.png'))
 
-# Longitudinal lane texture, wrapped around the helical ribbon by the vertex mesh.
-canvas(256,128)
-for j in range(2):
-    pal=colors(['ff126a ff731d ffea02 ffffff 10eeff 3836ed b125fa','fe3de3 752cff 16dbff ffffe2 dfff01 ff7325 ff036b'][j])
-    for y in range(128):
-        shade=pal[min(6,max(0,(y-16)//14))]
-        box(0,y,256,1,shade)
-    for yy in (0,110):
-        for x in range(32):
-            for y in range(2):
-                box(8*x,yy+9*y,8,9,c("140a21" if (x+y)%2==0 else "fffbe6"))
-        box(0,yy,256,2,c("100826"))
-    save('lane'+str(j))
+# The two rows share a cylindrical section. Only the enamel changes at a joint.
+for stage in range(2):
+    canvas(128,24)
+    paint=colors(['ff8fa8 ffe9d7 ff4770 fb1338 e20031 bd032c 960122 6b0524 400a2c 160e2b 381346 ff2468',
+                  'ffc2ff fff3ff ff61d2 fd18a0 c00994 a31076 721b78 48175f 230c4f 130623 390c66 d834ff'][stage])
+    chrome=colors('a5ccff f5ffff d3e3ff 769bef 4265be 284691 132761 121e46 0b0f26 04071c 264db9 81dfff')
+    joint=colors('ffffff ffffff e4f2ff bcd1ef 8298bc 7088ac 8096c7 b7ccef f0f5ff f8fbff 7594dc 558bce')
+    for x in range(128):
+        for y in range(12):
+            u=x%32
+            shade=paint[y] if x//32%2==0 else mix(paint[y],c('220953'),.28)
+            if u<2: shade=chrome[y]
+            if u==31: shade=mix(shade,c('0c0921'),.46)
+            box(x,y,1,1,shade)
+            # Specular reflection runs along the segmented steel.
+            u=x%16
+            wave=abs((x%64)-32)/32
+            steel=mix(chrome[y],joint[y],.73*wave**3)
+            if u==15: steel=mix(steel,c('10123e'),.44)
+            if u==0: steel=joint[y]
+            if u==1: steel=mix(joint[y],chrome[y],.48)
+            box(x,12+y,1,1,steel)
+    save('lane'+str(stage))
+
+# Two depths of skyline rendered into a repeating silhouette. No runtime random calls.
+import random
+rng=random.Random(67)
+for stage in range(2):
+    canvas(960,112)
+    lights=colors(['ee1674 9b2278 f99042 402f93 d163dd 3e7edb',
+                   '9f30bf 4631bf 934ce0 3471cd 0fb6df 188282'][stage])
+    for layer in range(2):
+        x=0
+        while x<960:
+            w=rng.randint(9,24) if layer==0 else rng.randint(18,42)
+            h=rng.randint(25,74) if layer==0 else rng.randint(10,48)
+            y=112-h
+            base=c(['21134c','120e31'][layer] if not stage else ['17154b','0e0e32'][layer])
+            neon=rng.choice(lights)
+            box(x,y,w,h,base)
+            box(x,y,2,h,mix(base,neon,.19))
+            box(x,y,w,1,mix(base,neon,.5))
+            kind=rng.randrange(5)
+            if kind<3:
+                box(x+3,y-4,w-6,5,base)
+                if kind==0:
+                    box(x+w//2,y-14,1,14,base)
+                    box(x+w//2,y-15,1,2,neon)
+            if kind==3:
+                box(x+2,y,1,h,neon)
+                box(x+5,y,1,h,mix(base,neon,.5))
+                box(x+1,y+2,w-2,2,neon)
+            else:
+                stride=rng.choice((3,4,6))
+                for j in range(y+4,111,3):
+                    for i in range(x+3,x+w-2,stride):
+                        if rng.random()<.54:
+                            box(i,j,stride-2,1,mix(base,neon,rng.choice((.2,.35,.45,.9))))
+            x+=w
+    save('city'+str(stage))

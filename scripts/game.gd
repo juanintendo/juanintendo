@@ -39,21 +39,22 @@ func begin():
 	countdown = 2.4
 	track_time = 0.0
 	camera_floor = 0
-	lens = 1.0
 	shake = 0
-	cam = Vector2(-114,-182)
+	cam = Vector2(-150,-151)
 	player = Racer.new()
 	cpu = Racer.new()
 	cpu.ai = true
+	player.ai = mode==Mode.SHOW
+	player.show_pilot = player.ai
 	particles.clear()
 	trail.clear()
 	is_record = false
 	jump = false
 	move = -1
 	brake_finger = -1
-	record = saves.get_value(course.title,"best",0.0)
-	ghost = saves.get_value(course.title,"ghost",PackedVector2Array())
-	ghost_active = mode == 1 and not ghost.is_empty()
+	record = saves.get_value("noche/"+course.title,"best",0.0)
+	ghost = saves.get_value("noche/"+course.title,"ghost",PackedVector2Array())
+	ghost_active = mode == Mode.TRIAL and not ghost.is_empty()
 	ghost_pos = Vector2.ZERO
 	run = PackedVector2Array([Vector2.ZERO])
 	sound.play("tick")
@@ -63,11 +64,11 @@ func finish():
 	state = State.RESULTS
 	track_time = player.finish
 	sound.play("finish")
-	if record==0 or record>track_time:
+	if mode!=Mode.SHOW and (record==0 or record>track_time):
 		record = track_time
 		is_record = true
-		saves.set_value(course.title,"best",record)
-		saves.set_value(course.title,"ghost",run)
+		saves.set_value("noche/"+course.title,"best",record)
+		saves.set_value("noche/"+course.title,"ghost",run)
 		saves.save(save_path)
 
 func pause():
@@ -96,7 +97,8 @@ func key(k: int):
 					course = Course.new(1-course.stage)
 					sound.song(course.stage)
 				KEY_UP,KEY_DOWN,KEY_W,KEY_S:
-					mode = 1-mode
+					var direction := 1 if k in [KEY_UP,KEY_W] else -1
+					mode = posmod(mode+direction,MODES.size()) as Mode
 				KEY_B,KEY_C:
 					team = 1-team
 					saves.set_value("prefs","team",team)
@@ -117,7 +119,7 @@ func key(k: int):
 				pause()
 			elif k==KEY_R:
 				begin()
-			elif state==State.RACE:
+			elif state==State.RACE and mode!=Mode.SHOW:
 				if k in [KEY_SPACE,KEY_W,KEY_UP]:
 					jump = true
 				elif k in TRICK_KEYS:
@@ -167,7 +169,7 @@ func pointer(at: Vector2, finger: int):
 		State.COUNT,State.RACE:
 			if at.y<43:
 				pause()
-			elif touch and at.y>195:
+			elif touch and at.y>195 and mode!=Mode.SHOW:
 				var slot := clampi(int(at.x/80),0,5)
 				if slot==0:
 					brake_finger = finger
@@ -199,7 +201,7 @@ func fx(id: String):
 	if id=="crash": shake = .17
 	if id not in ["spring","boost","crash","land","jump","fruit"]:
 		return
-	var tint := RED if id=="crash" else (BLUE if id=="spring" else YELLOW)
+	var tint := RED if id=="crash" else (BLUE if id=="fruit" else YELLOW)
 	for i in (17 if id in ["crash","boost"] else 5):
 		particles.append({
 			"pos":Vector2(player.x,player.y-(23 if id=="fruit" else 3)),
@@ -215,22 +217,19 @@ func update_fx(dt: float):
 		p.vel.y += 330*dt
 		if p.life <= 0:
 			particles.remove_at(i)
-	trail.append(cart_at(player.x,player.y))
+	trail.append(cart_at(player.x,player.y,player.grounded))
 	if trail.size()>26:
 		trail.pop_front()
-	# Widen the shot only on long drops to keep the landing zone visible.
+	# Side camera at constant magnification. Follow the road, never the cart roll.
 	var road := course.height(player.x)
-	var ahead := course.height(player.x+105)
-	var far := course.height(player.x+209)
-	var drop := maxf(road,maxf(ahead,far))-player.y
-	var target_lens := clampf(132.0/maxf(1,drop),.58,1)
-	var inverted := .5-.5*cos(course.roll(player.x))
-	target_lens = minf(target_lens,1-.16*inverted)
-	lens = lerpf(lens,target_lens,1-exp(-dt*(15 if target_lens<lens else 5)))
-	var ground := minf(road*.58+ahead*.28+far*.14,player.y+85/lens)
-	ground += inverted*43.0
+	var ahead := course.height(player.x+78)
+	var ground := minf(road*.72+ahead*.28,player.y+74)
+	# On a high jump preserve room below the front wheels to see the landing.
+	if not player.grounded:
+		var landing := course.height(player.x+clampf(player.vx*.48,60,180))
+		ground = maxf(ground,minf(landing-76,player.y+84))
 	camera_floor = lerpf(camera_floor,ground,1-exp(-11*dt))
-	cam = Vector2(player.x-114/lens,minf(camera_floor,player.y+91/lens)-182/lens)
+	cam = Vector2(player.x-150,minf(camera_floor,player.y+84)-151)
 	if shake>0:
 		shake -= dt
 		cam += Vector2(randf_range(-2,2),randf_range(-2,2))
@@ -257,15 +256,21 @@ func _physics_process(dt: float):
 			accel = accel or axis>.32 or Input.is_joy_button_pressed(device,JOY_BUTTON_DPAD_RIGHT)
 			brake = brake or axis<-.32 or Input.is_joy_button_pressed(device,JOY_BUTTON_DPAD_LEFT)
 		var throttle := -0.5 if brake else (1.0 if accel else 0.0)
+		var opponent_throttle := 1.0
+		if mode==Mode.SHOW:
+			# The two pilots set the pace for each other only in spectator mode.
+			var lead := player.x-cpu.x
+			throttle = 1.05 - .36*smoothstep(83,154,lead)
+			opponent_throttle = clampf(1.0 + lead*.0025, .76, 1.55)
 		player.tick(dt,course,track_time,throttle,jump,move)
 		jump = false
 		move = -1
 		for id in player.events: fx(id)
-		if mode==0:
-			cpu.tick(dt,course,track_time,1.0,false,-1)
+		if mode!=Mode.TRIAL:
+			cpu.tick(dt,course,track_time,opponent_throttle,false,-1)
 		track_time += dt
 		var frame := track_time*20
-		if frame>=run.size() and run.size()<12000:
+		if mode!=Mode.SHOW and frame>=run.size() and run.size()<12000:
 			run.append(Vector2(player.x,player.y))
 		if ghost_active:
 			var idx := int(frame)

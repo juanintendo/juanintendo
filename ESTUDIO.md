@@ -13,7 +13,15 @@ Los dos modelos se construyeron en Blender 4.3.2 a partir de las fotos de los ca
 
 Abre los archivos de Blender y arrastra el cursor de tiempo para examinar las poses. Cada modelo conserva sus piezas, luces, cámara ortográfica y controles de transformación. Los modelos son independientes del juego. Para llevar cambios manuales al juego, renderiza los 80 fotogramas de cada modelo sobre fondo transparente a 160 × 160. Los archivos van de `build/renders/cart0_00.png` a `cart0_79.png` para EFE y de `cart1_00.png` a `cart1_79.png` para Tío Rico. La pose grande del menú tiene cámara y encuadre propios.
 
-En Godot, la rueda elige la pose de rodaje según la distancia recorrida. Para cada giro de la cinta, la posición longitudinal determina un ángulo de 0 a 360 grados. La malla de la pista y el carrito consultan ese mismo ángulo. En el punto medio las ruedas quedan encima de la caja. La cámara se aparta para dejar ver la salida y el jugador conserva el control del salto. El sombreado de contraluz se aplica en tiempo real y mezcla el color del escenario con el del carrito.
+La cámara de carrera mira directamente al costado del carrito. En Godot, la distancia recorrida elige la pose de rodaje. Al entrar en un tramo de acero, la posición sobre el riel determina el ángulo de giro. El carrito recorre los 32 fotogramas del tirabuzón en uno u otro sentido según el tramo.
+
+La pista se construye una vez por circuito. Su perfil siempre mide 12 píxeles lógicos de altura y cada segmento toma su color de la textura de esmalte o de acero. En las zonas de giro la superficie queda horizontal. Cada pose se apoya en el riel según el borde inferior de su silueta. Si cambias la forma o el encuadre del modelo, revisa los 32 valores de `CONTACT` en `scripts/view.gd`. Cada valor es la coordenada del límite inferior de la región opaca menos 80, medida en el fotograma de 160 × 160.
+
+Si saltas a mitad del giro, la caja termina de rotar en el aire y pierdes el bono de esa sección. La cámara mantiene la escala y anticipa la caída. El contraluz mezcla el color elegido con la iluminación de la ciudad.
+
+## Escena nocturna
+
+`prism.gdshader` dibuja el cielo, el sol a franjas de Oso Ácido, el eclipse de Boca Disco y la cuadrícula del horizonte. Los edificios y los objetos de primer plano se desplazan a velocidades distintas. `print.gdshader` proyecta las miniaturas del oso y la boca en semitonos o caracteres de la tipografía del juego. `gel.gdshader` ilumina el contorno de los carritos.
 
 ## Regeneración opcional
 

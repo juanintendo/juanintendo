@@ -17,10 +17,10 @@ const PROFILES := [
 	 84,24,-19,-50,-27,20,47,88,45,0,-49,-34,29,79,81,34,-8,-19,-30,-28,
 	 28,58,27,0,0,0]
 ]
-# Separations in world pixels. A negative span reverses the roll.
+# Static chrome sections. The sign of the length controls the cart's rotation.
 const TWISTS := [
-	[Vector2(1030,660),Vector2(3110,-570),Vector2(5090,800),Vector2(7480,-650),Vector2(9560,620),Vector2(10900,-560)],
-	[Vector2(920,-510),Vector2(2570,540),Vector2(4090,-580),Vector2(4770,500),Vector2(6870,720),Vector2(8450,-620),Vector2(10110,540),Vector2(11740,-630),Vector2(13790,600)]
+	[Vector2(1032,208),Vector2(3112,-192),Vector2(5092,240),Vector2(7480,-224),Vector2(9560,208),Vector2(10900,-192)],
+	[Vector2(920,-192),Vector2(2572,224),Vector2(4092,-208),Vector2(4772,192),Vector2(6872,240),Vector2(8452,-224),Vector2(10112,208),Vector2(11740,-208),Vector2(13792,224)]
 ]
 const PINS := [[769, 2770, 6650, 9100, 10520],[650, 2220, 3680, 6350, 7880, 10890, 13200]]
 const MOULDS := [[357, 2230, 4160, 6220, 8420, 10110, 11790],[314, 1790, 3330, 5640, 8260, 9540, 11350, 12720, 14700]]
@@ -77,7 +77,13 @@ func height(x: float) -> float:
 	for p in pins:
 		var dx: float = x-p
 		if absf(dx)<259:
-			return lerpf(-.065*dx,h,smoothstep(145,259,absf(dx)))
+			h = lerpf(-.065*dx,h,smoothstep(145,259,absf(dx)))
+	# Blend into a level run-in and run-out. Rendering and collisions use this same surface.
+	for span: Vector2 in twists:
+		if x < span.x-188: break
+		var distance := maxf(span.x-x,x-span.x-absf(span.y))
+		if distance < 188:
+			return h*smoothstep(24,188,distance)
 	return h
 
 func roll(x: float) -> float:
@@ -85,7 +91,7 @@ func roll(x: float) -> float:
 		if x<span.x: break
 		if x<span.x+absf(span.y):
 			var t := (x-span.x)/absf(span.y)
-			return signf(span.y)*TAU*smoothstep(0,1,t)
+			return signf(span.y)*TAU*lerpf(t,smoothstep(0,1,t),.38)
 	return 0.0
 
 func light_cut(x: float) -> float:

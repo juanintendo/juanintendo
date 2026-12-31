@@ -14,6 +14,7 @@ var vy := 0.0
 var grounded := true
 var wheel := 0.0
 var tilt := 0.0
+var air_roll := 0.0
 var jump_buffer := 0.0
 var queued := -1
 var trick := -1
@@ -39,6 +40,7 @@ var finish := -1.0
 var message := ""
 var message_time := 0.0
 var ai := false
+var show_pilot := false
 var events: Array[String] = []
 
 func signal_event(what: String, caption: String = ""):
@@ -84,6 +86,7 @@ func combo_name() -> String:
 
 func land():
 	grounded = true
+	air_roll = 0
 	impact = .14
 	# Snap the last few degrees to upright.
 	if trick != -1 and phase < .86:
@@ -120,10 +123,11 @@ func autopilot(track: Course):
 	if grounded:
 		if cherry < track.fruit.size():
 			var dx: float = track.fruit[cherry]-x
-			if dx < vx*.28 and dx > 0 and cherry%7 != 5:
+			if dx < vx*(.33 if show_pilot else .28) and dx > 0 and (show_pilot or cherry%7 != 5):
 				jump_buffer = .09
-	elif trick == -1 and sequence.size() < (2 if track.stage == 1 else 1):
+	elif trick == -1 and sequence.size() < (2 if show_pilot or track.stage == 1 else 1):
 		var id := (spring+cherry+sequence.size())%3
+		if show_pilot: id = (id+1+int(cherry/2.0))%4
 		var dt: float = DURATIONS[id]
 		if y + vy*dt + .5*GRAVITY*dt*dt < track.height(x+vx*dt)-9:
 			queued = id
@@ -152,14 +156,18 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 		tilt = atan(slope)
 		var on_pad := spring < track.springs.size() and absf(track.springs[spring]-x)<=25
 		if jump_buffer > 0 and stun == 0 and not on_pad:
+			# Carry the pose into the jump, then settle upright along the same rotation.
+			var angle := track.roll(x)
+			air_roll = angle-signf(angle)*TAU
 			launch(309 - minf(slope * vx*.43, 0))
 	else:
 		tilt = move_toward(tilt,0,dt*3)
+		air_roll = move_toward(air_roll,0,dt*TAU*3.1)
 	var target := (CRUISE if turbo <= 0 else MAX_SPEED) * throttle
 	if grounded:
 		# Gravity contributes on either side of the cruising speed, including hills.
 		target *= 1.0+.14*sin(atan(slope))
-	if ai:
+	if ai and not show_pilot:
 		target *= (.88 if track.stage == 0 else .96)
 	if stun > 0:
 		target = 90
@@ -171,7 +179,7 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 		vx = clampf(vx + slope*dt*184, 0, MAX_SPEED+24)
 	var prev := x
 	x += vx*dt
-	wheel = fmod(wheel + vx*dt/6.1, TAU)
+	wheel = fmod(wheel + vx*dt/4.7, TAU)
 	var ground := track.height(x)
 	if grounded:
 		y = ground

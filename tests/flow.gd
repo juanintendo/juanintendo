@@ -38,7 +38,12 @@ func run_test():
 			var h := g.course.height(halfway)
 			check(g.cart_at(start,g.course.height(start)).y<g.course.height(start),"Upright on entry")
 			check(is_equal_approx(g.course.roll(halfway),PI*signf(twist.y)),"Roll midpoint")
-			check(g.cart_at(halfway,h).y>h+32,"Wheels above the box at inversion")
+			for i in 65:
+				var x := start + absf(twist.y)*i/64.0
+				var pos := g.cart_at(x,h)
+				check(is_equal_approx(g.course.height(x),h),"Rail must stay level")
+				check(is_equal_approx(pos.x,x) and pos.y<h-13,"Roll stays above rail")
+				check(is_equal_approx(g.cart_at(x,h-25,false).y,h-43),"Jump independent of roll")
 			check(is_zero_approx(g.course.roll(start+absf(twist.y))),"Upright on exit")
 		g.touch=true
 		g.key(KEY_ENTER)
@@ -67,14 +72,26 @@ func run_test():
 		g.saves.clear()
 		check(g.saves.load(g.save_path)==OK,"Save unreadable")
 		g.key(KEY_ENTER)
-		check(g.mode==1 and g.ghost_active and g.ghost.size()>300,"No saved ghost")
+		check(g.mode==Game.Mode.TRIAL and g.ghost_active and g.ghost.size()>300,"No saved ghost")
 		for i in 360: g._physics_process(DT)
 		check(g.ghost_pos.x>1,"Ghost does not move")
 		g.key(KEY_R)
 		check(g.state==S.COUNT and g.player.x==0 and g.track_time==0,"Restart")
 		g.key(KEY_ESCAPE)
 		g.key(KEY_Q)
-		g.key(KEY_DOWN)
+		g.key(KEY_UP)
+		g.key(KEY_ENTER)
+		check(g.mode==Game.Mode.SHOW and g.player.ai,"Spectator selection")
+		var best := g.record
+		for i in 11000:
+			g._physics_process(DT)
+			if g.state==S.RESULTS: break
+		check(g.state==S.RESULTS and g.player.points>0,"Exhibition finish")
+		check(not g.is_record and g.record==best and g.run.size()==1,"Exhibition must not save")
+		print("Exhibition ",g.player.finish,"s, CPU ",g.cpu.x,"px, best combo x",g.player.best_chain)
+		g.key(KEY_ESCAPE)
+		g.key(KEY_UP)
+		check(g.mode==Game.Mode.DUEL,"Mode wrap")
 		g.key(KEY_RIGHT)
 	DirAccess.remove_absolute(g.save_path)
 	g.free()

@@ -5,72 +5,85 @@ uniform float pulse;
 uniform float stage;
 uniform float eclipse;
 uniform float cover;
-const vec3 black = vec3(.032,.015,.086);
-const vec3 hot = vec3(1.,.017,.371);
-const vec3 lime = vec3(.895,.99,.042);
-const vec3 ice = vec3(.015,.93,1.);
-const vec3 cream = vec3(1.,.975,.86);
 
-vec3 spectrum(float u){
-	float x=fract(u);
-	vec3 c = mix(hot,lime,smoothstep(.071,.087,x));
-	c=mix(c,cream,smoothstep(.145,.168,x));
-	c=mix(c,ice,smoothstep(.224,.244,x));
-	c=mix(c,vec3(.32,.058,.99),smoothstep(.302,.318,x));
-	return mix(black,c,smoothstep(.0,.017,x)*(1.-smoothstep(.384,.4,x)));
-}
-float grid(vec2 uv) {
+const vec3 black = vec3(.022,.011,.078);
+const vec3 hot = vec3(1.,.029,.365);
+const vec3 ice = vec3(.016,.86,1.);
+const vec3 grape = vec3(.385,.111,1.);
+
+float checker(vec2 uv) {
 	vec2 f=fract(uv*.5);
 	return abs(step(.5,f.x)-step(.5,f.y));
 }
-void fragment(){
-	vec2 p=UV*vec2(1.77778,1.);
-	float t=pulse*.25;
-	float grain = fract(52.982 * fract(dot(FRAGCOORD.xy,vec2(.06711,.005837))));
+
+float line(float distance_from_line,float thickness) {
+	return 1.-smoothstep(thickness,thickness+.9,abs(distance_from_line));
+}
+
+void fragment() {
+	vec2 p=UV*vec2(480.,270.);
+	float t=pulse*.45;
+	float grain=fract(52.982 * fract(dot(FRAGCOORD.xy,vec2(.06711,.005837))));
+	vec3 neon=mix(hot,ice,stage);
 	vec3 col=black;
 	if(cover>.5) {
-		vec2 h=p-vec2(1.297,.349);
+		vec2 h=p-vec2(350.,96.);
 		float r=length(h);
 		float angle=atan(h.y,h.x);
-		float bend=sin(p.x*4.+p.y*6.+t)*.21+sin(p.x*6.-p.y*4.-t)*.19;
-		float q=p.y*3.+p.x*1.3+bend;
-		vec3 lines=spectrum(q+.25*sin(q*2.7+t)+t*.29);
-		col=mix(black,lines,.9);
-		col=mix(col,black,.55*(1.-smoothstep(.0,.94,p.x)));
-		float rays=sin(angle*22.+r*16.-2.*t);
-		vec3 burst = mix(lime,vec3(1.,.77,.035),smoothstep(-.04,.04,rays));
-		float edge=r+.018*sin(angle*19.+t*.56);
-		col=mix(col,black,1.-smoothstep(.383,.39,edge));
-		col=mix(col,burst,1.-smoothstep(.364,.368,edge));
-		float v=p.y+.065*sin(p.x*4.8-t)-.055*p.x;
-		float c=grid(vec2(19.*p.x+sin(8.*p.y),v*23.));
-		if(v>.54&&v<.725) col=mix(black,cream,c);
+		float rays=.5+.5*sin(angle*26.+r*.055-2.*t);
+		col+=grape*(.04+.21*rays)*smoothstep(80.,290.,p.x);
+		float v=p.y+13.*sin(p.x*.018-t)-.11*p.x;
+		float ribbon=checker(vec2(.051*p.x+sin(.046*p.y),v*.067));
+		if(v>117. && v<161.) col=mix(black,vec3(.36,.29,.57),ribbon);
+		col+=neon*.49*exp(-abs(r-91.)*.082);
+		col+=mix(ice,hot,stage)*(line(r-100.,.5)+line(r-104.,.12))*.65;
+		vec3 disk=mix(neon,grape,clamp((h.y+75.)/150.,0.,1.));
+		disk*=.8+.16*step(.18,fract((h.y+t*2.)/5.));
+		col=mix(col,disk,1.-smoothstep(89.,90.,r));
+		col+=line(r-90.,.65)*vec3(.96,.81,1.);
 	} else {
-		vec2 a=p+drift*vec2(.00039,.00072);
-		vec2 hub=vec2(1.15+.36*sin(drift.x*.00059),.37+.102*sin(t));
-		float r=length(p-hub);
-		float angle=atan(p.y-hub.y,p.x-hub.x);
-		float liquid=a.y+.146*sin(a.x*4.5-2.*a.y+t)+.055*sin(7.*a.x+5.*a.y-t);
-		float v=liquid*2.98+.52*a.x+.24*sin(a.x*4.+liquid*5.+t);
-		vec3 waves=spectrum(v+.5);
-		float rib=sin(14.*angle+12.*r-t);
-		vec3 glow=mix(vec3(.40,.004,.279),vec3(.035,.008,.179),smoothstep(.1,.83,r));
-		if(stage<.5){
-			col=glow+waves*.42;
-			float line=sin(r*103.+sin(5.*angle+t)*.55);
-			col=mix(col,hot,.3*smoothstep(.92,1.,line)*(1.-smoothstep(.29,.64,r)));
-			col=mix(col,mix(lime,hot,smoothstep(.1,.6,p.y)),1.-smoothstep(.225,.229,r));
-		}else{
-			float flag=grid(vec2(a.x*10.+sin(a.y*10.+a.x*2.+t),liquid*11.-a.x*2.));
-			col=mix(vec3(.029,.012,.102),vec3(.28,.11,.464),flag);
-			col+=.34*spectrum(1.73*liquid-.1*a.x);
-			col=mix(col,mix(ice,vec3(.54,.18,.89),smoothstep(-1.,1.,rib)),1.-smoothstep(.25,.26,r));
+		float horizon=202.-round(drift.y*.16);
+		float d=p.y-horizon;
+		vec2 hub=vec2(338.+28.*cos(drift.x*.0008),horizon-104.+4.*sin(t));
+		vec2 h=p-hub;
+		float radius=length(h);
+		float rise=smoothstep(-192.,-25.,d);
+		col+=mix(vec3(.25,.023,.47),vec3(.045,.1,.39),stage)*rise;
+		col+=neon*.27*rise*rise;
+		col+=neon*.55*exp(-abs(radius-53.)*.036);
+		// Thin laser arcs run through the sky, well behind the solid rail.
+		float x=p.x+drift.x*.049;
+		float band=p.y-52.+.045*p.x+22.*sin(x*.012+t)+7.*sin(x*.036-t);
+		float gap=abs(band);
+		col+=mix(ice,hot,stage)*(.11*exp(-gap*.05)+.25*line(band,.11));
+		col+=grape*(.57*line(band-4.,.27)+.49*line(band-8.,.14));
+		float r=radius-54.;
+		float arc=atan(h.y,h.x);
+		float tail=mod(arc+t*.09,1.57);
+		col+=neon*.38*line(r-7.,.1);
+		col+=mix(ice,hot,stage)*line(r-13.,.32)*smoothstep(.85,1.5,tail);
+		// A striped sunset on Oso Ácido and an annular eclipse on Boca Disco.
+		float fade=clamp(.5+h.y/108.,0.,1.);
+		vec3 sun=mix(vec3(1.,.91,.37),hot,smoothstep(.04,.77,fade));
+		sun=mix(sun,grape,smoothstep(.74,1.,fade));
+		float cut=smoothstep(.26,.9,fade)*.68;
+		float shutter=smoothstep(cut,cut+.07,fract((h.y+54.)/6.));
+		vec3 moon=black+grape*.18+ice*(.08+.83*exp(min(0.,r)*.135));
+		moon+=mix(ice,grape,fade)*(.1+.26*fade)*checker(h*.11+vec2(t*.3,0.));
+		col=mix(col,mix(sun,moon,stage),(1.-smoothstep(-.4,.4,r))*mix(shutter,1.,stage));
+		col+=ice*stage*(.6*line(r+1.,1.)+.28*exp(-abs(r)*.28));
+		if(d>0.){
+			float z=1./(d+23.);
+			float u=(p.x-240.)*z*.57+drift.x*.00083;
+			float vertical=line((fract(u)-.5)/z,.15);
+			float horizontal=line((fract(274.*z)-.5)/(274.*z*z),.15);
+			col=black+grape*.23+neon*.37*exp(-d*.095);
+			col+=mix(grape,neon,.37)*max(horizontal,vertical)*.58;
+			col*=1.-.7*smoothstep(29.,74.,d);
 		}
-		float ring=sin(34.*r+2.*sin(angle*3.+t)-3.*t);
-		vec3 tunnel=mix(black,mix(ice,hot,.5+.48*sin(6.*r-t)),.12+.55*smoothstep(.64,.74,ring));
-		tunnel+=mix(hot,ice,stage)*.46*max(0.,1.-r);
-		col=mix(col,tunnel,eclipse);
-		col*=1.-.6*smoothstep(.65,1.05,UV.y);
+		float afterglow=exp(-abs(r)*.116);
+		col=mix(col,col*.53+neon*.21*afterglow,eclipse);
 	}
-	COLOR=vec4(col+vec3((grain-.5)*.043),1.);
+	float scan=.97+.03*sin(p.y*3.14159);
+	COLOR=vec4(col*scan+vec3((grain-.5)*.032),1.);
 }

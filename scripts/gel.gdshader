@@ -23,8 +23,8 @@ void fragment(){
 	vec3 dye = flavour.rgb*luma*luma*1.08+vec3(.095)*smoothstep(.88,1.,luma);
 	vec3 day = mix(tex.rgb,dye,mask);
 	vec3 bounce = mix(neon.rgb,flavour.rgb,.28*paint_mix);
-	vec3 dark = vec3(.022,.01,.063)+day*.105 + bounce*max(0.,luma-.79)*.56;
-	vec3 shade = mix(day,dark,eclipse) + rim*bounce*(.17+.77*eclipse);
+	vec3 dark = vec3(.022,.01,.063)+day*.19 + bounce*max(0.,luma-.79)*.56;
+	vec3 shade = mix(day,dark,eclipse) + rim*bounce*(.25+.86*eclipse);
 	vec3 edge = mix(vec3(.05,.022,.1),bounce,.48*eclipse);
 	COLOR=vec4(mix(edge,shade,tex.a),ghost*max(tex.a,outside*.93));
 }

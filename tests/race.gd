@@ -40,7 +40,7 @@ func simulate(stage: int, style: String) -> float:
 			break
 	check(r.finish>0 and r.x>=course.length, "Unfinished: "+style)
 	if style=="flat":
-		check(crashes==0 and r.rolls==course.twists.size() and r.rolls==boosts,"Stay attached on the ribbon")
+		check(crashes==0 and r.rolls==course.twists.size() and r.rolls==boosts,"Complete all chrome sections on the ground")
 	if style=="jump":
 		check(r.picked>2,"Catch cherries above the lane")
 	if style=="combo":
@@ -84,3 +84,18 @@ func edge_cases():
 	r.tick(DT,c,0,1,false,0)
 	for i in 10: r.tick(DT,c,0,1,false,-1)
 	check(r.stun>0 and r.points==0 and r.chain==0,"Unfinished trick must crash")
+	# A jump at the midpoint continues the cart's pose, but forfeits the ground bonus.
+	for stage in 2:
+		var course := Course.new(stage)
+		for span: Vector2 in course.twists:
+			r = Racer.new()
+			r.x = span.x + absf(span.y)*.5
+			r.y = course.height(r.x)
+			r.vx = Racer.CRUISE
+			r.twist_index = course.twists.find(span)
+			r.spring = course.springs.bsearch(r.x)
+			r.cherry = course.fruit.bsearch(r.x)
+			r.tick(DT,course,0,1,true,-1)
+			check(not r.grounded and is_equal_approx(absf(r.air_roll),PI),"No snap at takeoff")
+			for i in 74: r.tick(DT,course,i*DT,1,false,-1)
+			check(is_zero_approx(r.air_roll) and r.rolls==0 and not r.message.begins_with("TWIST"),"No mid-air twist bonus")

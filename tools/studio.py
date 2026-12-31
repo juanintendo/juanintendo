@@ -228,7 +228,7 @@ def cart():
         pivot.rotation_euler.y=-.10
         render('hero'+str(team),720,36)
         return
-    cam((3.3,-20,3.8),4.55)
+    cam((0,-20,0),4.55)
     if mode=='model':
         s.frame_start,s.frame_end,s.render.fps=1,80,24
         s.render.resolution_x=s.render.resolution_y=720
@@ -262,7 +262,7 @@ def cart():
                 element.keyframe_insert(data_path="rotation_euler",frame=i+1)
             body.keyframe_insert(data_path="scale",frame=i+1)
         else:
-            render(f'cart{team}_{i:02}',160,6)
+            render(f'cart{team}_{i:02}',160,12)
     if mode=='model':
         s.frame_set(1)
         b.ops.object.select_all(action='DESELECT')
