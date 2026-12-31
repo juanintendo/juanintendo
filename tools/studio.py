@@ -1,6 +1,6 @@
 """Blender 4.3.2 • clay miniature studio. Run from the project root.
 blender -b -t 4 --factory-startup --python-exit-code 1 --python tools/studio.py -- hero 0
-Modes hero, frames, model, bear, pin, fruit. Cart index 0 EFE, 1 Tío Rico.
+Modes hero, frames, seat, counter, model, bear, pin, fruit. Cart index 0 EFE, 1 Tío Rico.
 """
 import bpy as b, sys, os, math as m
 from mathutils import Vector
@@ -235,6 +235,23 @@ def cart():
         render('hero'+str(team),720,36)
         return
     cam((0,-20,0),4.42)
+    if mode=='counter':
+        # The fork and tyre turn about the contact normal, independently of
+        # the wheel's rolling axle. The shell swivels in the opposite direction.
+        spindle=empty()
+        parent(spindle,pivot)
+        for ob in list(pivot.children):
+            if ob not in (body,spindle): parent(ob,spindle)
+        s.render.use_persistent_data=True
+        for row in range(32):
+            pivot.rotation_euler.x=tau*row/32
+            for col in range(16):
+                phase=tau*col/16
+                body.rotation_euler.z=-phase
+                spindle.rotation_euler.z=phase
+                wheel.rotation_euler.y=phase*3
+                render(f'counter{team}_{row*16+col:03}',96,6)
+        return
     if mode=='seat':
         for i in range(24):
             body.rotation_euler.z=tau*i/24
@@ -287,7 +304,7 @@ def cart():
                 area.spaces.active.overlay.show_overlays=False
                 area.spaces.active.shading.color_type='MATERIAL'
         b.ops.wm.save_as_mainfile(filepath=str(out/('Tio-Rico.blend' if team else 'EFE.blend')),compress=True)
-if mode in ('hero','frames','seat','model'): cart()
+if mode in ('hero','frames','seat','model','counter'): cart()
 
 # Cast candy and chromed props. Fuse each handful of soft forms into one mould.
 def melt(parts,voxel=.04,iters=7):

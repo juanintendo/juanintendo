@@ -3,7 +3,11 @@ extends RefCounted
 const Course = preload("res://scripts/course.gd")
 const TRICKS := ["FRONT", "BACK", "CAVA", "Z FLIP", "ROLL", "MESA", "REBOTE", "360"]
 const DURATIONS := [.30, .30, .225, .39, .29, .32, .36, .265]
-const CRUISE := 266.0
+const CRUISE := 330.0
+const SPIN_TIME := .58
+const COOLDOWN := 3.0
+const HOLD_DELAY := .145
+const JET_SPEED := 512.0
 const MAX_SPEED := 442.0
 const BLAST := 628.0
 const GRAVITY := 874.0
@@ -44,6 +48,12 @@ var phase := 0.0
 var extra := -1
 var extra_phase := 0.0
 var idle := 0.0
+var spin := 0.0
+var cooldown := 0.0
+var spin_on_rail := false
+var hold_dir := 0
+var hold_time := 0.0
+var pitch := 0.0
 var rollout := 0.0
 var bounced := false
 var took_off_inverted := false
@@ -92,7 +102,29 @@ func launch(power: float, pad:=false):
 	rollout = 0
 	signal_event("spring" if pad else "jump")
 
+func update_pitch(dt: float, direction: int):
+	if direction!=hold_dir:
+		hold_dir = direction
+		hold_time = 0.
+	hold_time = hold_time+dt if direction!=0 else 0.
+	var aim := direction*smoothstep(HOLD_DELAY,.38,hold_time)
+	pitch = move_toward(pitch,aim,dt*(6.8 if direction==0 else 5.3))
+
+func counterspin(locked: bool):
+	if cooldown>0 or stun>0 or shock>0 or fall>0: return
+	if trick>=2 or extra>=2 or queued>=2: return
+	rollout = 0
+	spin = SPIN_TIME
+	cooldown = COOLDOWN
+	spin_on_rail = locked and grounded
+	points += 350 if spin_on_rail else 150
+	vx = minf(BLAST,vx+(72 if spin_on_rail else 32))
+	turbo = maxf(turbo,.85)
+	signal_event("counter","ÓRBITA +350" if spin_on_rail else "CONTRA +150")
+
 func crash():
+	spin = 0
+	pitch = 0
 	vx = minf(vx * .44, 104)
 	stun = CRASH_TIME
 	blast = 0
@@ -129,7 +161,9 @@ func land():
 	coyote = 0
 	impact = .22
 	# Snap the last few degrees to upright.
-	if (trick!=-1 and phase<.86) or (extra!=-1 and extra_phase<.86):
+	var assist := pitch*.14 if trick==0 else (-pitch*.14 if trick==1 else 0.)
+	var assist_extra := pitch*.14 if extra==0 else (-pitch*.14 if extra==1 else 0.)
+	if (trick!=-1 and phase+maxf(0,assist)<.86) or (extra!=-1 and extra_phase+maxf(0,assist_extra)<.86):
 		crash()
 		return
 	if trick != -1:
@@ -157,11 +191,15 @@ func land():
 	best_chain = maxi(best_chain, chain)
 	chain_time = 1.45
 	turbo = minf(3.0, turbo + .54*sequence.size() + minf(.4,chain*.05))
-	vx = maxf(vx,minf(MAX_SPEED, vx + 62*sequence.size()))
+	vx = minf(BLAST, vx + 44*sequence.size())
 	signal_event("boost", "X%d  +%d" % [chain, earned])
 	sequence.clear()
 
 func autopilot(track: Course):
+	if show_pilot and grounded and cooldown<=0 and twist_index<track.twists.size():
+		var span: Vector4 = track.twists[twist_index]
+		var along := (x-span.x)/absf(span.y)
+		if along>.31 and along<.42: counterspin(true)
 	if grounded:
 		if gap<track.gaps.size():
 			var dx: float = track.gaps[gap].x-x
@@ -179,7 +217,7 @@ func autopilot(track: Course):
 			var dx: float = track.fruit[cherry]-x
 			if dx>0 and dx<vx*.28 and (show_pilot or cherry%5!=3):
 				jump_buffer = .09
-	elif trick==-1 and shock<=0 and sequence.size()<(2 if show_pilot or track.stage%2==1 else 1):
+	elif spin<=0 and trick==-1 and shock<=0 and sequence.size()<(2 if show_pilot or track.stage%2==1 else 1):
 		var id := (spring+cherry+sequence.size())%3
 		if show_pilot: id = (id+1+int(cherry/2.0))%6
 		var dt: float = DURATIONS[id]
@@ -235,7 +273,7 @@ func surfaces(track: Course):
 			if track.stage==3 and portal==1: launch(394,true)
 			points += 400
 			blast = 1.24
-			vx = maxf(480,vx)
+			vx = minf(BLAST,maxf(480,vx+25))
 			signal_event("jet", ["OSO","ECO","MAREA","OVNI" if portal==0 else "FLÍPER"][track.stage]+" +400")
 		portal += 1
 	if jet<track.jets.size():
@@ -286,7 +324,7 @@ func surfaces(track: Course):
 			picked += 1
 			points += 150
 			turbo = minf(3.0,turbo+.49)
-			vx = maxf(vx,minf(MAX_SPEED,vx+41))
+			vx = maxf(vx,minf(550,vx+30))
 			signal_event("fruit")
 			cherry += 1
 		elif x>z+25: cherry += 1
@@ -298,12 +336,13 @@ func screw(track: Course, jump: bool):
 	if t<0: return
 	clean_roll = clean_roll and grounded and stun<=0
 	# Tap on the centre collar for a second thrust without detaching from the wall.
-	if absf(t-.5)<.087 and (jump or ai) and pulse!=twist_index and grounded:
+	if absf(t-.5)<.087 and (jump or ai or spin>0) and pulse!=twist_index and grounded:
 		pulse = twist_index
 		rings += 1
-		points += 250
+		points += 600 if spin>0 else 250
+		vx = minf(BLAST,vx+88) if spin>0 else maxf(vx,minf(562.,vx+24))
 		blast = .74
-		signal_event("jet","PULSO +250")
+		signal_event("jet","VÓRTICE +600" if spin>0 else "PULSO +250")
 	if t>=1:
 		if clean_roll and vx>185:
 			rolls += 1
@@ -316,6 +355,7 @@ func screw(track: Course, jump: bool):
 		clean_roll = true
 
 func request_trick(action: int):
+	if spin>0 and action>=2: return
 	if action<0 or action>=TRICKS.size() or shock>0 or stun>0: return
 	if trick<0 and queued<0:
 		queued = action
@@ -328,10 +368,13 @@ func request_trick(action: int):
 	else:
 		queued = action
 
-func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool, action: int, second: int = -1):
+func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool, action: int, second: int = -1, shoulder: int = 0, special: bool = false):
 	events.clear()
 	if finish>=0: return
 	message_time = maxf(0,message_time-dt)
+	spin = maxf(0,spin-dt)
+	cooldown = maxf(0,cooldown-dt)
+	update_pitch(dt,shoulder if stun<=0 and fall<=0 else 0)
 	if fall>0:
 		respawn(dt,track)
 		return
@@ -350,11 +393,12 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 		last_trick = -1
 	var angle := track.angle_at(x)
 	var locked := track.roll(x)!=0
+	if special: counterspin(locked)
 	if ai: autopilot(track)
 	if jump: jump_buffer = .115
 	if locked and grounded: jump_buffer = 0
 	rollout = maxf(0,rollout-dt)
-	if grounded and jump_buffer<=0 and not locked and action==4 and rollout<=0 and stun<=0:
+	if grounded and jump_buffer<=0 and not locked and spin<=0 and action==4 and rollout<=0 and stun<=0:
 		rollout = .36
 		vx = minf(BLAST,vx+35)
 		signal_event("trick","ROLLOUT")
@@ -366,19 +410,22 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 		if jump_buffer>0 and stun<=0 and not on_pad and not locked:
 			took_off_inverted = track.ceiling(x)
 			launch(305+vx*.12-minf(sin(angle)*vx*.28,0))
-	# Horizontal speed is a speed along the centreline. Gravity acts along its tangent.
+	# Drive sets a minimum speed, never an upper limit. Ramps, uphill rails
+	# and the end of a boost all preserve momentum while the throttle is held.
 	var target := (MAX_SPEED if turbo>0 else CRUISE)*throttle
 	if ai and not show_pilot: target *= .85 if track.stage==0 else .9
-	if blast>0 and throttle>=0: target = BLAST
+	if blast>0 and throttle>0: target = maxf(target,JET_SPEED)
+	if throttle>0: target = maxf(target,vx)
 	if syrup>0: target = minf(target,122)
 	if stun>0: target = 90
-	if grounded: target *= 1+.115*sin(angle)
 	if locked: target = maxf(target,334)
 	var acceleration := 412.0 if grounded else 172.0
 	if blast>0: acceleration = 1210
 	if throttle<0: acceleration = 770
-	vx = move_toward(vx,maxf(0,target),dt*acceleration)
-	if grounded and vx>1: vx = clampf(vx+sin(angle)*dt*157,0,BLAST)
+	vx = move_toward(vx,clampf(target,0,BLAST),dt*acceleration)
+	if grounded and throttle>0 and stun<=0 and syrup<=0:
+		var dive := maxf(0,sin(angle))
+		vx = maxf(vx,minf(530.,vx+dive*dt*87))
 	var prev := x
 	x += vx*dt
 	wheel = fmod(wheel+vx*dt/9.3,TAU)
@@ -416,7 +463,9 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 			phase = extra_phase
 			extra = -1
 		var apex := 1.0-smoothstep(0,110,absf(vy))
-		vy += GRAVITY*dt*(1.0-apex*(.2+.33*lift))
+		# Held shoulders alter both silhouette and descent in the local gravity frame.
+		var fall_control := 1.+pitch*smoothstep(-155,70,vy)*.48
+		vy += GRAVITY*dt*(1.0-apex*(.2+.33*lift))*fall_control
 		y += vy*dt
 		# The magnetic throat seats a late airborne rider before the vertical climb.
 		if track.roll(x)!=0:
@@ -447,13 +496,19 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 	if fall>0: return
 	surfaces(track)
 	screw(track,jump)
-	idle = idle+dt if grounded and vx<3 and stun<=0 and not locked else 0.0
+	idle = idle+dt if grounded and vx<3 and stun<=0 and spin<=0 and not locked else 0.0
 	var desired := .78*smoothstep(45,BLAST,vx) if grounded and not locked else -.1
+	if not grounded:
+		desired = -.055+pitch*1.03
+	elif not locked:
+		desired = clampf(desired+pitch*.45,-.58,.82)
+	if spin>0: desired *= .16
 	if idle>0:
 		desired = .12*sin(idle*4.7)
 		if idle>2.2:
-			desired += .65*pow(maxf(0,sin((idle-2.2)*3.1)),3)
+			var beat := fposmod(idle-2.2,3.8)
+			desired += .65*pow(maxf(0,sin(beat*3.1)),3) if beat<1.02 else 0.
 	lean_rate += ((desired-lean)*188-lean_rate*19)*dt
-	lean = clampf(lean+lean_rate*dt,-.23,.74)
+	lean = clampf(lean+lean_rate*dt,-.58 if grounded else -1.12,.82 if grounded else 1.03)
 	if x>=track.length:
 		finish = elapsed+dt*(track.length-prev)/maxf(.001,x-prev)

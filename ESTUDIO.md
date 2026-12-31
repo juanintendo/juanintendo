@@ -46,6 +46,12 @@ En Sol de Sal el sombreado de la cava aísla las tintas de los logotipos en los 
 
 El oso de gomita y el platillo se modelaron en Blender para que cada abertura coincida con la pista al cruzar el centro. Sus renders se copian con `cp build/renders/{gate,saucer}.png art/` en Bash después de ejecutar Blender.
 
+## Vértigo
+
+El contragiro utiliza una lámina de 16 columnas y 32 filas por equipo. Cada columna avanza el giro opuesto de la horquilla y la cava. El neumático rota sobre su propio eje dentro de la horquilla. Cada fila representa el ángulo de la pista alrededor del tubo. Godot escoge ambas coordenadas por separado para que la velocidad del truco sea independiente de la trayectoria.
+
+El giro hacia la cámara usa seis poses de la cava. Las dos parábolas cortas y la compresión antes y después del salto solo se aplican al dibujo. El piloto puede acelerar en cualquier momento. En Sol de Sal, el primer contraluz entra entre el 4,2 % y el 9,5 % de la carrera.
+
 ## Regeneración opcional
 
 Para jugar basta con el contenido de `art/`. Para regenerar los modelos y los gráficos desde cero en Linux necesitas Blender 4.3.2, las fuentes DejaVu Sans y Serif Bold en `/usr/share/fonts/truetype/dejavu`, Python 3 y Pillow 13. Los comandos se ejecutan desde la raíz del proyecto. La regeneración desde el script vuelve a crear los modelos. Guarda las modificaciones manuales por separado.
@@ -54,7 +60,7 @@ Para jugar basta con el contenido de `art/`. Para regenerar los modelos y los gr
 mkdir -p build/renders
 touch build/.gdignore
 for team in 0 1; do
-  for job in hero frames seat model; do
+  for job in hero frames seat counter model; do
     blender -b -t 4 --factory-startup --python-exit-code 1 --python tools/studio.py -- "$job" "$team"
   done
 done
@@ -62,6 +68,7 @@ for job in bear pin fruit gate saucer; do
   blender -b -t 4 --factory-startup --python-exit-code 1 --python tools/studio.py -- "$job"
 done
 python3 tools/art.py
+python3 tools/counter.py
 godot --headless --import
 ```
 

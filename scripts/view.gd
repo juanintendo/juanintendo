@@ -83,7 +83,7 @@ const TEAMS := ["EFE","TÍO RICO"]
 const FLAVOURS := ["ORIGINAL","MENTA","FRESA","MANGO","UVA","LIMA"]
 
 func load_art():
-	for name in ["hero0","hero1","cart0","cart1","seat0","seat1","bear","pin","fruit","lane0","lane1","city0","city1","gate","saucer"]:
+	for name in ["hero0","hero1","cart0","cart1","seat0","seat1","bear","pin","fruit","lane0","lane1","city0","city1","gate","saucer","counter0","counter1"]:
 		images[name] = load("res://art/%s.png" % name)
 	sky.size = Vector2(480,270)
 	sky.show_behind_parent = true
@@ -115,14 +115,17 @@ func show_cart(slot: int, pos: Vector2, width: float, angle: float, frame: int, 
 	var big := frame<0
 	var tint := paint if slot==1 else 0
 	s.visible = state in [State.MENU,State.COUNT,State.RACE,State.COAST]
-	var seat := frame>=80
-	s.texture = images[("hero" if big else ("seat" if seat else "cart"))+str(side)]
-	s.hframes = 1 if big else (6 if seat else 10)
-	s.vframes = 1 if big else (4 if seat else 8)
-	s.frame = frame-80 if seat else maxi(0,frame)
+	var counter := frame>=104
+	var sheet := "hero" if big else ("counter" if counter else ("seat" if frame>=80 else "cart"))
+	var grid: Vector2i = {"hero":Vector2i.ONE, "counter":Vector2i(16,32),
+		"seat":Vector2i(6,4), "cart":Vector2i(10,8)}[sheet]
+	s.texture = images[sheet+str(side)]
+	s.hframes = grid.x
+	s.vframes = grid.y
+	s.frame = frame-104 if counter else (frame-80 if frame>=80 else maxi(0,frame))
 	s.position = pos
 	s.rotation = angle
-	s.scale = Vector2.ONE*width/(720 if big else 160)
+	s.scale = Vector2.ONE*width*grid.x/s.texture.get_width()
 	var mat: ShaderMaterial = s.material
 	var cast := BLUE.lerp(RED,.5+.5*sin(clock*1.8+slot))
 	if not big: cast = cast.lerp(PAINT[tint] if tint else (RED if side==0 else BLUE),.40)
@@ -132,7 +135,7 @@ func show_cart(slot: int, pos: Vector2, width: float, angle: float, frame: int, 
 	mat.set_shader_parameter("neon",cast)
 	mat.set_shader_parameter("grid",Vector2(s.hframes,s.vframes))
 	mat.set_shader_parameter("silhouette",0.0 if big else sunset)
-	mat.set_shader_parameter("width_px",8.0 if big else 2.4)
+	mat.set_shader_parameter("width_px",8.0 if big else (1.45 if counter else 2.4))
 	mat.set_shader_parameter("ghost",opacity)
 	mat.set_shader_parameter("back",false)
 	mat.set_shader_parameter("racing",not big)
@@ -227,18 +230,19 @@ func controls():
 		["SALTAR","ESPACIO","A"],
 		["FRONT / BACK","Z  /  X","RB / LB"],
 		["CAVA / Z FLIP","C  /  V","B  /  Y"],
-		["ROLL / MESA","F  /  G","X  /  LB+RB"],
+		["CONTRAGIRO","H","X"],
+		["ROLL / MESA","F  /  G","ARRIBA / LB+RB"],
 		["GIRO 360","ABAJO","ABAJO"],
 		["PAUSA / REINTENTAR","ESC / R","START / SELECT"]
 	]
 	for i in rows.size():
-		var y := 57+i*14
+		var y := 55+i*13
 		label(95,y,rows[i][0])
 		label(227,y,rows[i][1],YELLOW)
 		label(320,y,rows[i][2],BLUE)
 	rect(93,158,289,1,PURPLE)
-	label(237,170,"EN EL AIRE, ENLAZA TRUCOS. ATERRIZA RECTO.",WHITE,1,1)
-	label(237,185,"SALTA ROJO Y HUECOS. VERDE DA VELOCIDAD.",WHITE,1,1)
+	label(237,170,"TOCA PARA MORTAL. MANTÉN PARA INCLINAR.",WHITE,1,1)
+	label(237,185,"CONTRAGIRO EN EL ARO DORADO = VÓRTICE.",WHITE,1,1)
 	label(237,200,"EN EL TORNILLO PULSA SALTO EN EL ARO DORADO.",BLUE,1,1)
 	label(237,214,"MANTÉN LA DIRECCIÓN. SI SUELTAS, SIGUE LA FLECHA.",DIM,1,1)
 	label(237,231,"A  VOLVER" if pad else "ENTER  VOLVER",YELLOW,1,1,1)
@@ -616,6 +620,42 @@ func road():
 	flag(0)
 	flag(course.length)
 
+# Columns follow the two opposed swivels. Rows follow the roll of the rail.
+func counter_frame(roll: float, remaining: float) -> int:
+	var u := clampf(1.-remaining/Racer.SPIN_TIME,0.,1.)
+	var phase := lerpf(u,smoothstep(0,1,u),.48)
+	return 104+16*roll_pose(roll)+posmod(roundi(phase*16),16)
+
+func idle_pose(seconds: float) -> Vector3:
+	# Facing, rise, squash. The wheel never leaves the simulation surface.
+	if seconds<2.2: return Vector3.ZERO
+	var beat := fposmod(seconds-2.2,3.8)
+	var look := smoothstep(1.05,1.43,beat)-smoothstep(2.84,3.19,beat)
+	var pose := Vector3(look,0,0)
+	for start in [1.65,2.14]:
+		var t: float = beat-start
+		if t<-.13 or t>.36: continue
+		var u := clampf(t/.28,0.,1.)
+		pose.y = (10. if start<2 else 15.)*4.*u*(1.-u)
+		pose.z = .09*sin(PI*u)-.22*(1-smoothstep(0,.1,absf(t+.037)))-.15*(1-smoothstep(0,.074,absf(t-.29)))
+	return pose
+
+func spin_trails(spot: Vector2, r: Racer, roll: float):
+	var body := Transform2D(r.tilt,spot)
+	var phase := 1.-r.spin/Racer.SPIN_TIME
+	var glow := sin(phase*PI)
+	for side in [-1,1]:
+		var line := PackedVector2Array()
+		for j in 17:
+			var a : float = side*(TAU*phase*1.52-j*.114)
+			var z : float = side*8.
+			var tip := Vector2(24*cos(a),z*cos(roll)+13*sin(a)*sin(roll)+4*sin(a))
+			line.append(body*tip)
+		var hue := BLUE if side==1 else YELLOW
+		draw_polyline(line,Color(hue,.22*glow),5,true)
+		draw_polyline(line,Color(hue,glow),1.6,true)
+		glint(line[0],4*glow+.2,hue)
+
 func rider(r: Racer, other: bool):
 	var spot := cart_at(r.x,r.y,r.grounded)-cam
 	if spot.x< -48 or spot.x>528 or spot.y< -56 or spot.y>330: return
@@ -657,6 +697,18 @@ func rider(r: Racer, other: bool):
 			5:
 				angle -= PI*.48*sin(PI*t)
 				frame = 8+posmod(roundi(6*sin(PI*t)),32)
+	if r.spin>0:
+		frame = counter_frame(roll,r.spin)
+		spin_trails(spot,r,roll)
+	var impatient := idle_pose(r.idle)
+	if impatient.x>0:
+		frame = 80+posmod(-roundi(6*impatient.x),24)
+		spot += course.normal(r.x)*impatient.y
+		angle += .14*sin(16*r.idle)*impatient.x
+		if impatient.y>4.0:
+			for side in [-1,1]:
+				var side_tip := spot+Vector2(12*side,-16).rotated(r.tilt)
+				draw_line(side_tip,side_tip+Vector2(side*4,-5).rotated(r.tilt),YELLOW,2)
 	if r.idle>2.2:
 		var nose := Vector2(23,-5).rotated(angle)
 		var d := Vector2.from_angle(r.tilt)
@@ -685,8 +737,9 @@ func rider(r: Racer, other: bool):
 		var until: float = course.springs[r.spring]-r.x
 		if until>0 and until<84:
 			squash = -.9*(1-smoothstep(23,84,until))
-	s.scale *= Vector2(1-.12*squash,1+.12*squash)
-	if r.grounded: s.position += course.normal(r.x)*REST*.12*squash
+	var deformation := .12*squash+impatient.z
+	s.scale *= Vector2(1-deformation,1+deformation)
+	if r.grounded: s.position += course.normal(r.x)*REST*deformation
 	if (other and overlap) or r.fall>0 or spot.y<27 or spot.y>242: return
 	if roll!=0:
 		# Keep the marker in a stable place while the rider circles the rail.
@@ -698,6 +751,12 @@ func rider(r: Racer, other: bool):
 	var pos := spot.round()
 	if absf(sin(r.tilt))>.68 or pos.y<66: pos += Vector2(39,29)
 	var y := clampf(pos.y+25 if course.ceiling(r.x) else pos.y-33,34,214)
+	if not other and absf(r.pitch)>.12 and not r.grounded:
+		var sign_x := signf(r.pitch)
+		var mark := pos+Vector2(-30,0)
+		draw_arc(mark,10,-1.24,1.24,18,INK,4)
+		draw_arc(mark,10,minf(0.,r.pitch*1.2),maxf(0.,r.pitch*1.2),18,YELLOW if sign_x>0 else BLUE,2)
+		draw_circle(mark+Vector2.from_angle(r.pitch*1.2)*10,2,WHITE)
 	if not other and r.trick!=-1:
 		var caption: String = Racer.TRICKS[r.trick]
 		if r.extra>=0: caption += "+"+Racer.TRICKS[r.extra]
@@ -765,6 +824,13 @@ func hud():
 	label(91,249,"NITRO" if player.blast>0 else "TURBO",YELLOW if player.turbo>0 or player.blast>0 else PURPLE)
 	for i in 12:
 		slab(124+i*9,247,10,11,(YELLOW if i<9 else RED) if i<ceil(player.turbo*4) or player.blast>0 else NAVY,3)
+	slab(239,237,97,27,INK)
+	var ready := player.cooldown<=0
+	var keycap := "X" if pad else "H"
+	var text := "CONTRA" if ready else "%.1f S" % player.cooldown
+	label(286,242,("%s  " % keycap if not touch else "")+text,BLUE if ready else DIM,1,1)
+	rect(252,254,69,3,PURPLE)
+	rect(252,254,69*(1.-player.cooldown/Racer.COOLDOWN),3,BLUE if ready else YELLOW)
 	slab(341,237,150,27,INK)
 	label(358,244,"%06d" % player.points,YELLOW,2)
 	label(442,249,"PTS",DIM)
@@ -803,9 +869,9 @@ func hud():
 			slab(110,213,260,16,INK)
 			label(240,218,"EN EL AIRE  LB RB X Y B" if pad else "EN EL AIRE  Z X C V F G ABAJO",BLUE,1,1)
 		if touch:
-			for i in 9:
-				slab(i*53+2,207,51,26,Color(INK,.84))
-				label(i*53+27,217,["FRENO","SALTO","FRONT","BACK","CAVA","Z FLIP","ROLL","MESA","360"][i],YELLOW,1,1)
+			for i in 10:
+				slab(i*48+1,207,46,26,Color(INK,.84))
+				label(i*48+24,217,["FRENO","SALTO","FRONT","BACK","CAVA","Z FLIP","ROLL","MESA","360","CONTRA"][i],YELLOW,1,1)
 			rect(46,8,26,20,INK)
 			label(53,15,"II",WHITE)
 	if state==State.COAST:
@@ -854,7 +920,7 @@ func _draw():
 	var progress := player.x/course.length
 	sunset = 0.0
 	if not cover and course.stage==2:
-		sunset = 1.0-smoothstep(.32,.43,progress)+smoothstep(.59,.68,progress)
+		sunset = smoothstep(.042,.095,progress)-smoothstep(.32,.43,progress)+smoothstep(.59,.68,progress)
 	sky.material.set_shader_parameter("stage",float(course.stage%2))
 	sky.material.set_shader_parameter("route",float(course.stage))
 	sky.material.set_shader_parameter("progress",progress)

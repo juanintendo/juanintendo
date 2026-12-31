@@ -3,7 +3,7 @@ extends "res://scripts/view.gd"
 var save_path := "user://marcas.cfg"
 const TRICK_KEYS := [KEY_Z, KEY_X, KEY_C, KEY_V, KEY_F, KEY_G, KEY_DOWN]
 const BUTTONS := {
-	JOY_BUTTON_A: KEY_SPACE, JOY_BUTTON_X: KEY_F, JOY_BUTTON_Y: KEY_V,
+	JOY_BUTTON_A: KEY_SPACE, JOY_BUTTON_X: KEY_H, JOY_BUTTON_Y: KEY_V,
 	JOY_BUTTON_B: KEY_C, JOY_BUTTON_RIGHT_SHOULDER: KEY_Z,
 	JOY_BUTTON_LEFT_SHOULDER: KEY_X, JOY_BUTTON_BACK: KEY_R, JOY_BUTTON_START: KEY_ESCAPE,
 	JOY_BUTTON_DPAD_RIGHT: KEY_RIGHT, JOY_BUTTON_DPAD_LEFT: KEY_LEFT,
@@ -16,6 +16,9 @@ var jump := false
 var move := -1
 var second := -1
 var held_drive := 0
+var special := false
+var front_finger := -1
+var back_finger := -1
 
 func drive(raw: int) -> float:
 	# A held input carries its force through a hairpin. Releasing clears the latch.
@@ -33,6 +36,9 @@ func trick_input(id: int):
 	elif move!=id: second = id
 
 func button(code: int, device:=0):
+	if state==State.RACE and code==JOY_BUTTON_DPAD_UP:
+		key(KEY_F)
+		return
 	if state==State.RACE and code in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
 		var other := JOY_BUTTON_RIGHT_SHOULDER if code==JOY_BUTTON_LEFT_SHOULDER else JOY_BUTTON_LEFT_SHOULDER
 		if Input.is_joy_button_pressed(device,other):
@@ -95,8 +101,11 @@ func begin():
 	second = -1
 	held_drive = 0
 	brake_finger = -1
-	record = saves.get_value("prisma/"+course.title,"best",0.0)
-	ghost = saves.get_value("prisma/"+course.title,"ghost",PackedVector2Array())
+	front_finger = -1
+	back_finger = -1
+	special = false
+	record = saves.get_value("vertigo/"+course.title,"best",0.0)
+	ghost = saves.get_value("vertigo/"+course.title,"ghost",PackedVector2Array())
 	ghost_active = mode == Mode.TRIAL and not ghost.is_empty()
 	ghost_pos = Vector2.ZERO
 	run = PackedVector2Array([Vector2.ZERO])
@@ -112,14 +121,17 @@ func finish():
 	if mode!=Mode.SHOW and (record==0 or record>track_time):
 		record = track_time
 		is_record = true
-		saves.set_value("prisma/"+course.title,"best",record)
-		saves.set_value("prisma/"+course.title,"ghost",run)
+		saves.set_value("vertigo/"+course.title,"best",record)
+		saves.set_value("vertigo/"+course.title,"ghost",run)
 		saves.save(save_path)
 
 func pause():
 	before_pause = state
 	state = State.PAUSE
 	brake_finger = -1
+	front_finger = -1
+	back_finger = -1
+	special = false
 
 func _notification(what: int):
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and state in [State.RACE,State.COUNT]:
@@ -168,6 +180,8 @@ func key(k: int):
 			elif state==State.RACE and mode!=Mode.SHOW:
 				if k in [KEY_SPACE,KEY_W,KEY_UP]:
 					jump = true
+				elif k==KEY_H:
+					special = true
 				elif k in TRICK_KEYS:
 					var id := TRICK_KEYS.find(k)
 					trick_input(7 if id==6 else id)
@@ -217,12 +231,16 @@ func pointer(at: Vector2, finger: int):
 			if at.y<43:
 				pause()
 			elif touch and at.y>195 and mode!=Mode.SHOW:
-				var slot := clampi(int(at.x*9/480),0,8)
+				var slot := clampi(int(at.x*10/480),0,9)
 				if slot==0:
 					brake_finger = finger
 				elif slot==1:
 					jump = true
+				elif slot==9:
+					special = true
 				else:
+					if slot==2: front_finger = finger
+					if slot==3: back_finger = finger
 					trick_input(7 if slot==8 else slot-2)
 
 func _input(e: InputEvent):
@@ -238,10 +256,16 @@ func _input(e: InputEvent):
 		pad = false
 		touch = true
 		if e.pressed: pointer(to_local(e.position),e.index)
-		elif e.index == brake_finger: brake_finger = -1
+		else:
+			if e.index==brake_finger: brake_finger = -1
+			if e.index==front_finger: front_finger = -1
+			if e.index==back_finger: back_finger = -1
 	elif e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.device != InputEvent.DEVICE_ID_EMULATION:
 		if e.pressed: pointer(to_local(e.position),0)
-		elif brake_finger==0: brake_finger = -1
+		else:
+			if brake_finger==0: brake_finger = -1
+			if front_finger==0: front_finger = -1
+			if back_finger==0: back_finger = -1
 
 func fx(id: String):
 	sound.play(id)
@@ -320,16 +344,17 @@ func _physics_process(dt: float):
 	elif state==State.RACE:
 		var accel := Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)
 		var brake := brake_finger>=0 or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A)
+		var front := front_finger>=0 or Input.is_key_pressed(KEY_Z)
+		var back := back_finger>=0 or Input.is_key_pressed(KEY_X)
 		for device in Input.get_connected_joypads():
-			if jump and (move<0 or move in [2,3,4,7]):
-				var l := Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_SHOULDER)
-				var r := Input.is_joy_button_pressed(device,JOY_BUTTON_RIGHT_SHOULDER)
-				if l or r:
-					if move>=0: second = move
-					move = 5 if l and r else (1 if l else 0)
+			front = front or Input.is_joy_button_pressed(device,JOY_BUTTON_RIGHT_SHOULDER)
+			back = back or Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_SHOULDER)
 			var axis := Input.get_joy_axis(device,JOY_AXIS_LEFT_X)
 			accel = accel or axis>.32 or Input.is_joy_button_pressed(device,JOY_BUTTON_DPAD_RIGHT)
 			brake = brake or axis<-.32 or Input.is_joy_button_pressed(device,JOY_BUTTON_DPAD_LEFT)
+		if jump and (front or back) and (move<0 or move in [2,3,4,7]):
+			if move>=0: second = move
+			move = 5 if front and back else (1 if back else 0)
 		var throttle := drive(-1 if brake else (1 if accel else 0))
 		if touch: throttle = -.5 if brake else 1.
 		if move in [0,1] and second==1-move:
@@ -341,7 +366,9 @@ func _physics_process(dt: float):
 			var lead := player.x-cpu.x
 			throttle = 1.05 - .36*smoothstep(83,154,lead)
 			opponent_throttle = clampf(1.0 + lead*.0025, .76, 1.55)
-		player.tick(dt,course,track_time,throttle,jump,move,second)
+		var shoulder := int(front)-int(back) if mode!=Mode.SHOW else 0
+		player.tick(dt,course,track_time,throttle,jump,move,second,shoulder,special)
+		special = false
 		jump = false
 		move = -1
 		second = -1

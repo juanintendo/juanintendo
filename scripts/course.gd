@@ -33,7 +33,7 @@ const WAVES := [
 	 Vector3(15632,784,-.88),Vector3(18168,368,.49),Vector3(19744,932,1.02)]
 ]
 const SPRINGS := [[1860,4412,9424,12672,15352],[1752,3920,6680,8704,13976,16284],
-	[2792,5432,7840,11088,15232,17256], [2432,6704,9096,11568,13904,16016,20136]
+	[2792,5432,7840,11088,15104,17064], [2432,6704,9096,11568,13904,16016,20136]
 ]
 const FRUIT := [[464,2008,2832,4552,5216,7152,7632,9580,10208,12824,13544,15516],
 	[428,1960,2404,4052,4608,6816,7220,8872,9500,11968,14120,14724,16432,16892,18832],
@@ -41,8 +41,8 @@ const FRUIT := [[464,2008,2832,4552,5216,7152,7632,9580,10208,12824,13544,15516]
 	[500,900,2608,3264,4712,6864,7496,9272,9760,11640,12104,14088,14400,16144,16784,18304,20064,20624]
 ]
 # A boost lane charges on contact. Its final push continues onto the next helix.
-const JETS := [[648,2904,5368,7848,10704,13648],[552,2472,4832,7176,9600,12224,14812,16928],
-	[1256,3720,6192,8504,11472,13632,15568,17424], [768,3200,4744,7552,9728,11924,14272,16784,18304,20544]
+const JETS := [[648,2904,5368,7848,10704,13648],[552,2472,4832,7300,9600,12224,14812,16928],
+	[1256,3720,6192,8504,11472,13632,14904,16888], [768,3200,4744,7552,9728,12036,14272,16784,18112,20544]
 ]
 const GAPS := [[Vector2(2784,104),Vector2(4456,300),Vector2(5168,128),Vector2(7552,152),Vector2(10136,144),Vector2(13464,152)],
 	[Vector2(2344,120),Vector2(3960,320),Vector2(9464,128),Vector2(11896,160),Vector2(14640,156),Vector2(16800,168)],
@@ -51,7 +51,7 @@ const GAPS := [[Vector2(2784,104),Vector2(4456,300),Vector2(5168,128),Vector2(75
 ]
 # Negative = shock spring. Positive = syrup.
 const TRAPS := [[2416,-4892,7280,-9800,13104,-15712],[-4488,7048,-8976,11388,-14248,16568,-19072],
-	[-1344,3424,-6256,8616,-10416,13112,15664,-17008], [880,-2880,4608,-7296,8912,-9840,11200,-13800,16376,-18280,19992]
+	[-1344,3424,-6256,8616,-10416,13112,15664,17408], [880,-2880,4608,-7296,8912,-9840,11200,-13800,16376,-18280,19992]
 ]
 const CUTS := [[3380,6176,8544,11456,14000],[1248,3104,5584,7968,10528,13056,15536,17792],
 	[2224,4880,7176,9600,12160,14320,16592],[1720,3936,5720,8360,10584,12928,15424,17680,19200]
@@ -122,8 +122,13 @@ func _init(index: int):
 		var rest: int = (stage+i)%3
 		if rest==0:
 			rests.append(Vector2(base,base+first-244))
+		elif first>=2400:
+			# The first crest rolls straight into a descending helical chute.
+			waves.append(Vector3(base+96,first-1584,-.92))
+			twists.append(Vector4(base+first-1384,-1040,86,3))
+			cuts.append(base+first-844)
 		else:
-			waves.append(Vector3(base+120,first-528,side*.89))
+			waves.append(Vector3(base+120,first-528,side*1.04))
 		if rest==1:
 			rests.append(Vector2(base+first+1440,base+second-128))
 		else:
@@ -135,9 +140,13 @@ func _init(index: int):
 		else:
 			var size := EXTRA-exit
 			if size>2536:
-				# Half-pipe followed by a rolling crest.
-				waves.append(Vector3(base+exit+176,1040,-side*1.03))
-				waves.append(Vector3(base+exit+1408,size-1616,side*.82))
+				# Alternate double dips and a long corkscrew dive after the roof.
+				if (stage+i)%2==0:
+					twists.append(Vector4(base+exit+460,1184,94,3))
+					waves.append(Vector3(base+exit+1800,size-1976,-.93))
+				else:
+					waves.append(Vector3(base+exit+176,1040,-side*1.03))
+					waves.append(Vector3(base+exit+1408,size-1616,side*1.04))
 			else:
 				waves.append(Vector3(base+exit+148,size-296,-side*.96))
 		for pos in [248,first-292,first+1480,middle,second-248,exit+256,EXTRA-580]:
@@ -155,6 +164,8 @@ func _init(index: int):
 	fruit.sort()
 	twists.sort_custom(func(a,b): return a.x<b.x)
 	waves.sort_custom(func(a,b): return a.x<b.x)
+	# Keep fruit in jumpable air, outside the magnetic sections.
+	fruit = fruit.filter(func(pos): return roll(pos)==0)
 	var p := Vector2.ZERO
 	var last := 0.0
 	var section := 0
