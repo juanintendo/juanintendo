@@ -18,6 +18,10 @@ var jump := false
 var move := -1
 var second := -1
 var held_drive := 0
+const Motion = preload("res://scripts/motion.gd")
+var motion := Motion.new()
+var down_edge := false
+var steering_grace := 0.
 var special := false
 var front_finger := -1
 var back_finger := -1
@@ -27,7 +31,7 @@ func drive(raw: int) -> float:
 	if raw==0:
 		held_drive = 0
 		return 0
-	if raw==held_drive or raw==course.direction(player.x):
+	if raw==held_drive or raw==course.line(player.upper).direction(player.x):
 		held_drive = raw
 		return 1
 	held_drive = 0
@@ -100,7 +104,7 @@ func drop_song(files: PackedStringArray):
 		sound.import_song(files[0],course.stage)
 
 func record_group() -> String:
-	return ("sabores/" if course.score else "vertigo/")+course.title
+	return ("trenza/" if course.score else "vertigo/")+course.title
 
 func begin():
 	state = State.COUNT
@@ -128,6 +132,9 @@ func begin():
 	move = -1
 	second = -1
 	held_drive = 0
+	motion = Motion.new()
+	steering_grace = 0.
+	down_edge = false
 	brake_finger = -1
 	front_finger = -1
 	back_finger = -1
@@ -235,6 +242,8 @@ func key(k: int):
 					jump = true
 				elif k==KEY_H:
 					special = true
+				elif k==KEY_DOWN:
+					down_edge = true
 				elif k in TRICK_KEYS:
 					var id := TRICK_KEYS.find(k)
 					trick_input(7 if id==6 else id)
@@ -337,7 +346,7 @@ func _physics_process(dt: float):
 		clock += dt
 		party.tick(dt)
 		return
-	sound.mix_drive(dt,player.vx/Racer.BLAST if state==State.RACE else 0.,player.grounded,course.roll(player.x)!=0)
+	sound.mix_drive(dt,absf(player.vx)/Racer.BLAST if state==State.RACE else 0.,player.grounded,course.line(player.upper).roll(player.x)!=0)
 	if course.score:
 		if state==State.PAUSE: sound.sync_grid(track_time,true)
 		elif state==State.MENU: sound.leave_grid()
@@ -369,18 +378,32 @@ func _physics_process(dt: float):
 	elif state==State.RACE:
 		var accel := Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D)
 		var brake := brake_finger>=0 or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A)
+		var down := down_edge or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)
+		down_edge = false
 		var front := front_finger>=0 or Input.is_key_pressed(KEY_Z)
 		var back := back_finger>=0 or Input.is_key_pressed(KEY_X)
 		for device in Input.get_connected_joypads():
 			front = front or Input.is_joy_button_pressed(device,JOY_BUTTON_RIGHT_SHOULDER)
 			back = back or Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_SHOULDER)
+			down = down or Input.is_joy_button_pressed(device,JOY_BUTTON_DPAD_DOWN) or Input.get_joy_axis(device,JOY_AXIS_LEFT_Y)>.42
 			var axis := Input.get_joy_axis(device,JOY_AXIS_LEFT_X)
 			accel = accel or axis>.32 or Input.is_joy_button_pressed(device,JOY_BUTTON_DPAD_RIGHT)
 			brake = brake or axis<-.32 or Input.is_joy_button_pressed(device,JOY_BUTTON_DPAD_LEFT)
 		if jump and (front or back) and (move<0 or move in [2,3,4,7]):
 			if move>=0: second = move
 			move = 5 if front and back else (1 if back else 0)
-		var throttle := drive(-1 if brake else (1 if accel else 0))
+		var raw := int(accel)-int(brake)
+		if motion.sample(dt,raw,down,move==3 or second==3,held_drive):
+			if move==3: move = -1
+			if second==3: second = -1
+		if motion.turn: trick_input(7)
+		var prev := held_drive
+		var throttle := drive(motion.steering(raw,course.line(player.upper).direction(player.x)))
+		if throttle>0: steering_grace = .115
+		elif steering_grace>0 and player.vx>0:
+			steering_grace -= dt
+			throttle = 1.
+			held_drive = prev
 		if touch: throttle = -.5 if brake else 1.
 		if move in [0,1] and second==1-move:
 			move = 5
@@ -392,7 +415,7 @@ func _physics_process(dt: float):
 			throttle = 1.05 - .36*smoothstep(83,154,lead)
 			opponent_throttle = clampf(1.0 + lead*.0025, .76, 1.55)
 		var shoulder := int(front)-int(back) if mode!=Mode.SHOW else 0
-		player.tick(dt,course,track_time,throttle,jump,move,second,shoulder,special)
+		player.tick(dt,course,track_time,throttle,jump,move,second,shoulder,special,motion.cork if mode!=Mode.SHOW else 0)
 		special = false
 		jump = false
 		move = -1

@@ -4,7 +4,7 @@ const FILES := ["sierra", "fundicion", "sal", "lunar", "cola", "rails"]
 var samples := {}
 var channels: Array[AudioStreamPlayer] = []
 # Sliders are linear gains. The atmosphere always follows the song fader.
-const MIX_DEFAULTS := [100, 30, 55]
+const MIX_DEFAULTS := [100, 60, 75]
 const FADERS := ["music", "ambience", "fx"]
 var mix := MIX_DEFAULTS.duplicate()
 var music_bus := -1
@@ -44,8 +44,8 @@ func gain(i: int, amount: float):
 func apply_mix():
 	var level: float = 0. if muted else mix[0]*.01
 	gain(music_bus,level)
-	gain(effects_bus,0. if muted else mix[2]*.004)
-	gain(bed_bus,level*mix[1]*.0015 if music.playing else 0.)
+	gain(effects_bus,0. if muted else mix[2]*.0055)
+	gain(bed_bus,level*mix[1]*.0023 if music.playing else 0.)
 
 func _ready():
 	music_bus = audio_bus("Canción")
@@ -109,15 +109,15 @@ func _process(dt: float):
 	# The peak meter is post-fader. Follow softer passages as well as manual edits.
 	var peak_db := maxf(AudioServer.get_bus_peak_volume_left_db(music_bus,0),AudioServer.get_bus_peak_volume_right_db(music_bus,0))
 	var level := minf(mix[0]*.01,db_to_linear(peak_db)*2.)
-	gain(bed_bus,level*mix[1]*.0015)
+	gain(bed_bus,level*mix[1]*.0023)
 	if not running:
 		for voice in layers.values():
 			voice.volume_db = -80
 			voice.play()
 		running = true
-	layer("wind",.31*power*power,.76+.55*power,dt)
-	layer("road",.27*power if wheel else 0.,.48+1.12*power,dt)
-	layer("rail",.34 if twist else 0.,.88+.67*power+.09*sin(audio_time*17),dt)
+	layer("wind",.19*power*power,.76+.55*power,dt)
+	layer("road",.48*power if wheel else 0.,.48+1.12*power,dt)
+	layer("rail",.43 if twist else 0.,.88+.67*power+.09*sin(audio_time*17),dt)
 
 func layer(id: String, level: float, pitch: float, dt: float):
 	var voice: AudioStreamPlayer = layers[id]

@@ -16,10 +16,22 @@ func _init():
 		for f in c.forks:
 			var upper: Course = c.line(true)
 			var mid := (f.x+f.y)/2.
-			for x in [f.x,mid,f.y]:
+			for x in ([f.x,f.y] if f.z==2 else [f.x,mid,f.y]):
 				check(c.point(x).distance_to(upper.point(x))<.2,"Seam %s"%x)
-			check(c.angle_at(mid)<-1 and upper.angle_at(mid)>1,"Opposing tangents")
-			check(c.height(f.x+410)>upper.height(f.x+410)+70,"Distinct paths")
+			if f.z==2:
+				var top := lerpf(f.x,f.y,.55)
+				check(c.direction(top)==1 and upper.direction(top)==-1,"Opposite exits")
+				var crossings := 0
+				var last := 0
+				for j in range(2,39):
+					var at := lerpf(f.x,f.y,j*.01)
+					var side := signi(roundi(c.point(at).x-upper.point(at).x))
+					if last*side<0: crossings+=1
+					if side: last = side
+				check(crossings>=2,"Braided climb")
+			else:
+				check(c.angle_at(mid)<-1 and upper.angle_at(mid)>1,"Opposing tangents")
+				check(c.height(f.x+410)>upper.height(f.x+410)+70,"Distinct paths")
 			var local := Pilot.new(-1,1,1,0)
 			var client := Pilot.new(-1,2,0,1)
 			local.r.upper = true
@@ -51,7 +63,7 @@ func _init():
 						if dx>0 and dx<r.vx*.44: jump = true
 				var high := r.upper
 				r.tick(DT,c,j*DT,1.,jump,-1)
-				if r.upper and not high: split+=1
+				if r.upper and not high and not c.on_secret(r.x): split+=1
 				if r.ink>0: painted = true
 				if r.vx<last-.001: check(false,"Lost speed")
 				last = r.vx

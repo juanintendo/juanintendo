@@ -107,6 +107,44 @@ func is_lip(x: float) -> bool:
 var forks: Array[Vector3] = []
 var alternate
 var high := false
+const PREVIEW := 2.24
+const CATCH_OFFSET := 560.
+var secret := Vector3.ZERO
+
+func on_secret(x: float) -> bool:
+	return secret.x>0 and x>=secret.x and x<secret.y
+
+func braid(x: float) -> bool:
+	for f in forks:
+		if f.z==2. and x>=f.x and x<f.y: return true
+	return false
+
+# The same arc-length budget drives both lanes. On the wall each sine cycle
+# has zero lateral integral. At the crown the two lobes have equal length
+# and opposite lateral displacement, with different curvature on each line.
+func tower(t: float) -> float:
+	var vertical := -PI*.5
+	var side := -1. if high else 1.
+	if t<.08: return vertical*smoothstep(0,.08,t)
+	if t<.48:
+		var u := (t-.08)/.4
+		return vertical+side*.57*sin(TAU*3*u)*sin(PI*u)
+	if t<.92:
+		var u := (t-.48)/.44
+		var shape := sin(TAU*u)
+		if not high:
+			# Two noticeably different exits with equal integrated rise.
+			shape = sin(TAU*u*2.)
+		return vertical+side*1.66*shape
+	return vertical*(1.-smoothstep(.92,1.,t))
+
+func secret_pitch(x: float) -> float:
+	var span := secret.y-secret.x
+	var travel := snappedf(span*.68,STEP)
+	var u := (x-(secret.y-travel if high else secret.x))/travel
+	if u<=0 or u>=1: return 0.
+	return (-1. if high else 1.)*.95*sin(TAU*u)
+
 
 func line(upper: bool):
 	return alternate if upper and alternate else self
@@ -196,6 +234,8 @@ func classic(index: int):
 func trace():
 	var p := Vector2.ZERO
 	var last := 0.0
+	var px := 0.
+	var py := 0.
 	var section := 0
 	var wave_index := 0
 	var fork_index := 0
@@ -227,6 +267,7 @@ func trace():
 				# Positive screen Y is downhill. A quarter pipe rounds into an uphill lip.
 				angle = run.z*smoothstep(0,320,x-run.x)
 				angle = lerpf(angle,-.48,1.-smoothstep(70,390,left))
+		if on_secret(x): angle = secret_pitch(x)
 		var rejoin := false
 		if fork_index<forks.size():
 			var branch := forks[fork_index]
@@ -236,13 +277,18 @@ func trace():
 				# Integrate the tangent by distance: two short arcs counter a
 				# double-length centre arc. Its steepest point is the crossover.
 				var a := sin(4*PI*t) if t<.25 else (-sin(2*PI*(t-.25)) if t<.75 else sin(4*PI*(t-.75)))
-				angle = a*branch.z*(-1 if high else 1)
+				angle = tower(t) if branch.z==2. else a*branch.z*(-1 if high else 1)
 				if t>=1:
 					rejoin = true
 					fork_index += 1
 					angle = 0.
-		if x>0: p += Vector2.from_angle((last+angle)*.5)*STEP
-		if rejoin: p.y = seam
+		if x>0:
+			px += cos((last+angle)*.5)*STEP
+			py += sin((last+angle)*.5)*STEP
+			p = Vector2(px,py)
+		if rejoin and forks[fork_index-1].z!=2.:
+			p.y = seam
+			py = seam
 		path.append(p)
 		tangents.append(angle)
 		last = angle

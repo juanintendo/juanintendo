@@ -16,7 +16,9 @@ var pop := 0.
 var phase := 0
 const Video = preload("res://scripts/video.gd")
 var sign_id := -1
+const PREVIEW := Course.PREVIEW
 var seconds := 0.
+var window := PREVIEW
 var detail := ""
 var flight := false
 
@@ -42,15 +44,17 @@ func backdrop(g, c: Course):
 	if red: text = [10,6,3,5,7,0,4,11][phase%8]
 	direct(g,c)
 	material.set_shader_parameter("height",clampf((c.line(g.player.upper).height(g.player.x)-g.player.y)/75.,0.,1.))
-	material.set_shader_parameter("slope",smoothstep(.15,.83,c.angle_at(g.player.x)))
+	var angle: float = c.line(g.player.upper).angle_at(g.player.x)
+	material.set_shader_parameter("slope",smoothstep(.15,.83,angle))
+	material.set_shader_parameter("wall",smoothstep(.42,.94,absf(sin(angle))))
 	material.set_shader_parameter("age",t-cut[0])
 	material.set_shader_parameter("shot",float(cut[3]))
 	material.set_shader_parameter("lyric",float(cut[2]))
 	var headline := sign_id
-	if sign_id==24 and seconds>.43:
+	if sign_id==24 and seconds>.58:
 		headline = 32 if detail=="HUECO" else (33 if detail=="PÚAS" else 34)
 	material.set_shader_parameter("sign_id",float(headline))
-	material.set_shader_parameter("approach",maxf(0.,1.43-seconds))
+	material.set_shader_parameter("approach",clampf(1.-seconds/window,0.,1.))
 	var caption := (12 if phase%2==0 else 10) if red else (12 if phase%3==2 else 9)
 	if caption==text: caption = 0 if text==12 else 12
 	var clearway := 0.
@@ -74,10 +78,15 @@ func backdrop(g, c: Course):
 	material.set_shader_parameter("kick",g.sound.kick())
 	pop = .55*exp(-fposmod(beat,1.)*7.)+.45*g.sound.kick()
 
+func missing(c: Course,x: float) -> bool:
+	if c.on_secret(x):
+		return x<c.secret.x+(c.secret.z if c.high else Course.CATCH_OFFSET)
+	return c.gap_at(x)
+
 func draw_linework(g,c: Course,lo: int,hi: int,color: Color,far: bool):
 	var segment := PackedVector2Array()
 	for x in range(lo,hi+4,4):
-		var hole := c.gap_at(x)
+		var hole := missing(c,x)
 		if hole or x==hi:
 			if segment.size()>=2:
 				g.draw_polyline(segment,W,19)
@@ -88,7 +97,7 @@ func draw_linework(g,c: Course,lo: int,hi: int,color: Color,far: bool):
 		if not hole: segment.append(c.point(x)-c.normal(x)*6.-g.cam)
 	# Ribbing is stamped in arc space, so it remains rigid on a wall.
 	for x in range(ceili(float(lo)/24)*24,hi,24):
-		if c.gap_at(x): continue
+		if missing(c,x): continue
 		var point: Vector2 = c.point(x)-g.cam
 		g.draw_set_transform(point,c.angle_at(x))
 		var collar := c.roll(x)!=0
@@ -135,6 +144,24 @@ func road(g, c: Course):
 	var chosen: Course = c.line(g.player.upper)
 	var plates := RED if red else PLATES
 	var main := R if red else (M if g.player.upper else C)
+	var lip := c.secret.x
+	if lip>0 and x>lip-712 and x<c.secret.y+712:
+		var other: Course = c.line(not g.player.upper)
+		var left := maxi(lip,floori(x/4)*4-712)
+		var right := mini(c.secret.y,floori(x/4)*4+712)
+		if other.high or x>lip+450:
+			draw_linework(g,other,left,right,W,true)
+		if absf(x-lip)<620:
+			takeoff(g,c,lip)
+			var ledge: Vector2 = c.line(true).point(lip+c.secret.z)-g.cam
+			for i in 4:
+				g.rect(ledge.x+i*12,ledge.y,12,16,K)
+				g.rect(ledge.x+i*12+1,ledge.y+1,8,11,Y if i%2==0 else W)
+				chevron(g,ledge+Vector2(7+i*12,-8-4*pop),6,Y)
+		if x>lip+465 and not g.player.upper and x<lip+1400:
+			var catch: Vector2 = c.point(lip+880)-g.cam
+			for i in 3:
+				g.draw_arc(catch,46+i*10+6*pop,-PI,0,24,[K,R,Y][i],6)
 	for f in c.forks:
 		if x<f.x-720 or x>f.y+720: continue
 		var alt: Course = c.line(not g.player.upper)
@@ -144,7 +171,7 @@ func road(g, c: Course):
 		if absf(x-f.x)<550 and x<f.x+50:
 			var start: Vector2 = c.point(f.x)-g.cam
 			g.slab(start.x-48,start.y-91,96,19,K)
-			g.label(start.x,start.y-85,"SALTO / ALTA",W,1,1)
+			g.label(start.x,start.y-85,"SALTA IZQ." if f.z==2 else "SALTO / ALTA",W,1,1)
 			for i in 3: chevron(g,start-Vector2(0,27+i*14),8,M if not red else R)
 		if absf(x-f.y)<530:
 			var p: Vector2 = c.point(f.y)-g.cam
@@ -157,7 +184,7 @@ func road(g, c: Course):
 	var marks := c.score.markers
 	for i in range(maxi(0,marks.bsearch(x-530)),mini(marks.size(),marks.bsearch(x+565))):
 		var gx: float = marks[i]
-		if c.gap_at(gx): continue
+		if missing(chosen,gx): continue
 		g.draw_set_transform(chosen.point(gx)-g.cam,chosen.angle_at(gx))
 		g.rect(-4,-2,8,17,K)
 		g.rect(-2,-1,4,15,Y if i%4==0 else W)
@@ -191,8 +218,15 @@ func direct(g,c: Course):
 	var x: float = g.player.x
 	var v := maxf(270.,g.player.vx)
 	sign_id = -1
-	seconds = 1.43
-	detail = ""
+	seconds = PREVIEW
+	window = PREVIEW
+	flight = false
+	if g.player.dropping or g.player.vx<0: return
+	if x<c.secret.x and c.secret.x-x<v*seconds:
+		sign_id = 24
+		seconds = (c.secret.x-x)/v
+		detail = "HUECO"
+	else: detail = ""
 	for gx in c.springs:
 		if gx>x and gx-x<v*seconds:
 			sign_id = 25
@@ -203,8 +237,8 @@ func direct(g,c: Course):
 		var dx: float = h.x-x
 		if dx<=0: continue
 		if c.is_lip(h.x):
-			if dx<v*2.35:
-				seconds = dx/v-.92
+			if dx<v*seconds:
+				seconds = dx/v
 				sign_id = 26
 				detail = "NO SALTES  /  MANTÉN >"
 		elif dx<v*seconds and h.y<c.score.cap(h.x)*.75:
@@ -220,35 +254,45 @@ func direct(g,c: Course):
 			detail = "PÚAS" if mark<0 else "JARABE"
 			break
 	for f in c.forks:
-		if x<f.x and f.x-x<v*1.3 and f.x-x<v*seconds:
+		if not c.on_secret(x) and x<f.x and f.x-x<v*seconds:
 			sign_id = 28
 			seconds = (f.x-x)/v
-			detail = "SALTA ARRIBA / SIGUE ABAJO"
+			detail = "SALTA IZQ / SIGUE DER" if f.z==2 else "SALTA ARRIBA / SIGUE ABAJO"
 	flight = g.player.big_air and not g.player.grounded and g.player.fall<=0
-	# Once the wheel leaves the rail, give the vocal response the screen.
-	# Bring the next warning back in time for a closely spaced landing.
-	if sign_id==24 and not g.player.grounded and (seconds>.92 or seconds<.38):
-		sign_id = -1
+	# Fit three pulses between successive decisions, even in a short combo.
+	if sign_id>=0:
+		var target := x+v*seconds
+		var previous := 0.
+		for event in c.traps:
+			if absi(event)<=x: previous = maxf(previous,absi(event))
+		for hole in c.gaps:
+			if hole.x<=x: previous = maxf(previous,hole.x)
+		for spring in c.springs:
+			if spring<=x: previous = maxf(previous,spring)
+		for branch in c.forks:
+			if branch.x<=x: previous = maxf(previous,branch.x)
+		window = clampf((target-previous)/v,.42,PREVIEW)
 		return
 	if flight or g.player.runout>0:
 		sign_id = 27 if flight else 35
-		seconds = 1.43-g.player.airtime if flight else .38+g.player.runout
+		seconds = PREVIEW-g.player.airtime if flight else .38+g.player.runout
 		detail = "VUELO LIBRE" if flight else "ZONA SEGURA"
 	elif sign_id<0:
 		for drop in c.ramps:
-			if x>drop.x and x<drop.y and g.player.grounded and x-drop.x<v*1.6:
+			if x>drop.x and x<drop.y and g.player.grounded and x-drop.x<v*PREVIEW:
 				sign_id = 30
-				seconds = 1.43-(x-drop.x)/v
+				seconds = PREVIEW-(x-drop.x)/v
 				detail = "¡A FONDO!"
 		for span in c.twists:
-			if 0<span.x-x and span.x-x<v*.85 and absf(span.z)==180:
+			if 0<span.x-x and span.x-x<v*PREVIEW and absf(span.z)==180:
 				sign_id = 29
+				seconds = (span.x-x)/v
 				detail = "MANTÉN LA DIRECCIÓN"
 				break
 		for jet in c.jets:
-			if jet>88 and 0.<x-jet and x-jet<v*1.25 and sign_id<0 and g.player.grounded and not c.roll(x):
+			if jet>88 and 0.<x-jet and x-jet<v*PREVIEW and sign_id<0 and g.player.grounded and not c.roll(x):
 				sign_id = 30
-				seconds = 1.43-(x-jet)/v
+				seconds = PREVIEW-(x-jet)/v
 				detail = "¡A FONDO!"
 				break
 		if sign_id==30:
@@ -259,8 +303,9 @@ func direct(g,c: Course):
 				if x<absi(danger) and absi(danger)-x<2.1*v: sign_id = -1
 			for f in c.forks:
 				if x<f.x and f.x-x<2.1*v: sign_id = -1
-		if x>c.length-1.6*v and x<c.length:
+		if x>c.length-PREVIEW*v and x<c.length:
 			sign_id = 31
+			seconds = (c.length-x)/v
 			detail = "¡A FONDO!"
 
 func cue(g,_c: Course):
@@ -278,7 +323,7 @@ func cue(g,_c: Course):
 	g.rect(207,y+2,126,3,W)
 	g.rect(215,y-3,21,13,Y)
 	g.rect(223,y-4,4,15,K)
-	var px := 207+seconds*88
+	var px := 207+minf(seconds,.43)*88+maxf(0.,seconds-.43)*46
 	g.draw_circle(Vector2(px,y+3),7,W)
 	g.draw_circle(Vector2(px,y+3),5,C if hit else M)
 	if hit:

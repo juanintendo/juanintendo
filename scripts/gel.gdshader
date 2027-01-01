@@ -13,17 +13,26 @@ uniform bool back = false;
 uniform vec4 rail;
 uniform float print_ink;
 uniform float cycle;
+uniform float tire;
 uniform float ghost = 1.;
 
 void fragment(){
 	if(racing && (SCREEN_UV.y<.106 || SCREEN_UV.y>.894)) discard;
 	if(back && abs(dot(SCREEN_UV*vec2(480.,270.)-rail.xy,rail.zw)) < 6.) discard;
-	vec4 tex = texture(TEXTURE,UV);
+	vec2 uv=UV;
+	if(abs(tire)>.001){
+		vec2 local=fract(UV*grid);
+		vec2 patch=vec2(.5,.85);
+		vec2 rubber=(local-patch)/vec2(1.+tire*.68,1.-tire)+patch;
+		vec2 st=mix(local-vec2(0.,tire*.35),rubber,smoothstep(.39,.55,local.y));
+		uv+=(clamp(st,vec2(.002),vec2(.998))-local)/grid;
+	}
+	vec4 tex = texture(TEXTURE,uv);
 	vec2 d = width_px * TEXTURE_PIXEL_SIZE;
-	float left = texture(TEXTURE,UV-vec2(d.x,0.)).a;
-	float right = texture(TEXTURE,UV+vec2(d.x,0.)).a;
-	float top = texture(TEXTURE,UV-vec2(0.,d.y)).a;
-	float below = texture(TEXTURE,UV+vec2(0.,d.y)).a;
+	float left = texture(TEXTURE,uv-vec2(d.x,0.)).a;
+	float right = texture(TEXTURE,uv+vec2(d.x,0.)).a;
+	float top = texture(TEXTURE,uv-vec2(0.,d.y)).a;
+	float below = texture(TEXTURE,uv+vec2(0.,d.y)).a;
 	float rim = max(0.,1.-min(min(left,right),min(top,below)));
 	float outside = max(max(left,right),max(top,below));
 	float luma = dot(tex.rgb,vec3(.30,.58,.12));
@@ -36,7 +45,7 @@ void fragment(){
 	vec3 shade = mix(day,dark,eclipse) + rim*bounce*(.25+.86*eclipse);
 	vec3 edge = mix(vec3(.05,.022,.1),bounce,.48*eclipse);
 	// Restrict the coloured ink to raised lettering on the cooler.
-	vec2 tile=fract(UV*grid);
+	vec2 tile=fract(uv*grid);
 	float mark=step(.24,tile.x)*step(tile.x,.73)*step(.137,tile.y)*step(tile.y,.34);
 	vec3 ink=tex.rgb/max(max(tex.r,tex.g),max(.01,tex.b));
 	ink=mix(ink,vec3(1.,.026,.018),step(max(tex.g,tex.b)*1.25,tex.r));

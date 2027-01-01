@@ -2,19 +2,19 @@ Unicode true
 RequestExecutionLevel user
 !include "MUI2.nsh"
 !include "x64.nsh"
-Name "Jodaracers Full Chola"
+Name "Jodaracers Trenza"
 OutFile "../build/Instalar-Jodaracers.exe"
 InstallDir "$LOCALAPPDATA\Programs\Jodaracers"
 SetCompressor /SOLID zlib
 ShowInstDetails show
-VIProductVersion "0.10.0.0"
-VIAddVersionKey "ProductName" "Jodaracers Full Chola"
+VIProductVersion "0.11.0.0"
+VIAddVersionKey "ProductName" "Jodaracers Trenza"
 VIAddVersionKey "FileDescription" "Instalador de Jodaracers"
-VIAddVersionKey "FileVersion" "0.10.0"
+VIAddVersionKey "FileVersion" "0.11.0"
 VIAddVersionKey "LegalCopyright" "Jodagráfica"
 !define APPKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Jodaracers"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TEXT "Vas a instalar Jodaracers Full Chola para tu usuario en $INSTDIR. Cierra el juego antes de continuar.$\r$\n$\r$\nSe añadirá un acceso directo al menú Inicio."
+!define MUI_WELCOMEPAGE_TEXT "Vas a instalar Jodaracers Trenza para tu usuario en $INSTDIR. Cierra el juego antes de continuar.$\r$\n$\r$\nSe añadirá un acceso directo al menú Inicio."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Jodaracers.exe"
@@ -38,8 +38,8 @@ Section
   File "../JUGAR.txt"
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
   CreateShortcut "$SMPROGRAMS\Jodaracers.lnk" "$INSTDIR\Jodaracers.exe"
-  WriteRegStr HKCU "${APPKEY}" "DisplayName" "Jodaracers Full Chola"
-  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.10.0"
+  WriteRegStr HKCU "${APPKEY}" "DisplayName" "Jodaracers Trenza"
+  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.11.0"
   WriteRegStr HKCU "${APPKEY}" "DisplayIcon" "$INSTDIR\Jodaracers.exe"
   WriteRegStr HKCU "${APPKEY}" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
   WriteRegDWORD HKCU "${APPKEY}" "NoModify" 1

@@ -15,8 +15,8 @@ const EVENTS := ["jump","trick","counter","land","crash","boost","jet","slow","s
 const FIELDS := ["x","y","vx","tilt","lean","wheel","grounded","spin","impact","stun",
 	"fall","recovery","shock","rollout","pitch","airtime","idle","phase","extra_phase",
 	"turbo","blast","cooldown","chain_time","finish","message_time","trick","extra",
-	"points","rolls","picked","chain","cherry","spring","twist_index","pulse","last_gate","perfect","upper","ink","fall_duration","runout","big_air"]
-const STRIDE := 45
+	"points","rolls","picked","chain","cherry","spring","twist_index","pulse","last_gate","perfect","upper","ink","fall_duration","runout","big_air","cork","cork_cd","cork_dir","magnetic_air","dropping"]
+const STRIDE := 50
 var r := Racer.new()
 var device := -1 # -1 and -2 are the two keyboard zones.
 var peer := 0
@@ -24,6 +24,9 @@ var team := 0
 var paint := 0
 var out := false
 var rank := 1
+const Motion = preload("res://scripts/motion.gd")
+var motion := Motion.new()
+var grace := 0.
 var drive := 0
 var held := 0
 var edges := 0
@@ -41,6 +44,8 @@ func _init(input_id: int, id: int, side: int, color: int):
 func reset():
 	r = Racer.new()
 	drive = 0
+	motion = Motion.new()
+	grace = 0.
 	held = 0
 	edges = 0
 	sent = -1
@@ -55,6 +60,7 @@ func read_device():
 			if Input.is_key_pressed(KEYS[-1-device][i]): bits |= 1<<i
 	else:
 		var axis := Input.get_joy_axis(device,JOY_AXIS_LEFT_X)
+		if Input.get_joy_axis(device,JOY_AXIS_LEFT_Y)>.42: bits |= 512
 		if axis<-.32: bits |= 1
 		if axis>.32: bits |= 2
 		for i in 11:
@@ -74,15 +80,24 @@ func capture(e: InputEvent):
 func simulate(course: Course, dt: float, elapsed: float):
 	if out or r.finish>=0: return
 	var raw := int(bool(held&2))-int(bool(held&1))
+	var correct: int = course.line(r.upper).direction(r.x)
+	if motion.sample(dt,raw,bool((held|edges)&512),bool(edges&64),drive): edges &= ~64
+	raw = motion.steering(raw,correct)
 	var accel := 0.
+	var old := drive
 	if raw==0:
 		drive = 0
-	elif drive==raw or raw==course.direction(r.x):
+	elif drive==raw or raw==correct:
 		accel = 1.
 		drive = raw
 	else:
 		accel = -.5
 		drive = 0
+	if accel>0: grace = .115
+	elif grace>0 and r.vx>0:
+		grace -= dt
+		accel = 1.
+		drive = old
 	var flip := int(bool(held&8))-int(bool(held&16))
 	var first := -1
 	var second := -1
@@ -92,11 +107,12 @@ func simulate(course: Course, dt: float, elapsed: float):
 		edges &= ~24
 		if r.trick in [0,1] and r.phase<.27: r.trick = 5
 		else: first = 5
-	for i in range(3,10):
+	if motion.turn: first = 7
+	for i in range(3,9):
 		if edges&(1<<i):
 			if first<0: first = ACTIONS[i]
 			else: second = ACTIONS[i]
-	r.tick(dt,course,elapsed,accel,jump,first,second,flip,bool(edges&1024))
+	r.tick(dt,course,elapsed,accel,jump,first,second,flip,bool(edges&1024),motion.cork)
 	edges = 0
 	for event in r.events:
 		var i := EVENTS.find(event)
@@ -115,8 +131,8 @@ func receive(buffer: PackedFloat32Array, index: int, course: Course):
 	for i in range(2,FIELDS.size()):
 		var key: String = FIELDS[i]
 		var value := buffer[offset+i]
-		if key=="grounded" or key=="perfect" or key=="upper" or key=="big_air": r.set(key,bool(value))
-		elif i>=25 and key not in ["ink","fall_duration","runout","big_air"]: r.set(key,int(value))
+		if key=="grounded" or key=="perfect" or key=="upper" or key in ["big_air","magnetic_air","dropping"]: r.set(key,bool(value))
+		elif i>=25 and key not in ["ink","fall_duration","runout","big_air","cork","cork_cd","cork_dir","magnetic_air","dropping"]: r.set(key,int(value))
 		else: r.set(key,value)
 	r.trick = clampi(r.trick,-1,Racer.TRICKS.size()-1)
 	r.extra = clampi(r.extra,-1,Racer.TRICKS.size()-1)
@@ -125,7 +141,7 @@ func receive(buffer: PackedFloat32Array, index: int, course: Course):
 	r.twist_index = clampi(r.twist_index,0,course.twists.size())
 	r.fall_duration = maxf(r.fall_duration,Racer.RETURN_TIME)
 	r.limit = course.score.cap(net_x) if course.score else Racer.BLAST
-	r.vx = clampf(r.vx,0.,r.limit)
+	r.vx = clampf(r.vx,-Racer.CRUISE,r.limit)
 	course = course.line(r.upper)
 	net_height = buffer[offset+1]-course.height(net_x)
 	events |= int(buffer[offset+FIELDS.size()])

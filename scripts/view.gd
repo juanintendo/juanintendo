@@ -60,7 +60,7 @@ func fx(id: String):
 	var tint := RED if id=="crash" else (BLUE if id=="fruit" else YELLOW)
 	for i in (17 if id in ["crash","boost"] else 5):
 		particles.append({
-			"pos":cart_at(player.x,player.y,player.grounded,player.upper),
+			"pos":cart_at(player.x,player.y,player.grounded,player.upper,player.magnetic_air),
 			"vel":Vector2(randf_range(-139,92),randf_range(-129,-23)),
 			"color":tint if i%2 else WHITE,"life":randf_range(.13,.35)
 		})
@@ -84,13 +84,13 @@ func follow(dt: float):
 		p.vel.y += 330*dt
 		if p.life <= 0:
 			particles.remove_at(i)
-	trail.append(cart_at(player.x,player.y,player.grounded))
+	trail.append(cart_at(player.x,player.y,player.grounded,false,player.magnetic_air))
 	if trail.size()>(34 if player.ink>0 else 26):
 		trail.pop_front()
 	if player.ink<=0 and trail.size()>26: trail.pop_front()
 	# Follow arc distance, anticipating the tangent without rotating the horizon.
 	var foot := course.point(player.x)
-	var ahead := course.point(player.x+104)-foot
+	var ahead := course.point(player.x+(-104 if player.vx<0 else 104))-foot
 	var airborne := clampf(foot.y-player.y-70,0,240)
 	var offset := Vector2(92-.87*ahead.x,clampf(-ahead.y*.38,-42,33)+airborne)
 	if not player.grounded: offset.y = maxf(airborne,offset.y)
@@ -100,6 +100,16 @@ func follow(dt: float):
 		var frame := 1.0-smoothstep(220,710,absf(marker-player.x))
 		offset.y += frame*(44 if course.stage in [0,3] else 21)
 	var target := Vector2(150,151)+offset
+	for span in course.forks:
+		if span.z==2. and player.x>=span.x and player.x<=span.y:
+			# Keep both wheels visible as the second rider climbs behind.
+			var wall := smoothstep(.65,.97,-sin(course.angle_at(player.x)))
+			target.y = lerpf(target.y,139.,wall)
+			break
+	if course.secret.x>0:
+		# Reveal the landing platform just before the jump window.
+		var ahead_lip := course.secret.x-player.x
+		target.x -= 99.*smoothstep(-230,45,ahead_lip)*(1.-smoothstep(230,600,ahead_lip))
 	camera_offset = camera_offset.lerp(target,1-exp(-dt*12))
 	if course.ceiling(player.x):
 		camera_offset.y = minf(camera_offset.y,207-(foot.y-player.y))
@@ -107,6 +117,12 @@ func follow(dt: float):
 		camera_offset.y = maxf(camera_offset.y,foot.y-player.y+62)
 	camera_floor = clampf((foot.y-camera_offset.y+151)*.26,-90,90)
 	cam = foot-camera_offset
+	if player.dropping:
+		cam.y = player.y-144
+	elif player.magnetic_air:
+		var rider_pos := trail[-1] as Vector2
+		cam.x = clampf(cam.x,rider_pos.x-398,rider_pos.x-82)
+		cam.y = clampf(cam.y,rider_pos.y-201,rider_pos.y-66)
 	if shake>0:
 		shake -= dt
 		cam += Vector2(randf_range(-2,2),randf_range(-2,2))
@@ -207,6 +223,8 @@ func show_cart(slot: int, pos: Vector2, width: float, angle: float, frame: int, 
 	s.frame = frame-104 if counter else (frame-80 if frame>=80 else maxi(0,frame))
 	s.position = pos
 	s.rotation = angle
+	s.flip_h = false
+	s.material.set_shader_parameter("tire",0.)
 	s.scale = Vector2.ONE*width*grid.x/s.texture.get_width()
 	var mat: ShaderMaterial = s.material
 	var cast := BLUE.lerp(RED,.5+.5*sin(clock*1.8+slot))
@@ -348,18 +366,19 @@ func controls():
 		["FRONT / BACK","Z  /  X","RB / LB"],
 		["CAVA / Z FLIP","C  /  V","B  /  Y"],
 		["CONTRAGIRO","H","X"],
+		["TIRABUZÓN","1/4 + V","1/4 + Y"],
 		["ROLL / MESA","F  /  G","ARRIBA / LB+RB"],
 		["GIRO 360","ABAJO","ABAJO"],
 		["PAUSA / REINTENTAR","ESC / R","START / SELECT"]
 	]
 	for i in rows.size():
-		var y := 55+i*13
+		var y := 53+i*12
 		label(95,y,rows[i][0])
 		label(227,y,rows[i][1],YELLOW)
 		label(320,y,rows[i][2],BLUE)
-	rect(93,158,289,1,PURPLE)
+	rect(93,160,289,1,PURPLE)
 	label(237,170,"TOCA PARA MORTAL. MANTÉN PARA INCLINAR.",WHITE,1,1)
-	label(237,185,"CONTRAGIRO EN EL ARO DORADO = VÓRTICE.",WHITE,1,1)
+	label(237,185,"1/4 = ABAJO, DIAGONAL Y LADO. SIRVEN AMBOS.",WHITE,1,1)
 	label(237,200,"EN EL TORNILLO PULSA SALTO EN EL ARO DORADO.",BLUE,1,1)
 	label(237,214,"MANTÉN LA DIRECCIÓN. SI SUELTAS, SIGUE LA FLECHA.",DIM,1,1)
 	label(237,231,"A  VOLVER" if pad else "ENTER  VOLVER",YELLOW,1,1,1)
@@ -575,7 +594,7 @@ func speed_lines():
 	var lane: Course = course.line(player.upper)
 	var tangent := Vector2.from_angle(lane.angle_at(player.x))
 	var side := tangent.orthogonal()
-	var center := cart_at(player.x,player.y,player.grounded,player.upper)-cam
+	var center := cart_at(player.x,player.y,player.grounded,player.upper,player.magnetic_air)-cam
 	for i in 38:
 		var depth := float((i*37)%43)/43.
 		var ahead := fposmod(119.*i-player.x*(.7+depth),780.)-390.
@@ -603,9 +622,12 @@ func roll_pose(angle: float) -> int:
 
 # The wheel follows the surface of a solid cylinder. Project the radius onto
 # the local normal, not onto world Y. The depth coordinate selects the far side.
-func cart_at(x: float,y: float,grounded:=true,upper:=false) -> Vector2:
+func cart_at(x: float,y: float,grounded:=true,upper:=false,magnetic:=false) -> Vector2:
 	var lane: Course = course.line(upper)
 	var p := lane.point(x)
+	if not grounded and magnetic:
+		var radius := HALF+REST+maxf(0.,p.y-y)
+		return p+lane.normal(x)*(radius*cos(lane.roll(x))-HALF)
 	if not grounded:
 		if lane.ceiling(x): return Vector2(p.x,2*p.y-y+REST)
 		return Vector2(p.x,y-REST)
@@ -797,14 +819,18 @@ func idle_pose(seconds: float) -> Vector3:
 	return pose
 
 func spin_trails(spot: Vector2, r: Racer, roll: float):
-	var body := Transform2D(r.tilt,spot)
+	var body := Transform2D(r.tilt+r.lean,spot)
 	var phase := 1.-r.spin/Racer.SPIN_TIME
+	if r.cork>0: phase = 1.-r.cork/Racer.CORK_TIME
 	var glow := sin(phase*PI)
 	for side in [-1,1]:
 		var line := PackedVector2Array()
 		for j in 17:
 			var a : float = side*(TAU*phase*1.52-j*.114)
 			var z : float = side*8.
+			if r.cork>0:
+				a = r.cork_dir*side*(TAU*phase*2.-j*.26)
+				z *= 1.8-j*.15
 			var tip := Vector2(24*cos(a),z*cos(roll)+13*sin(a)*sin(roll)+4*sin(a))
 			line.append(body*tip)
 		var hue := BLUE if side==1 else YELLOW
@@ -819,12 +845,12 @@ func rider(r: Racer, other: bool, number: int = -1):
 	course = main
 
 func draw_rider(r: Racer, other: bool, number: int):
-	var spot := cart_at(r.x,r.y,r.grounded)-cam
+	var spot := cart_at(r.x,r.y,r.grounded,false,r.magnetic_air)-cam
 	if spot.x< -48 or spot.x>528 or spot.y< -56 or spot.y>330: return
 	var t := smoothstep(0,1,r.phase)
 	var angle := r.tilt+r.lean
 	var frame := posmod(roundi(r.wheel*8.0/TAU),8)
-	var roll := course.roll(r.x) if r.grounded else 0.0
+	var roll := course.roll(r.x) if r.grounded or r.magnetic_air else 0.0
 	if roll!=0:
 		frame = 8+roll_pose(roll)
 		angle = course.angle_at(r.x)
@@ -861,6 +887,14 @@ func draw_rider(r: Racer, other: bool, number: int):
 				frame = 8+posmod(roundi(6*sin(PI*t)),32)
 	if r.spin>0:
 		frame = counter_frame(roll,r.spin)
+		spin_trails(spot,r,roll)
+	if r.cork>0:
+		var u := 1.-r.cork/Racer.CORK_TIME
+		var turns := 2.*smoothstep(.055,.965,u)
+		frame = 104+16*roll_pose(roll)+posmod(roundi(r.cork_dir*16*turns),16)
+		var dip := (.98*sin(PI*u)-.21*sin(TAU*2.*u))*cos(roll)
+		angle = r.tilt+dip
+		spot += course.normal(r.x)*(3.*sin(PI*u)*cos(roll))
 		spin_trails(spot,r,roll)
 	var impatient := idle_pose(r.idle)
 	if impatient.x>0:
@@ -908,6 +942,7 @@ func draw_rider(r: Racer, other: bool, number: int):
 	var opacity := .63 if (other and overlap) or (r.recovery>0 and int(clock*14)%2==0) else 1.0
 	show_cart(slot,spot,CART_SIZE,angle,frame,opacity)
 	var s := carts[slot]
+	s.flip_h = r.vx<0
 	if course.score:
 		s.material.set_shader_parameter("print_ink",minf(1.,r.ink*3.)*(1 if course.stage==4 else -1))
 		s.material.set_shader_parameter("cycle",clock)
@@ -920,7 +955,16 @@ func draw_rider(r: Racer, other: bool, number: int):
 		var until: float = course.springs[r.spring]-r.x
 		if until>0 and until<84:
 			squash = -.9*(1-smoothstep(23,84,until))
-	var deformation := .12*squash+impatient.z
+	# Deform around the contact patch. The rebound trails the cooler.
+	var deformation := .09*squash+impatient.z
+	if roll==0 and r.spin<=0 and r.cork<=0 and r.trick<0:
+		var tire := -.16*squash-.57*impatient.z
+		if r.impact>0:
+			var u := 1.-clampf(r.impact/.22,0.,1.)
+			tire = .34*sin(TAU*u)*(1.-u)
+		elif r.grounded:
+			tire += .033*(1.+sin(r.wheel))*minf(1.,absf(r.vx)/400.)
+		s.material.set_shader_parameter("tire",clampf(tire,-.16,.27))
 	s.scale *= Vector2(1-deformation,1+deformation)
 	if r.grounded: s.position += course.normal(r.x)*REST*deformation
 	if (other and overlap) or r.fall>0 or spot.y<27 or spot.y>242: return
@@ -1006,12 +1050,14 @@ func small_hud():
 		title(240,137,time_text(player.finish))
 		return
 	slab(-6,236,132,29,YELLOW if top_speed else INK)
-	label(11,243,"%03d "%roundi(player.vx*.36)+("MAX" if top_speed else "KM/H"),INK if top_speed else WHITE,2)
+	label(11,243,"%03d "%roundi(absf(player.vx)*.36)+("MAX" if top_speed else "KM/H"),INK if top_speed else WHITE,2)
 	slab(132,236,170,29,INK)
 	var action := ("P" if field[focus].device==-2 else "H") if not pad else "X"
-	label(216,243,action+" CONTRA" if player.cooldown<=0 else "%.1f S"%player.cooldown,BLUE if player.cooldown<=0 else DIM,2,1)
+	label(174,243,action+" CTR" if player.cooldown<=0 else "%.1f"%player.cooldown,BLUE if player.cooldown<=0 else DIM,2,1)
+	var spin_key := "Y" if pad else ("I" if field[focus].device==-2 else "V")
+	label(257,243,spin_key+" TIR" if player.cork_cd<=0 else "%.1f"%player.cork_cd,YELLOW if player.cork_cd<=0 else DIM,2,1)
 	slab(307,236,184,29,INK)
-	var reverse := course.direction(player.x)<0
+	var reverse: bool = course.line(player.upper).direction(player.x)<0
 	var cue := "<< IZQUIERDA" if reverse else "DERECHA >>"
 	if limit_time>=0: cue = "CIERRE %02d S"%ceili(maxf(0.,limit_time-track_time))
 	label(393,243,cue,BLUE if reverse else YELLOW,2,1)
@@ -1064,7 +1110,7 @@ func hud():
 			title(240,136,time_text(player.finish),WHITE,2)
 			return
 	slab(-10,237,135,27,INK)
-	label(10,244,"%03d" % roundi(player.vx*.36),YELLOW if top_speed else WHITE,2)
+	label(10,244,"%03d" % roundi(absf(player.vx)*.36),YELLOW if top_speed else WHITE,2)
 	label(53,249,"KM/H",DIM)
 	if top_speed:
 		slab(83,241,45,19,YELLOW)
@@ -1084,9 +1130,12 @@ func hud():
 	var ready := player.cooldown<=0
 	var keycap := "X" if pad else ("P" if focus>=0 and field[focus].device==-2 else "H")
 	var text := "CONTRA" if ready else "%.1f S" % player.cooldown
-	label(286,242,("%s  " % keycap if not touch else "")+text,BLUE if ready else DIM,1,1)
-	rect(252,254,69,3,PURPLE)
-	rect(252,254,69*(1.-player.cooldown/Racer.COOLDOWN),3,BLUE if ready else YELLOW)
+	label(286,239,("%s  " % keycap if not touch else "")+text,BLUE if ready else DIM,1,1)
+	rect(252,248,69*(1.-player.cooldown/Racer.COOLDOWN),2,BLUE)
+	keycap = "Y" if pad else ("I" if focus>=0 and field[focus].device==-2 else "V")
+	text = "TIRAB." if player.cork_cd<=0 else "%.1f S" % player.cork_cd
+	label(286,251,keycap+"  "+text,YELLOW if player.cork_cd<=0 else DIM,1,1)
+	rect(252,260,69*(1.-player.cork_cd/Racer.CORK_CD),2,YELLOW)
 	slab(341,237,150,27,INK)
 	label(358,244,"%06d" % player.points,YELLOW,2)
 	label(442,249,"PTS",DIM)
@@ -1107,7 +1156,7 @@ func hud():
 		label(384,44,"COMBO X%d" % player.chain,YELLOW)
 		rect(377,55,91*player.chain_time/1.45,2,YELLOW)
 	if state==State.RACE:
-		var left := course.direction(player.x)<0
+		var left: bool = course.line(player.upper).direction(player.x)<0
 		if (not course.score and (course.freestyle(player.x) or player.idle>1.8 or course.roll(player.x)!=0)) or left:
 			var turn := course.roll(player.x)!=0
 			var cue := "TORNILLO" if turn else ("TECHO" if course.ceiling(player.x) else "FLATLAND")

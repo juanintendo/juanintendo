@@ -39,7 +39,6 @@ func simulate(stage: int, style: String) -> float:
 				var next := 0 if r.sequence.is_empty() else 2
 				var dt: float = Racer.DURATIONS[next]
 				var landing := course.height(r.x+r.vx*dt)
-				if r.took_off_inverted: landing = 2*course.height(r.x)-landing
 				if r.sequence.size()<2 and r.y+r.vy*dt+.5*Racer.GRAVITY*dt*dt<landing-8:
 					action = next
 		r.tick(DT,course,i*DT,1.0,jump,action)
@@ -106,7 +105,7 @@ func edge_cases():
 			r.twist_index = course.twists.find(span)
 			r.gap = course.gaps.size()
 			r.tick(DT,course,0,1,true,-1)
-			check(r.grounded and r.rings==1 and r.blast>0,"Pulse on the wall")
+			check(not r.grounded and r.magnetic_air and r.rings==1 and r.blast>0,"Pulse on the wall")
 			r.tick(DT,course,0,1,true,-1)
 			check(r.rings==1,"Duplicate pulse")
 		for idx in course.gaps.size():

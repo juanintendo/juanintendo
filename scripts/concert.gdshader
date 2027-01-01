@@ -14,6 +14,7 @@ uniform float lyric;
 uniform float shot;
 uniform float sign_id;
 uniform float approach;
+uniform float wall;
 uniform float beat;
 uniform float section;
 uniform float head;
@@ -270,8 +271,11 @@ vec3 direction_card(vec2 p,vec3 video,float id,float elapsed,float pop){
 	// Cut to a full-frame title for stunts. Keep vocal answers in shot.
 	bool vocal=lyric>=0. && (id==24. || id>=32. || id==28. || id==29.);
 	bool flying=id==27. || id==35.;
-	float open=smoothstep(0.,.16,elapsed+.028);
-	vec2 center=vocal?vec2(331.,181.):vec2(240.,flying?186.:81.);
+	float open=smoothstep(0.,.085,elapsed+.021);
+	float phase3=elapsed*3.;
+	float pulse=pow(abs(sin(phase3*3.141593)),2.);
+	pop=.35*pop+.95*pulse;
+	vec2 center=vocal?vec2(338.,185.):vec2(240.,flying?186.:81.);
 	vec2 size=vocal?vec2(187.,36.):vec2(305.,54.);
 	if(!vocal && (id==26. || id==30.)) size.x=368.;
 	if(id==29.) size.x=178.;
@@ -280,7 +284,12 @@ vec3 direction_card(vec2 p,vec3 video,float id,float elapsed,float pop){
 		center.x+=87.*slope;
 		size*=1.-.28*slope;
 	}
-	size*=.73+.27*open+.056*pop;
+	// Steep turns keep the rider in the middle. Slide into the free margin.
+	center=mix(center,vec2(367.,92.),wall);
+	size=mix(size,vec2(164.,34.),wall);
+	size*=.77+.23*open+.079*pop;
+	center.y-=4.*pulse;
+	center.x+=sin(phase3*6.283)*5.;
 	float offset=p.y-center.y;
 	float window=vocal?1.-smoothstep(.76,1.15,length((p-center)/vec2(153.,45.))):1.-smoothstep(36.,101.,abs(offset));
 	vec2 local=(p-center)/size;
@@ -311,7 +320,21 @@ vec3 direction_card(vec2 p,vec3 video,float id,float elapsed,float pop){
 		result*=mix(vec3(1.),Y,lettering(u-d,id));
 		result=max(K,result);
 	}
-	return mix(video,result,window);
+	// An outlined, slanted ticket separates the cue from the video.
+	vec2 card=p-center;
+	card.x+=card.y*.22;
+	vec2 box=abs(card)-size*vec2(.52,.63)-vec2(10.,1.);
+	float edge=max(box.x,box.y);
+	vec3 under=mix(video,result,.35*window);
+	if(edge>5.) return under;
+	if(edge>2.) return K;
+	if(edge>0.) return Y;
+	if(box.y> -5. && abs(card.x)<24. && card.y>0.){
+		float lamp=floor((card.x+24.)/16.);
+		return abs(mod(card.x+24.,16.)-8.)<6. && phase3>=lamp ? Y : K;
+	}
+	if(box.x> -9.) return fract((card.y+beat*6.)/13.)>.5 ? K:Y;
+	return result;
 }
 
 void fragment(){

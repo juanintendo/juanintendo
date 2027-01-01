@@ -1,10 +1,24 @@
-# Jodaracers · Full Chola 0.10.0
+# Jodaracers · Trenza 0.11.0
 
 Carreras de cavas EFE y Tío Rico sobre una rueda en Godot 4.7.2. Cada bando conserva su acabado original y ofrece cinco variantes de color. La elección es visual y ambos usan la misma física.
 
-**[Descarga Full Chola para Windows y Linux](https://github.com/juanintendo/juanintendo/releases/tag/v0.10.0-full-chola)**
+**[Descarga Trenza para Windows y Linux](https://github.com/juanintendo/juanintendo/releases/tag/v0.11.0-trenza)**
 
 ![Los Chigüires Comestibles al ritmo de los sabores](docs/cola.png)
+
+## Cómo jugar Trenza
+
+**Tirabuzón** · Haz **↓ ↘ → + Y** o **↓ ↙ ← + Y** con el stick o la cruceta. En el teclado usa **V** con las flechas, o **I** con WASD en multijugador. La nevera se inclina y gira al revés de la rueda. Recarga en 3,4 s, independiente de X. Suma 450 puntos en el suelo o el tornillo y 700 en el aire.
+
+**Dirección y saltos** · Puedes mantener la dirección al entrar en un tornillo o cambiar al lado que señale la pista. Sostén la dirección contraria para frenar y retroceder hasta el último hueco. Salta con A o Espacio incluso en el imán y en el techo. Fíjate en cómo se aplasta el caucho al caer y rebota al recuperar su forma.
+
+**Dame la cola** · Cerca de 2:50, salta durante el aviso para elegir la salida izquierda o sigue rodando para tomar la derecha. Los dos rieles se trenzan en vertical y se separan en la cima. Con la misma velocidad se tarda lo mismo en las dos rutas.
+
+**Off the Rails** · En torno a 0:44 busca la plataforma de flechas amarillas. Hay una segunda ruta oculta en ese salto.
+
+Los carteles respiran tres veces y llevan bordes de precaución. Si te equivocas en los circuitos musicales, tienes más margen para saltar tarde, el jarabe dura menos y vuelves a pista con más velocidad. Las marcas de estos dos circuitos se guardan por separado de la versión anterior.
+
+![Subida vertical](docs/trenza.png)
 
 ## Dos circuitos musicales
 
@@ -13,7 +27,7 @@ Desde Oso Ácido, pulsa **← dos veces** para Dame la cola o **← una vez** pa
 | Circuito | Llegada limpia | Máxima | Cruces | Tornillos | Saltos sobre huecos |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Dame la cola | 4:41,31 | 288 km/h | 5 | 26 | 33 |
-| Off the Rails | 2:03,47 | 374 km/h | 3 | 24 | 12 |
+| Off the Rails | 2:03,47 | 374 km/h | 3 | 24 | 10 + ruta oculta |
 
 En **Dame la cola** atraviesa el arco sobre la rueda para pintar la cava durante seis segundos. La banda toca entre discos y separaciones de color. En **Off the Rails** los músicos, cohetes y paletas están animados cuadro a cuadro sobre una retícula de bloques.
 
@@ -88,6 +102,7 @@ Usa ← y → en el menú para elegir uno de los seis circuitos. En **Duelo CPU*
 | Giro de cava / Z flip | C / V | B / Y |
 | Giro completo de 360° | ↓ | Cruceta ↓ |
 | Contragiro | H | X |
+| Tirabuzón | ↓ ↘ → o ↓ ↙ ← y V | ↓ ↘ → o ↓ ↙ ← y Y |
 | Roll / mesa | F / G | Cruceta ↑ / LB + RB |
 | Pausa / reintentar | Esc / R | Start / View (Select) |
 | Volver al menú en pausa | Q | B |
@@ -112,7 +127,7 @@ Pulsa **X** en el mando o **H** en teclado para que la cava y la rueda giren en 
 - Los muelles amarillos te lanzan solos. Recoge las cerezas en el aire para ganar 150 puntos e impulso sin interrumpir el movimiento.
 - El **acero azul** sujeta la rueda al tubo, incluso en los tramos invertidos. En el centro del tornillo pulsa salto al pasar por el **aro dorado**. Ganas 250 puntos y otro impulso. Una salida limpia por encima de 66,6 km/h suma 500 puntos y 0,72 segundos de turbo.
 - Pisa las flechas verdes para acelerar y enlaza trucos para alcanzar 226 km/h. El jarabe rosa te frena, las púas te hacen rebotar y ambos cortan el turbo. Salta para esquivarlos.
-- Sigue la línea punteada en los huecos. Aún puedes saltar entre 95 y 141 ms después de salir del borde, según la velocidad. Los megasaltos llevan un muelle de lanzamiento. Si caes, reapareces en el siguiente borde tras perder tiempo y combo.
+- Sigue la línea punteada en los huecos. Aún puedes saltar entre 95 y 141 ms en las cuatro primeras pistas y entre 145 y 191 ms en los huecos normales de las musicales después de salir del borde, según la velocidad. Los megasaltos llevan un muelle de lanzamiento. Si caes, reapareces en el siguiente borde tras perder tiempo y combo.
 - En el aire, pulsa LB y B juntos (X y C en teclado) para hacer **Hélice**. La cava gira mientras la rueda completa el mortal. Puedes dejar un truco en cola mientras gira el anterior. En teclado prueba Z y luego X para **Péndulo**, V + C para **Supernova** o X + V para **Eclipse**. Pulsa las teclas en secuencia.
 - Aterriza con el giro terminado para sumar puntos y turbo. En un salto normal, un giro a medias rompe la cadena y te frena. El multiplicador de puntos llega a ×8. Repetir el mismo truco vale el 60 %.
 - Salta de nuevo en menos de 1,45 s para mantener la cadena. Pulsa salto en los últimos 115 ms del vuelo antes de clavar un truco para enlazar un salto, con 250 puntos extra y 0,35 s adicionales de turbo.
@@ -122,7 +137,7 @@ Pulsa **X** en el mando o **H** en teclado para que la cava y la rueda giren en 
 
 ## Velocidad y sonido
 
-Abre **AUDIO** en el menú o la pausa con F2, RB o un clic. Elige música, ambiente o efectos con ↑ y ↓. Usa ← y → para ajustar el nivel. R o Y restaura 100, 30 y 55. M o X en la mezcla activa o silencia todo. Los niveles se guardan automáticamente. El viento, la rueda y el riel siguen el nivel de la música, incluso al bajarla a cero.
+Abre **AUDIO** en el menú o la pausa con F2, RB o un clic. Elige música, ambiente o efectos con ↑ y ↓. Usa ← y → para ajustar el nivel. R o Y restaura 100, 60 y 75. Si ya tenías una mezcla guardada, pulsa ese botón para probar los valores nuevos. M o X en la mezcla activa o silencia todo. Los niveles se guardan automáticamente. El viento, la rueda y el riel siguen el nivel de la música, incluso al bajarla a cero.
 
 
 Las líneas siguen la tangente de la pista y la estela aumenta con la velocidad. Al alcanzar **226 km/h** aparecen una onda, franjas móviles y el indicador MAX. La mezcla de rueda, viento y metal sigue el contacto con el suelo y los tornillos. En pantalla dividida manda el piloto más rápido que sigue corriendo. El juego agrupa los impactos simultáneos. Los 19 efectos originales están en `effects/`. Puedes regenerar los WAV con `python3 tools/effects.py`, NumPy y SciPy.
@@ -131,7 +146,7 @@ Las líneas siguen la tangente de la pista y la estela aumenta con la velocidad.
 
 ## Música
 
-Los ejecutables de Full Chola incluyen Dame la cola y Off the Rails en los dos nuevos circuitos, Neon Apocalypse – J.B – Mix en Oso Ácido y Sol de Sal, y Chroma Velocity en Pulso Polar y Flíper Lunar. La iluminación responde a la energía de las frecuencias graves. Los MP3 y sus curvas de energía son archivos locales excluidos de Git. Puedes abrir el proyecto sin ellos. Para usar otros temas, arrastra un MP3 u OGG al menú de cada circuito en escritorio. El tema que importes tendrá prioridad.
+Los ejecutables de Trenza incluyen Dame la cola y Off the Rails en los dos nuevos circuitos, Neon Apocalypse – J.B – Mix en Oso Ácido y Sol de Sal, y Chroma Velocity en Pulso Polar y Flíper Lunar. La iluminación responde a la energía de las frecuencias graves. Los MP3 y sus curvas de energía son archivos locales excluidos de Git. Puedes abrir el proyecto sin ellos. Para usar otros temas, arrastra un MP3 u OGG al menú de cada circuito en escritorio. El tema que importes tendrá prioridad.
 
 Para reconstruir la edición con música, coloca los cuatro audios autorizados en `audio/` con los nombres `sierra.mp3`, `fundicion.mp3`, `cola.mp3` y `rails.mp3`. Regenera las curvas antes de exportar con `python3 tools/pulses.py`. Necesitarás FFmpeg y NumPy. También puedes consultar las [propuestas para Suno](audio/SUNO.md).
 
@@ -145,6 +160,7 @@ godot --headless -s tests/race.gd
 godot --headless -s tests/flow.gd
 godot --headless -s tests/magnet.gd
 godot --headless -s tests/vertigo.gd
+godot --headless -s tests/trenza.gd
 godot --headless -s tests/concert.gd
 godot --headless -s tests/sabores.gd
 godot --headless -s tests/party.gd

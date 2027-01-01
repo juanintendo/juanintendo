@@ -144,7 +144,7 @@ func sabores(c):
 	for b in [326,330,334,338,344]: note(c,b)
 	c.portals.append(int(at(348)))
 	twist(c,350,10,-97,6)
-	split(c,362,376,1.17)
+	split(c,362,376,2.) # vertical braid
 	twist(c,378,4,87,2)
 	twist(c,382,6,-102,3,-1)
 	c.springs.append(int(at(390)))
@@ -196,8 +196,12 @@ func build(c):
 		if i in [3,16]:
 			plunge(c,b+1,b+8,55 if i==3 else 62)
 			continue
-		if i in [9,19]:
-			for offset in ([2,7,12] if i==9 else [3,9,13]): note(c,b+offset,1 if offset==7 else 0)
+		if i==9:
+			# Shared lip, upper platform, concealed catch below.
+			c.secret = Vector3(at(b+2),at(b+15),snappedf(unit*.265,4.))
+			continue
+		if i==19:
+			for offset in [3,9,13]: note(c,b+offset)
 			continue
 		if i==17:
 			roof(c,b+1,b+15,4,-1)

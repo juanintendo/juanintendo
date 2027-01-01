@@ -387,7 +387,7 @@ func tick(dt: float):
 	if host: pilots[0].events = 0
 	if not host or timer%4==1:
 		for p in pilots: p.events = 0
-	g.sound.mix_drive(dt,fastest.vx/View.Racer.BLAST if fastest.finish<0 else 0.,fastest.grounded,g.course.roll(fastest.x)!=0)
+	g.sound.mix_drive(dt,absf(fastest.vx)/View.Racer.BLAST if fastest.finish<0 else 0.,fastest.grounded,g.course.line(fastest.upper).roll(fastest.x)!=0)
 
 func handle(e: InputEvent):
 	if e is InputEventKey and e.pressed and not e.echo:
