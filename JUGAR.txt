@@ -1,4 +1,4 @@
-JODARACERS   /   VÉRTIGO   0.7.0
+JODARACERS   /   PELOTÓN   0.8.0
 Jodagráfica
 
 Windows de 64 bits
@@ -17,6 +17,40 @@ Tab el color y H muestra la ayuda. Baja una vez para ver Exhibición.
 Enter empieza una carrera. M silencia los efectos y la música.
 Con mando Xbox, usa B para el equipo, Y para el color y X para la ayuda.
 
+PELOTÓN   /   2 a 6 pilotos
+Pulsa N o View / Select en el menú, o haz clic en MULTI.
+Elige con arriba y abajo. Confirma con Enter o A.
+
+LOCAL
+Pulsa Espacio para sumar un piloto con flechas y W para otro con WASD.
+En cada mando adicional pulsa A. Cada dispositivo ocupa una plaza.
+Puedes usar solo mandos. El número disponible depende del sistema.
+Retroceso quita al último piloto. Flechas izquierda y derecha cambian
+el circuito. Enter o Start da la salida cuando haya al menos dos.
+
+Control                   Color / bando     Acelerar / frenar    Saltar
+Teclado con flechas       Tab / B           Derecha / izquierda  Espacio
+Teclado WASD              I / L             D / A                W
+Mando                     Y / X             Stick o cruceta      A
+
+Trucos WASD en carrera
+J / K mortales, L cava, I Z flip, U roll, O mesa, S giro 360 y P contragiro.
+Para el otro piloto y los mandos usa la tabla de abajo. Algunos teclados
+limitan las pulsaciones simultáneas. Prueba con un mando si te pasa.
+
+RED LOCAL   /   Windows y Linux
+Usen la misma versión en la misma red privada de confianza. Una persona
+elige Crear sala y comparte la IPv4 que aparece arriba. Los demás eligen
+Unirme por IP, escriben esa dirección y pulsan Enter. Un piloto por
+equipo. Pulsa A del mando o Espacio en la sala para elegir tu control.
+Si el firewall pregunta, permite UDP 28761 solo en la red privada.
+El anfitrión elige circuito, inicia y pide la revancha.
+
+Esc o Start abre el menú de carrera. Q o X del mando sale desde allí.
+En red la carrera sigue mientras ves el menú. Si sale el anfitrión se
+cierra la sala. Tras la primera llegada tienes 25 segundos para terminar.
+La meta decide el orden de llegada. Los puntos premian tus trucos.
+
 En carrera
 Mantén derecha desde la salida. Sigue presionando aunque el tornillo
 te lleve hacia la izquierda. Si sueltas, sigue las flechas de la pista.
@@ -33,8 +67,8 @@ Roll / rollout en el piso      Cruceta arriba      F
 Z flip                         Y                   V
 Mesa                           LB + RB             G
 Pausa                          Start               Esc
-Reiniciar                      View / Select       R
-Salir desde pausa              B                   Q
+Reiniciar en solitario         View / Select       R
+Salir en solitario desde pausa B                   Q
 
 Toca RB o LB en el aire para un mortal. Mantén RB para inclinar la cava
 hacia delante y bajar antes. Mantén LB para levantar la punta y alargar
@@ -46,6 +80,7 @@ El contragiro da 150 puntos o 350 en un tornillo. Actívalo justo antes
 del aro dorado para ganar 600 puntos adicionales y acelerar.
 
 Sigue acelerando al salir del turbo para conservar tu velocidad.
+A 226 km/h verás el indicador MAX y sentirás el golpe de sonido.
 En FLATLAND practica sin trampas. Salta y pulsa LB + B para una hélice.
 Aterriza con la rueda hacia la pista. Si vas de cabeza a media vuelta,
 pulsa salto justo antes de tocar el suelo para rebotar.
