@@ -1,3 +1,3 @@
-6224dc4838447f2900cb0f782d051ca467c44d1ad5b62937a2d12fca5989bd8b  Jodaracers-Tinta-Instalar-Windows-x64.zip
-90cdd1e2acffe9a5d0bda3637f39f52ee11dcd028c5e6f67efcfc5002c9bedf7  Jodaracers-Tinta-Linux-x64.zip
-116d5d66fd73f7318121a0bbc47ccc797b43875b16797a82013f6f29a45f5f54  Jodaracers-Tinta-Portable-Windows-x64.zip
+9a6de9d22e7503ee109a90aea13cbd8f4c228d195169330e55223a90fa2e0f88  Jodaracers-Full-Chola-Instalar-Windows-x64.zip
+bbfd51b4dda80340c6a9bf1100c1d18af8584aa846d84d1e5bbcd515fdc5a988  Jodaracers-Full-Chola-Linux-x64.zip
+c4e5d0c0c6e5c6b9cf156435f56d92bcbf7e81c664a885df2a9781637b27000d  Jodaracers-Full-Chola-Portable-Windows-x64.zip
