@@ -22,7 +22,7 @@ var state := State.MENU
 var course := Course.new(0)
 var player := Racer.new()
 var cpu := Racer.new()
-var sound := Sound.new()
+var sound: Sound
 var mode := Mode.DUEL
 var paint := 0
 var track_time := 0.0
@@ -39,6 +39,72 @@ var touch := false
 var ghost_pos := Vector2.ZERO
 var ghost_active := false
 var camera_floor := 0.0
+var shake := 0.0
+var camera_offset := Vector2(150,151)
+var party
+var field: Array = []
+var focus := -1
+var compact := false
+var limit_time := -1.
+var slipstream := 0.
+var sonic_ring := 0.
+var top_speed := false
+
+func fx(id: String):
+	sound.play(id)
+	if id=="crash": shake = .17
+	if id=="return": trail.clear()
+	if id not in ["spring","boost","crash","land","jump","fruit","return","jet","slow"]:
+		return
+	var tint := RED if id=="crash" else (BLUE if id=="fruit" else YELLOW)
+	for i in (17 if id in ["crash","boost"] else 5):
+		particles.append({
+			"pos":cart_at(player.x,player.y,player.grounded),
+			"vel":Vector2(randf_range(-139,92),randf_range(-129,-23)),
+			"color":tint if i%2 else WHITE,"life":randf_range(.13,.35)
+		})
+
+func update_fx(dt: float):
+	var speed := player.vx/Racer.BLAST if player.finish<0 else 0.
+	slipstream = lerpf(slipstream,smoothstep(.55,1.,speed),1.-exp(-dt*13.))
+	if speed>=.999 and not top_speed: sonic_ring = .36
+	sonic_ring = maxf(0.,sonic_ring-dt)
+	top_speed = speed>=.999
+	for i in range(particles.size()-1,-1,-1):
+		var p := particles[i]
+		p.life -= dt
+		p.pos += p.vel*dt
+		p.vel.y += 330*dt
+		if p.life <= 0:
+			particles.remove_at(i)
+	trail.append(cart_at(player.x,player.y,player.grounded))
+	if trail.size()>26:
+		trail.pop_front()
+	# Follow arc distance, anticipating the tangent without rotating the horizon.
+	var foot := course.point(player.x)
+	var ahead := course.point(player.x+104)-foot
+	var airborne := clampf(foot.y-player.y-70,0,240)
+	var offset := Vector2(92-.87*ahead.x,clampf(-ahead.y*.38,-42,33)+airborne)
+	if not player.grounded: offset.y = maxf(airborne,offset.y)
+	if course.ceiling(player.x):
+		offset.y = -31-airborne-clampf(ahead.y*.35,-28,28)
+	for marker in course.portals:
+		var frame := 1.0-smoothstep(220,710,absf(marker-player.x))
+		offset.y += frame*(44 if course.stage in [0,3] else 21)
+	var target := Vector2(150,151)+offset
+	camera_offset = camera_offset.lerp(target,1-exp(-dt*12))
+	if course.ceiling(player.x):
+		camera_offset.y = minf(camera_offset.y,207-(foot.y-player.y))
+	else:
+		camera_offset.y = maxf(camera_offset.y,foot.y-player.y+62)
+	camera_floor = clampf((foot.y-camera_offset.y+151)*.26,-90,90)
+	cam = foot-camera_offset
+	if shake>0:
+		shake -= dt
+		cam += Vector2(randf_range(-2,2),randf_range(-2,2))
+	cam = cam.round()
+
+
 
 func rect(x: float, y: float, w: float, h: float, color: Color):
 	if w > 0 and h > 0:
@@ -101,7 +167,7 @@ func load_art():
 		art.material.set_shader_parameter("glyphs",FONT)
 		add_child(art)
 		projections.append(art)
-	for i in 2:
+	for i in maxi(2,field.size()):
 		var s := Sprite2D.new()
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		s.material = ShaderMaterial.new()
@@ -111,9 +177,13 @@ func load_art():
 
 func show_cart(slot: int, pos: Vector2, width: float, angle: float, frame: int, opacity:=1.0):
 	var s := carts[slot]
+	s.z_index = 1 if slot==focus else 0
 	var side := team if slot==1 else 1-team
 	var big := frame<0
 	var tint := paint if slot==1 else 0
+	if focus>=0:
+		tint = field[slot].paint
+		side = field[slot].team
 	s.visible = state in [State.MENU,State.COUNT,State.RACE,State.COAST]
 	var counter := frame>=104
 	var sheet := "hero" if big else ("counter" if counter else ("seat" if frame>=80 else "cart"))
@@ -173,6 +243,9 @@ func menu():
 	slab(28,9,175,15,INK)
 	label(116,13,"JODAGRÁFICA PRESENTA",WHITE,1,1,2)
 	draw_texture_rect(LOGO,Rect2(8,21,236,104),false)
+	slab(379,8,98,24,RED,6)
+	slab(377,6,98,23,BLUE,6)
+	label(426,14,"MULTI  2-6" if touch else ("VIEW  MULTI" if pad else "N   MULTI 2-6"),INK,1,1)
 	# Two independent selectors. The swatches and both team buttons are clickable.
 	slab(14,129,211,27,INK)
 	label(26,139,"BANDO",BLUE)
@@ -451,13 +524,30 @@ func scenery():
 	elif course.stage==2: seascape()
 	else: bumpers()
 	for id in course.portals.size(): passage(id)
-	if player.blast>0 and sunset<.5:
-		var a := course.angle_at(x)
-		for j in 27:
-			var pos := Vector2(fposmod(j*113.0-x*1.4,680)-340,fposmod(j*193.0,480)-240)
-			if absf(pos.y)<53: continue
-			pos = pos.rotated(a)+Vector2(240,136)
-			draw_line(pos,pos+Vector2.from_angle(a)*(11+j%7*6),Color(BLUE if j%2 else WHITE,.38*minf(1,player.blast*4)),1)
+	if slipstream>.02: speed_lines()
+
+func speed_lines():
+	# Tangent-aligned streaks keep the middle of the rail clear even on a wall.
+	var tangent := Vector2.from_angle(course.angle_at(player.x))
+	var side := tangent.orthogonal()
+	var center := cart_at(player.x,player.y,player.grounded)-cam
+	for i in 38:
+		var depth := float((i*37)%43)/43.
+		var ahead := fposmod(119.*i-player.x*(.7+depth),780.)-390.
+		var start := center+tangent*ahead+side*(64.+depth*178.)*(1 if i%2 else -1)
+		var tint: Color = [BLUE,WHITE,RED][i%3].lerp(AMBER,sunset)
+		var end := start+tangent*(13.+47.*depth)*slipstream
+		draw_line(start,end,Color(tint,(.25+.49*depth)*slipstream),1.+depth)
+		if top_speed and i%3==0: draw_line(end,end+tangent*12.,WHITE,1.)
+	if not top_speed: return
+	for y in [0,267]:
+		for i in 10:
+			var x := fposmod(i*54.-clock*292,540.)-54.
+			slab(x,y,51,3,[BLUE.lerp(AMBER,sunset),YELLOW,RED][i%3],4)
+	if sonic_ring>0:
+		var u := 1.-sonic_ring/.36
+		for j in 2:
+			draw_arc(center-tangent*u*42.,22.+(99.+j*19.)*u,0,TAU,54,Color(WHITE if j==0 else BLUE,1.-u),3.-u*2.)
 
 const CART_SIZE := 45.0
 const REST := CART_SIZE*1.55/4.42
@@ -656,7 +746,7 @@ func spin_trails(spot: Vector2, r: Racer, roll: float):
 		draw_polyline(line,Color(hue,glow),1.6,true)
 		glint(line[0],4*glow+.2,hue)
 
-func rider(r: Racer, other: bool):
+func rider(r: Racer, other: bool, number: int = -1):
 	var spot := cart_at(r.x,r.y,r.grounded)-cam
 	if spot.x< -48 or spot.x>528 or spot.y< -56 or spot.y>330: return
 	var t := smoothstep(0,1,r.phase)
@@ -716,15 +806,16 @@ func rider(r: Racer, other: bool):
 			var at := spot+nose+d*(10+j*8)
 			var n := d.orthogonal()*4
 			draw_polyline(PackedVector2Array([at-d*4-n,at,at-d*4+n]),YELLOW if int(r.idle*7)%3==j else BLUE,2)
-	if not other and (r.turbo>0 or r.blast>0 or roll!=0) and trail.size()>1:
+	if not other and (r.turbo>0 or r.blast>0 or roll!=0 or slipstream>.35) and trail.size()>1:
 		for i in range(1,trail.size()):
 			var f := float(i)/trail.size()
 			for j in 3:
-				var off := Vector2(0,(j-1)*3*f).rotated(r.tilt)
-				draw_line(trail[i-1]-cam+off,trail[i]-cam+off,Color([RED,YELLOW,BLUE][j].lerp(AMBER,sunset),.76*f),f*3+1)
-	var overlap := absf(player.x-cpu.x)<42 and absf(player.y-cpu.y)<36
-	if other and overlap and absf(player.x-cpu.x)<3: return
-	var slot := 0 if other else 1
+				var normal := (trail[i]-trail[i-1]).normalized().orthogonal()
+				var off := normal*(j-1)*(3*f+slipstream*6*(1.-f))
+				draw_line(trail[i-1]-cam+off,trail[i]-cam+off,Color([RED,YELLOW,BLUE][j].lerp(AMBER,sunset),(.62+.32*slipstream)*f),f*(3+1.6*slipstream)+1)
+	var overlap := other and absf(player.x-r.x)<42 and absf(player.y-r.y)<36
+	if overlap and absf(player.x-r.x)<3: return
+	var slot := number if number>=0 else (0 if other else 1)
 	var opacity := .63 if (other and overlap) or (r.recovery>0 and int(clock*14)%2==0) else 1.0
 	show_cart(slot,spot,CART_SIZE,angle,frame,opacity)
 	var s := carts[slot]
@@ -767,7 +858,8 @@ func rider(r: Racer, other: bool):
 		slab(pos.x-13,y,26,12,INK,3)
 		var tag := "CPU" if other else "TÚ"
 		if mode==Mode.SHOW: tag = "2" if other else "1"
-		label(pos.x,y+3,tag,BLUE if other else YELLOW,1,1)
+		if number>=0: tag = "J%d" % (number+1)
+		label(pos.x,y+3,tag,PAINT[field[number].paint] if number>=0 else (BLUE if other else YELLOW),1,1)
 
 func warning():
 	var caption := ""
@@ -793,15 +885,61 @@ func warning():
 			if t>.15 and t<.58 and player.pulse!=player.twist_index and mode!=Mode.SHOW:
 				caption = "SALTO EN EL ARO"
 				col = YELLOW if t>.413 else BLUE
-	if caption:
+	if caption and compact:
+		slab(144,197,192,28,INK)
+		title(240,204,"SALTA" if caption.begins_with("SALTA") else caption,col)
+	elif caption:
 		var y := 186 if touch else 211
 		slab(160,y,160,17,INK)
 		label(240,y+5,caption,col,1,1,1)
 
+# Six-way split runs at 320 x 180 per view. Give every label a full two units.
+func small_hud():
+	slab(-6,4,126,27,INK)
+	label(9,11,"J%d"%(focus+1),PAINT[paint],2)
+	label(54,11,"%d/%d"%[field[focus].rank,field.size()],WHITE,2)
+	slab(128,4,212,27,INK)
+	rect(142,16,179,4,PURPLE)
+	for p in field:
+		if not p.out: rect(139+179*p.r.x/course.length,11,7,13,PAINT[p.paint])
+	slab(135+179*player.x/course.length,10,14,15,YELLOW,3)
+	slab(346,4,142,27,INK)
+	label(411,11,"%06d"%player.points,YELLOW,2,1)
+	if player.finish>=0:
+		slab(132,102,216,62,INK)
+		title(240,113,"META",PAINT[paint])
+		title(240,137,time_text(player.finish))
+		return
+	slab(-6,236,132,29,YELLOW if top_speed else INK)
+	label(11,243,"%03d "%roundi(player.vx*.36)+("MAX" if top_speed else "KM/H"),INK if top_speed else WHITE,2)
+	slab(132,236,170,29,INK)
+	var action := ("P" if field[focus].device==-2 else "H") if not pad else "X"
+	label(216,243,action+" CONTRA" if player.cooldown<=0 else "%.1f S"%player.cooldown,BLUE if player.cooldown<=0 else DIM,2,1)
+	slab(307,236,184,29,INK)
+	var reverse := course.direction(player.x)<0
+	var cue := "<< IZQUIERDA" if reverse else "DERECHA >>"
+	if limit_time>=0: cue = "CIERRE %02d S"%ceili(maxf(0.,limit_time-track_time))
+	label(393,243,cue,BLUE if reverse else YELLOW,2,1)
+	if state==State.COUNT:
+		title(240,64,str(ceili(countdown)),YELLOW,5)
+		title(240,201,"MANTÉN D" if field[focus].device==-2 else "MANTÉN DERECHA",WHITE)
+	else:
+		if track_time<.65: title(240,58,"¡YA!",YELLOW,3)
+		elif player.message_time>0:
+			slab(288,37,202,25,INK)
+			title(388,43,player.message,YELLOW)
+		warning()
+
 func hud():
+	if compact:
+		small_hud()
+		return
 	var winning := player.x >= cpu.x if cpu.finish < 0 else (player.finish >= 0 and player.finish <= cpu.finish)
 	slab(-10,6,92,25,INK)
-	if mode==Mode.SHOW:
+	if focus>=0:
+		label(9,12,"J%d" % (focus+1),PAINT[paint],2)
+		label(44,13,"%d/%d" % [field[focus].rank,field.size()],WHITE,1)
+	elif mode==Mode.SHOW:
 		label(9,15,"EXHIBICIÓN",YELLOW)
 	elif mode==Mode.DUEL:
 		label(9,12,"1/2" if winning else "2/2",YELLOW,2)
@@ -811,22 +949,40 @@ func hud():
 	slab(88,10,256,17,INK)
 	rect(101,17,225,3,PURPLE)
 	rect(101,17,225*player.x/course.length,3,PAINT[paint])
-	if mode!=Mode.TRIAL or ghost_active:
+	if focus>=0:
+		for p in field:
+			if p.out: continue
+			rect(98+225*p.r.x/course.length,13,6,10,PAINT[p.paint])
+	elif mode!=Mode.TRIAL or ghost_active:
 		var x := cpu.x if mode!=Mode.TRIAL else ghost_pos.x
 		rect(98+225*x/course.length,13,6,10,BLUE)
 	slab(96+225*player.x/course.length,13,10,10,YELLOW,3)
 	checkers(324,12,3)
 	slab(351,6,140,25,INK)
-	label(371,12,time_text(maxf(.01,track_time)),WHITE,2)
+	label(371,12,time_text(player.finish if player.finish>=0 else maxf(.01,track_time)),WHITE,2)
+	if focus>=0 and limit_time>=0:
+		slab(191,31,96,15,INK)
+		label(240,35,"CIERRE %02d S" % ceili(maxf(0.,limit_time-track_time)),YELLOW,1,1)
+		if player.finish>=0:
+			slab(137,99,206,59,INK)
+			title(240,111,"META   J%d" % (focus+1),PAINT[paint])
+			title(240,136,time_text(player.finish),WHITE,2)
+			return
 	slab(-10,237,135,27,INK)
-	label(10,244,"%03d" % roundi(player.vx*.36),WHITE,2)
+	label(10,244,"%03d" % roundi(player.vx*.36),YELLOW if top_speed else WHITE,2)
 	label(53,249,"KM/H",DIM)
-	label(91,249,"NITRO" if player.blast>0 else "TURBO",YELLOW if player.turbo>0 or player.blast>0 else PURPLE)
+	if top_speed:
+		slab(83,241,45,19,YELLOW)
+		label(105,244,"MAX",INK,2,1)
+	else:
+		label(91,249,"NITRO" if player.blast>0 else "TURBO",YELLOW if player.turbo>0 or player.blast>0 else PURPLE)
 	for i in 12:
-		slab(124+i*9,247,10,11,(YELLOW if i<9 else RED) if i<ceil(player.turbo*4) or player.blast>0 else NAVY,3)
+		var tint := (YELLOW if i<9 else RED) if i<ceil(player.turbo*4) or player.blast>0 else NAVY
+		if top_speed: tint = WHITE if posmod(i-int(clock*21),12)<2 else (BLUE if i<8 else RED)
+		slab(129+i*8,245,9,13,tint,3)
 	slab(239,237,97,27,INK)
 	var ready := player.cooldown<=0
-	var keycap := "X" if pad else "H"
+	var keycap := "X" if pad else ("P" if focus>=0 and field[focus].device==-2 else "H")
 	var text := "CONTRA" if ready else "%.1f S" % player.cooldown
 	label(286,242,("%s  " % keycap if not touch else "")+text,BLUE if ready else DIM,1,1)
 	rect(252,254,69,3,PURPLE)
@@ -860,7 +1016,7 @@ func hud():
 		warning()
 		if track_time<.65:
 			title(240,62,"¡YA!",YELLOW,3)
-		elif mode==Mode.SHOW:
+		elif mode==Mode.SHOW or focus>=0:
 			return
 		elif player.x<460 and not touch:
 			slab(110,213,260,16,INK)
@@ -882,7 +1038,9 @@ func hud():
 		title(240,88,str(ceili(countdown)),WHITE,5)
 		slab(103,206,274,19,INK)
 		var hint := "ACELERACIÓN AUTOMÁTICA" if touch else "MANTÉN > PARA ACELERAR"
-		if mode==Mode.SHOW:
+		if focus>=0:
+			hint = "J%d   /   "%(focus+1)+("MANTÉN D" if field[focus].device==-2 else "MANTÉN DERECHA")
+		elif mode==Mode.SHOW:
 			hint = "1 " + TEAMS[team] + "    VS    2 " + TEAMS[1-team]
 		label(240,212,hint,WHITE,1,1,1)
 
@@ -913,6 +1071,13 @@ func overlay():
 		label(240,214,"REPETIR         MENÚ" if touch else ("A   REPETIR       B   MENÚ" if pad else "ENTER   REPETIR       ESC   MENÚ"),YELLOW,1,1,1)
 
 func _draw():
+	if party and party.phase!=0:
+		sky.hide()
+		for s in carts: s.hide()
+		for art in projections: art.hide()
+		party.draw()
+		return
+	sky.show()
 	var cover := state==State.MENU or state==State.HELP
 	eclipse = 0 if cover else course.light_cut(player.x)*.78
 	sky.material.set_shader_parameter("cover",1.0 if cover else 0.0)
@@ -937,13 +1102,16 @@ func _draw():
 	if course.stage!=2: stars(player.x*.39)
 	scenery()
 	road()
-	if mode!=Mode.TRIAL:
+	if focus>=0:
+		for i in field.size():
+			if i!=focus and not field[i].out: rider(field[i].r,true,i)
+	elif mode!=Mode.TRIAL:
 		rider(cpu,true)
 	elif ghost_active:
 		var grounded := absf(ghost_pos.y-course.height(ghost_pos.x))<1
 		var frame := 8+roll_pose(course.roll(ghost_pos.x)) if grounded else 0
 		show_cart(0,(cart_at(ghost_pos.x,ghost_pos.y,grounded)-cam),CART_SIZE,course.angle_at(ghost_pos.x),frame,.42)
-	rider(player,false)
+	rider(player,false,focus)
 	for p in particles:
 		draw_line(p.pos-cam,p.pos-cam-p.vel*.032,p.color,2)
 	hud()

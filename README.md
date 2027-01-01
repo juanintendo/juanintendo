@@ -1,10 +1,30 @@
-# Jodaracers · Vértigo 0.7.0
+# Jodaracers · Pelotón 0.8.0
 
 Carreras de cavas EFE y Tío Rico sobre una rueda en Godot 4.7.2. Cada bando conserva su acabado original y ofrece cinco variantes de color. La elección es visual y ambos usan la misma física.
 
-**[Descarga Vértigo para Windows y Linux](https://github.com/juanintendo/juanintendo/releases/tag/v0.7.0-vertigo)**
+**[Descarga Pelotón para Windows y Linux](https://github.com/juanintendo/juanintendo/releases/tag/v0.8.0-peloton)**
 
 ![Carrera a contraluz sobre el agua en Sol de Sal](docs/sal.jpg)
+
+## Pelotón para dos a seis
+
+Abre **MULTI** con N o View / Select. También puedes hacer clic arriba a la derecha. Elige con ↑ y ↓. Confirma con Enter o A.
+
+**Local** · Cada piloto se suma pulsando su botón de salto. Con dos zonas de teclado y cuatro mandos pueden correr seis. También puedes usar solo mandos si tu sistema los reconoce. Retroceso quita al último piloto. Cambia el circuito con ← y →. Enter o Start da la salida. Cada piloto tiene cámara propia.
+
+| Control | Sumarse y saltar | Color y bando en sala | Dirección | Contragiro |
+| --- | --- | --- | --- | --- |
+| Teclado con flechas | Espacio | Tab / B | ← → | H |
+| Teclado WASD | W | I / L | A D | P |
+| Cada mando | A | Y / X | Cruceta o stick | X |
+
+En WASD usa J y K para mortales, L para la cava, I para Z flip, U para roll, O para mesa y S para 360. Si el teclado pierde pulsaciones al hacer combos simultáneos, conecta un mando.
+
+![Seis cámaras en Oso Ácido](docs/peloton.png)
+
+**Red local** · En Windows o Linux usen la misma versión, un piloto por computadora y una red privada de confianza. Quien elija **Crear sala** comparte la IPv4 de la sala. Los invitados eligen **Unirme por IP**, escriben la dirección y pulsan Enter. Si el equipo tiene varias interfaces, elige la IPv4 de la red compartida. En la sala pulsa Espacio o A para seleccionar teclado o mando. El anfitrión elige el circuito y pulsa Enter o Start. Si hace falta permite UDP 28761 en la red privada del anfitrión. La conexión es directa por ENet, sin cuentas, cifrado ni emparejamiento público. El HTML admite pantalla dividida. Para LAN usa la descarga nativa.
+
+**Llegada y revancha** · Gana el mejor tiempo. El resto tiene 25 segundos desde la primera llegada. En la tabla final el anfitrión pulsa Enter o Start para volver a la sala. Esc o Start pausa en local y abre un menú sin detener la carrera en red. Desde ese menú Q o X del mando abandona la partida. Si el anfitrión sale, la sala se cierra.
 
 ## Circuitos
 
@@ -27,7 +47,7 @@ Deja la rueda apoyada al cruzar el centro de cada paso y ganarás 400 puntos e i
 
 En Windows x64, extrae el ZIP. Ejecuta `Jodaracers.exe` para jugar o `Instalar-Jodaracers.exe` para tenerlo en Inicio. El instalador solo afecta al usuario actual. Los binarios de prueba no tienen firma digital. En Linux, extrae el ZIP y ejecuta `Jodaracers.x86_64`. Si se perdió el permiso, usa `chmod +x Jodaracers.x86_64`. Para la edición HTML usa un navegador reciente con WebGL 2 y DecompressionStream. Si el navegador bloquea los archivos locales, ejecuta `python3 -m http.server 7711 --bind 127.0.0.1` en la carpeta del HTML y ábrelo desde ese servidor.
 
-Usa ← y → en el menú para elegir uno de los cuatro circuitos. En **Duelo CPU** gana quien cruza antes. En **Crono** corres contra el fantasma de tu mejor tiempo en ese circuito, registrado en Duelo CPU o Crono. Cada circuito tiene sus propias marcas para Vértigo.
+Usa ← y → en el menú para elegir uno de los cuatro circuitos. En **Duelo CPU** gana quien cruza antes. En **Crono** corres contra el fantasma de tu mejor tiempo en ese circuito, registrado en Duelo CPU o Crono. Pelotón conserva las marcas de Vértigo. Las carreras multijugador se puntúan aparte.
 
 | Acción | Teclado | Mando tipo Xbox |
 | --- | --- | --- |
@@ -71,9 +91,15 @@ Pulsa **X** en el mando o **H** en teclado para que la cava y la rueda giren en 
 - Salta de nuevo en menos de 1,45 s para mantener la cadena. Pulsa salto en los últimos 115 ms del vuelo antes de clavar un truco para enlazar un salto, con 250 puntos extra y 0,35 s adicionales de turbo.
 - Para un **rebote de cabeza**, empieza un mortal tarde y pulsa salto justo antes de aterrizar con la cava hacia el suelo. Solo puedes usarlo una vez por vuelo.
 
+## Velocidad y sonido
+
+Las líneas siguen la tangente de la pista y la estela aumenta con la velocidad. Al alcanzar **226 km/h** aparecen una onda, franjas móviles y el indicador MAX. La mezcla de rueda, viento y metal sigue el contacto con el suelo y los tornillos. En pantalla dividida manda el piloto más rápido que sigue corriendo. El juego agrupa los impactos simultáneos. Los 19 efectos originales están en `effects/`. Puedes regenerar los WAV con `python3 tools/effects.py`, NumPy y SciPy.
+
+![Velocidad máxima en el tornillo](docs/max.png)
+
 ## Música
 
-Los ejecutables de Vértigo incluyen Neon Apocalypse – J.B – Mix en Oso Ácido y Sol de Sal, y Chroma Velocity en Pulso Polar y Flíper Lunar. La iluminación responde a la energía de las frecuencias graves. Los MP3 y sus curvas de energía son archivos locales excluidos de Git. Puedes abrir el proyecto sin ellos. Para usar otros temas, arrastra un MP3 u OGG al menú de cada circuito en escritorio. El tema que importes tendrá prioridad.
+Los ejecutables de Pelotón incluyen Neon Apocalypse – J.B – Mix en Oso Ácido y Sol de Sal, y Chroma Velocity en Pulso Polar y Flíper Lunar. La iluminación responde a la energía de las frecuencias graves. Los MP3 y sus curvas de energía son archivos locales excluidos de Git. Puedes abrir el proyecto sin ellos. Para usar otros temas, arrastra un MP3 u OGG al menú de cada circuito en escritorio. El tema que importes tendrá prioridad.
 
 Si reemplazas los archivos locales `audio/sierra.mp3` y `audio/fundicion.mp3`, regenera las curvas antes de exportar con `python3 tools/pulses.py`. Necesitarás FFmpeg y NumPy. También puedes consultar las [propuestas para Suno](audio/SUNO.md).
 
@@ -87,9 +113,12 @@ godot --headless -s tests/race.gd
 godot --headless -s tests/flow.gd
 godot --headless -s tests/magnet.gd
 godot --headless -s tests/vertigo.gd
+godot --headless -s tests/party.gd
 godot --path .
 ```
 
+- `scripts/room.gd` gestiona las salas y las cámaras. `scripts/pilot.gd` separa las entradas de cada piloto. En LAN el anfitrión simula la carrera a 120 Hz y envía el estado a 30 Hz. Las entradas y los resultados viajan por un canal fiable.
+- `tests/party.gd` requiere UDP 28761 libre. Simula seis pilotos locales y conecta cinco clientes al anfitrión por la interfaz de bucle local. Verifica controles, trucos, desconexión, tiempos y revancha.
 - `scripts/course.gd` define las alturas, puentes, giros, muelles y cerezas de cada circuito. Cada muestra corresponde a cuatro píxeles de recorrido por el riel.
 - `scripts/racer.gd` contiene la física, las reglas de puntuación y el piloto automático.
 - `scripts/game.gd` gestiona los controles, el estado de carrera, la cámara y las repeticiones. `scripts/view.gd` dibuja el juego. `scripts/sound.gd` controla efectos y pistas importadas.

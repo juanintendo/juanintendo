@@ -36,6 +36,10 @@ func trick_input(id: int):
 	elif move!=id: second = id
 
 func button(code: int, device:=0):
+	if state==State.MENU and code==JOY_BUTTON_BACK:
+		party.device = device
+		party.enter()
+		return
 	if state==State.RACE and code==JOY_BUTTON_DPAD_UP:
 		key(KEY_F)
 		return
@@ -61,10 +65,14 @@ func button(code: int, device:=0):
 var before_pause := State.RACE
 var brake_finger := -1
 var coast := 0.0
-var shake := 0.0
-var camera_offset := Vector2(150,151)
+const Room = preload("res://scripts/room.gd")
+
+func _exit_tree():
+	if party and party.net: party.net.close()
 
 func _ready():
+	sound = Sound.new()
+	party = Room.new(self)
 	load_art()
 	add_child(sound)
 	get_window().files_dropped.connect(drop_song)
@@ -86,6 +94,9 @@ func begin():
 	track_time = 0.0
 	camera_floor = 0
 	shake = 0
+	slipstream = 0.
+	sonic_ring = 0.
+	top_speed = false
 	camera_offset = Vector2(150,151)
 	cam = -camera_offset
 	player = Racer.new()
@@ -134,10 +145,14 @@ func pause():
 	special = false
 
 func _notification(what: int):
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and state in [State.RACE,State.COUNT]:
-		pause()
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if party and party.phase==Room.Phase.RUN and not party.net: party.paused = true
+		elif state in [State.RACE,State.COUNT]: pause()
 
 func key(k: int):
+	if state==State.MENU and k==KEY_N and party.phase==Room.Phase.OFF:
+		party.enter()
+		return
 	if k == KEY_M:
 		sound.toggle()
 		saves.set_value("prefs","mute",sound.muted)
@@ -201,7 +216,8 @@ func key(k: int):
 func pointer(at: Vector2, finger: int):
 	match state:
 		State.MENU:
-			if at.y>=246:
+			if at.x>=378 and at.y<38: key(KEY_N)
+			elif at.y>=246:
 				if at.x<80: key(KEY_B)
 				elif at.x<160: key(KEY_TAB)
 				elif at.x<236: key(KEY_H)
@@ -244,6 +260,9 @@ func pointer(at: Vector2, finger: int):
 					trick_input(7 if slot==8 else slot-2)
 
 func _input(e: InputEvent):
+	if party.phase!=Room.Phase.OFF:
+		party.handle(e)
+		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		pad = false
 		touch = false
@@ -267,56 +286,12 @@ func _input(e: InputEvent):
 			if front_finger==0: front_finger = -1
 			if back_finger==0: back_finger = -1
 
-func fx(id: String):
-	sound.play(id)
-	if id=="crash": shake = .17
-	if id=="return": trail.clear()
-	if id not in ["spring","boost","crash","land","jump","fruit","return","jet","slow"]:
-		return
-	var tint := RED if id=="crash" else (BLUE if id=="fruit" else YELLOW)
-	for i in (17 if id in ["crash","boost"] else 5):
-		particles.append({
-			"pos":cart_at(player.x,player.y,player.grounded),
-			"vel":Vector2(randf_range(-139,92),randf_range(-129,-23)),
-			"color":tint if i%2 else WHITE,"life":randf_range(.13,.35)
-		})
-
-func update_fx(dt: float):
-	for i in range(particles.size()-1,-1,-1):
-		var p := particles[i]
-		p.life -= dt
-		p.pos += p.vel*dt
-		p.vel.y += 330*dt
-		if p.life <= 0:
-			particles.remove_at(i)
-	trail.append(cart_at(player.x,player.y,player.grounded))
-	if trail.size()>26:
-		trail.pop_front()
-	# Follow arc distance, anticipating the tangent without rotating the horizon.
-	var foot := course.point(player.x)
-	var ahead := course.point(player.x+104)-foot
-	var airborne := clampf(foot.y-player.y-70,0,240)
-	var offset := Vector2(92-.87*ahead.x,clampf(-ahead.y*.38,-42,33)+airborne)
-	if not player.grounded: offset.y = maxf(airborne,offset.y)
-	if course.ceiling(player.x):
-		offset.y = -31-airborne-clampf(ahead.y*.35,-28,28)
-	for marker in course.portals:
-		var frame := 1.0-smoothstep(220,710,absf(marker-player.x))
-		offset.y += frame*(44 if course.stage in [0,3] else 21)
-	var target := Vector2(150,151)+offset
-	camera_offset = camera_offset.lerp(target,1-exp(-dt*12))
-	if course.ceiling(player.x):
-		camera_offset.y = minf(camera_offset.y,207-(foot.y-player.y))
-	else:
-		camera_offset.y = maxf(camera_offset.y,foot.y-player.y+62)
-	camera_floor = clampf((foot.y-camera_offset.y+151)*.26,-90,90)
-	cam = foot-camera_offset
-	if shake>0:
-		shake -= dt
-		cam += Vector2(randf_range(-2,2),randf_range(-2,2))
-	cam = cam.round()
-
 func _physics_process(dt: float):
+	if party.phase!=Room.Phase.OFF:
+		clock += dt
+		party.tick(dt)
+		return
+	sound.mix_drive(dt,player.vx/Racer.BLAST if state==State.RACE else 0.,player.grounded,course.roll(player.x)!=0)
 	if state==State.PAUSE:
 		return
 	clock += dt

@@ -14,58 +14,88 @@ func kick() -> float:
 	var frame := int(music.get_playback_position()*60)
 	return float(envelope[clampi(frame,0,envelope.size()-1)])/255.
 
+const FX := ["click","fruit","tick","go","jump","spring","counter","trick","land",
+	"crash","boost","jet","return","slow","finish","sonic"]
+var layers := {}
+var last := {}
+var audio_time := 0.
+var peak := false
+var running := false
+
 func _ready():
-	for i in 8:
+	# One shared safety ceiling for music, continuous noise and simultaneous impacts.
+	if AudioServer.get_bus_effect_count(0)==0:
+		var limiter := AudioEffectHardLimiter.new()
+		limiter.ceiling_db = -1.5
+		AudioServer.add_bus_effect(0,limiter)
+	for i in 12:
 		var channel := AudioStreamPlayer.new()
 		add_child(channel)
 		channels.append(channel)
 	add_child(music)
-	music.volume_db = -5
-	# Short, non-musical cues. No backing track is synthesized.
-	cue("click", .07, 850, 370, .09)
-	cue("fruit", .18, 660, 1770, .04)
-	cue("tick", .12, 550, 525, .02)
-	cue("go", .30, 980, 1020, .04)
-	cue("jump", .14, 220, 840, .13)
-	cue("spring", .24, 145, 1280, .09)
-	cue("counter",.34,290,1880,.24)
-	cue("trick", .095, 740, 1520, .18)
-	cue("land", .09, 168, 45, .55)
-	cue("crash", .31, 155, 32, .94)
-	cue("boost", .39, 78, 620, .43)
-	cue("jet", .48, 120, 1440, .35)
-	cue("return", .23, 365, 1010, .12)
-	cue("slow", .32, 500, 60, .34)
-	cue("finish", .55, 295, 1540, .19)
-
-func cue(id: String, secs: float, start: float, end: float, noise: float):
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = 22050
-	var count := int(secs * wav.mix_rate)
-	var data := PackedByteArray()
-	data.resize(count*2)
-	var phase := 0.0
-	for i in count:
-		var t := float(i)/count
-		phase += lerpf(start,end,t)*TAU/wav.mix_rate
-		var wave := lerpf(sin(phase) + .21*sin(phase*2),randf_range(-1,1),noise)
-		data.encode_s16(i*2, int(wave*minf(1, t*42)*(1-t)*8700))
-	wav.data = data
-	samples[id] = wav
+	music.volume_db = -6
+	for id in FX:
+		samples[id] = load("res://effects/"+id+".wav")
+	for id in ["wind","road","rail"]:
+		var voice := AudioStreamPlayer.new()
+		voice.stream = load("res://effects/"+id+".wav")
+		voice.volume_db = -80
+		add_child(voice)
+		layers[id] = voice
 
 func play(id: String):
-	if muted:
-		return
-	channels[slot].stream = samples[id]
-	channels[slot].play()
+	if muted or not samples.has(id): return
+	# Collapse coincident local events into one impact.
+	if audio_time-last.get(id,-1.)<.059: return
+	last[id] = audio_time
+	var voice: AudioStreamPlayer = channels[slot]
+	voice.stream = samples[id]
+	voice.pitch_scale = randf_range(.96,1.04) if id in ["jet","land","trick","jump","fruit"] else 1.
+	voice.volume_db = -3. if id in ["jet","boost","land"] else -1.
+	voice.play()
 	slot = (slot+1)%channels.size()
+
+var power := 0.
+var wheel := false
+var twist := false
+
+func mix_drive(dt: float, speed: float, grounded: bool, on_rail: bool):
+	audio_time += dt
+	power = clampf(speed,0.,1.)
+	wheel = grounded
+	twist = on_rail and grounded
+	if power>=.999 and not peak: play("sonic")
+	peak = power>=.999 or (peak and power>.92)
+
+# Update the three continuous voices once per picture, even on physics catch-up.
+func _process(dt: float):
+	if muted or power<=0:
+		if running:
+			for voice in layers.values(): voice.stop()
+		running = false
+		return
+	if not running:
+		for voice in layers.values():
+			voice.volume_db = -80
+			voice.play()
+		running = true
+	layer("wind",.31*power*power,.76+.55*power,dt)
+	layer("road",.27*power if wheel else 0.,.48+1.12*power,dt)
+	layer("rail",.34 if twist else 0.,.88+.67*power+.09*sin(audio_time*17),dt)
+
+func layer(id: String, level: float, pitch: float, dt: float):
+	var voice: AudioStreamPlayer = layers[id]
+	voice.pitch_scale = pitch
+	var amp := lerpf(db_to_linear(voice.volume_db),level,1.-exp(-16*dt))
+	voice.volume_db = linear_to_db(maxf(.0001,amp))
 
 func toggle():
 	muted = not muted
 	music.stream_paused = muted
-	if not muted:
-		play("click")
+	if muted:
+		for voice in channels: voice.stop()
+		mix_drive(0,0,false,false)
+	else: play("click")
 
 var notice_time := 0.0
 var notice := ""

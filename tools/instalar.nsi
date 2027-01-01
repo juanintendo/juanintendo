@@ -2,19 +2,19 @@ Unicode true
 RequestExecutionLevel user
 !include "MUI2.nsh"
 !include "x64.nsh"
-Name "Jodaracers Vértigo"
+Name "Jodaracers Pelotón"
 OutFile "../build/Instalar-Jodaracers.exe"
 InstallDir "$LOCALAPPDATA\Programs\Jodaracers"
 SetCompressor /SOLID zlib
 ShowInstDetails show
-VIProductVersion "0.7.0.0"
-VIAddVersionKey "ProductName" "Jodaracers Vértigo"
+VIProductVersion "0.8.0.0"
+VIAddVersionKey "ProductName" "Jodaracers Pelotón"
 VIAddVersionKey "FileDescription" "Instalador de Jodaracers"
-VIAddVersionKey "FileVersion" "0.7.0"
+VIAddVersionKey "FileVersion" "0.8.0"
 VIAddVersionKey "LegalCopyright" "Jodagráfica"
 !define APPKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Jodaracers"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TEXT "Vas a instalar Jodaracers Vértigo para tu usuario en $INSTDIR. Cierra el juego antes de continuar.$\r$\n$\r$\nSe añadirá un acceso directo al menú Inicio."
+!define MUI_WELCOMEPAGE_TEXT "Vas a instalar Jodaracers Pelotón para tu usuario en $INSTDIR. Cierra el juego antes de continuar.$\r$\n$\r$\nSe añadirá un acceso directo al menú Inicio."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Jodaracers.exe"
@@ -38,8 +38,8 @@ Section
   File "../JUGAR.txt"
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
   CreateShortcut "$SMPROGRAMS\Jodaracers.lnk" "$INSTDIR\Jodaracers.exe"
-  WriteRegStr HKCU "${APPKEY}" "DisplayName" "Jodaracers Vértigo"
-  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.7.0"
+  WriteRegStr HKCU "${APPKEY}" "DisplayName" "Jodaracers Pelotón"
+  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.8.0"
   WriteRegStr HKCU "${APPKEY}" "DisplayIcon" "$INSTDIR\Jodaracers.exe"
   WriteRegStr HKCU "${APPKEY}" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
   WriteRegDWORD HKCU "${APPKEY}" "NoModify" 1
