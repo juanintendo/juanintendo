@@ -84,7 +84,7 @@ func exercise():
 		c.traps.clear()
 		clean.vx=610.
 		clean.blast=.2
-		for i in 20000:
+		for i in 42000:
 			var before := clean.vx
 			clean.tick(DT,c,i*DT,1,false,-1)
 			if clean.vx<before:

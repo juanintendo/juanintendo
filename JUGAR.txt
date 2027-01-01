@@ -1,4 +1,4 @@
-JODARACERS   /   PELOTÓN   0.8.0
+JODARACERS   /   TINTA   0.9.0
 Jodagráfica
 
 Windows de 64 bits
@@ -100,3 +100,25 @@ Circuitos
 En estas puertas, mantén la rueda pegada a la pista para ganar 400 puntos
 e impulso. Puedes saltar si prefieres seguir un combo.
 Neon Apocalypse suena en 1 y 3. Chroma Velocity suena en 2 y 4.
+
+Nuevos circuitos musicales de Tinta
+
+5  Dame la cola    Los Chigüires Comestibles. Cinco bifurcaciones.
+6  Off the Rails   Bloques rojos y blancos. Tres bifurcaciones.
+
+Desde Oso Ácido pulsa izquierda una vez para el 6 y dos para el 5.
+Elige Exhibición con flecha abajo y pulsa Enter para ver el videoclip.
+
+La canción empieza al dar la salida. Mantén derecha desde la cuenta
+atrás. Las bandas de impulso suben el límite hasta 288 o 374 km/h.
+Mantén la misma dirección al entrar en un tornillo que te invierte.
+
+Cuando aparezca la bifurcación, pulsa salto para subir. Sigue sin saltar
+para bajar. Las rutas se cruzan y se unen sin cambiar de carril al azar.
+AIRE y ! avisan de un salto manual. Salta al entrar en la zona amarilla.
+En MUELLE deja la rueda en el piso y encadena trucos al salir disparado.
+Cruza los arcos sobre la rueda para pintar la cava y activar la estela.
+
+En una carrera limpia, la meta coincide con el remate de la canción.
+Si pierdes velocidad el tema sigue y puede repetirse. Las marcas de
+ritmo están diseñadas para el audio original de cada circuito.

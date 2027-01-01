@@ -12,6 +12,8 @@ const BUTTONS := {
 var saves := ConfigFile.new()
 var ghost := PackedVector2Array()
 var run := PackedVector2Array()
+var lines := PackedByteArray()
+var ghost_lines := PackedByteArray()
 var jump := false
 var move := -1
 var second := -1
@@ -102,6 +104,9 @@ func begin():
 	player = Racer.new()
 	cpu = Racer.new()
 	cpu.ai = true
+	if course.score and mode==Mode.SHOW:
+		cpu.x = -28.
+		cpu.show_partner = true
 	player.ai = mode==Mode.SHOW
 	player.show_pilot = player.ai
 	particles.clear()
@@ -120,9 +125,10 @@ func begin():
 	ghost_active = mode == Mode.TRIAL and not ghost.is_empty()
 	ghost_pos = Vector2.ZERO
 	run = PackedVector2Array([Vector2.ZERO])
+	lines = PackedByteArray([0])
+	ghost_lines = saves.get_value("vertigo/"+course.title,"routes",PackedByteArray())
 	sound.play("tick")
-	sound.song(course.stage)
-	if sound.music.stream: sound.music.seek(0)
+	sound.cue_grid(course.stage)
 
 func finish():
 	state = State.COAST
@@ -134,6 +140,7 @@ func finish():
 		is_record = true
 		saves.set_value("vertigo/"+course.title,"best",record)
 		saves.set_value("vertigo/"+course.title,"ghost",run)
+		saves.set_value("vertigo/"+course.title,"routes",lines)
 		saves.save(save_path)
 
 func pause():
@@ -292,6 +299,10 @@ func _physics_process(dt: float):
 		party.tick(dt)
 		return
 	sound.mix_drive(dt,player.vx/Racer.BLAST if state==State.RACE else 0.,player.grounded,course.roll(player.x)!=0)
+	if course.score:
+		if state==State.PAUSE: sound.sync_grid(track_time,true)
+		elif state==State.MENU: sound.leave_grid()
+		elif state==State.RACE and (sound.music.stream_paused or track_time==0): sound.sync_grid(track_time,false)
 	if state==State.PAUSE:
 		return
 	clock += dt
@@ -354,9 +365,11 @@ func _physics_process(dt: float):
 		var frame := track_time*20
 		if mode!=Mode.SHOW and frame>=run.size() and run.size()<12000:
 			run.append(Vector2(player.x,player.y))
+			lines.append(int(player.upper))
 		if ghost_active:
 			var idx := int(frame)
 			if idx+1<ghost.size():
+				ghost_upper = idx<ghost_lines.size() and ghost_lines[idx]!=0
 				ghost_pos = ghost[idx].lerp(ghost[idx+1],frame-idx)
 			else:
 				ghost_active = false
@@ -364,5 +377,9 @@ func _physics_process(dt: float):
 		if player.finish>=0:
 			finish()
 
+var last_check := -1.
 func _process(_delta: float):
+	if course.score and state==State.RACE and absf(track_time-last_check)>1.:
+		last_check = track_time
+		sound.sync_grid(track_time,false)
 	queue_redraw()

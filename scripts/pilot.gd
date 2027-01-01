@@ -15,8 +15,8 @@ const EVENTS := ["jump","trick","counter","land","crash","boost","jet","slow","s
 const FIELDS := ["x","y","vx","tilt","lean","wheel","grounded","spin","impact","stun",
 	"fall","recovery","shock","rollout","pitch","airtime","idle","phase","extra_phase",
 	"turbo","blast","cooldown","chain_time","finish","message_time","trick","extra",
-	"points","rolls","picked","chain","cherry","spring","twist_index","pulse","last_gate","perfect"]
-const STRIDE := 40
+	"points","rolls","picked","chain","cherry","spring","twist_index","pulse","last_gate","perfect","upper","ink","fall_duration"]
+const STRIDE := 43
 var r := Racer.new()
 var device := -1 # -1 and -2 are the two keyboard zones.
 var peer := 0
@@ -111,25 +111,30 @@ func append_state(buffer: PackedFloat32Array):
 func receive(buffer: PackedFloat32Array, index: int, course: Course):
 	var offset := index
 	net_x = clampf(buffer[offset],0.,course.length+8)
-	net_height = buffer[offset+1]-course.height(net_x)
+
 	for i in range(2,FIELDS.size()):
 		var key: String = FIELDS[i]
 		var value := buffer[offset+i]
-		if key=="grounded" or key=="perfect": r.set(key,bool(value))
-		elif i>=25: r.set(key,int(value))
+		if key=="grounded" or key=="perfect" or key=="upper": r.set(key,bool(value))
+		elif i>=25 and key not in ["ink","fall_duration"]: r.set(key,int(value))
 		else: r.set(key,value)
 	r.trick = clampi(r.trick,-1,Racer.TRICKS.size()-1)
 	r.extra = clampi(r.extra,-1,Racer.TRICKS.size()-1)
 	r.spring = clampi(r.spring,0,course.springs.size())
 	r.cherry = clampi(r.cherry,0,course.fruit.size())
 	r.twist_index = clampi(r.twist_index,0,course.twists.size())
-	r.vx = clampf(r.vx,0.,Racer.BLAST)
+	r.fall_duration = maxf(r.fall_duration,Racer.RETURN_TIME)
+	r.limit = course.score.cap(net_x) if course.score else Racer.BLAST
+	r.vx = clampf(r.vx,0.,r.limit)
+	course = course.line(r.upper)
+	net_height = buffer[offset+1]-course.height(net_x)
 	events |= int(buffer[offset+FIELDS.size()])
 	out = bool(buffer[offset+FIELDS.size()+1])
 	rank = clampi(int(buffer[offset+FIELDS.size()+2]),1,6)
 
 func interpolate(course: Course, dt: float):
 	# Smooth along the tube rather than through empty space on a hairpin.
+	course = course.line(r.upper)
 	var above := r.y-course.height(r.x)
 	var weight := 1.-exp(-dt*48.)
 	r.x = net_x if absf(r.x-net_x)>80 or r.finish>=0 else lerpf(r.x,net_x,weight)

@@ -1,6 +1,6 @@
 extends Node
 
-const FILES := ["sierra", "fundicion", "sal", "lunar"]
+const FILES := ["sierra", "fundicion", "sal", "lunar", "cola", "rails"]
 var samples := {}
 var channels: Array[AudioStreamPlayer] = []
 var slot := 0
@@ -91,7 +91,7 @@ func layer(id: String, level: float, pitch: float, dt: float):
 
 func toggle():
 	muted = not muted
-	music.stream_paused = muted
+	music.volume_db = -80 if muted else -6
 	if muted:
 		for voice in channels: voice.stop()
 		mix_drive(0,0,false,false)
@@ -115,7 +115,7 @@ func start_music(stream: AudioStream):
 	stream.set("loop",true)
 	music.stream = stream
 	music.play()
-	music.stream_paused = muted
+	music.volume_db = -80 if muted else -6
 
 func import_song(path: String, stage: int):
 	var ext := path.get_extension().to_lower()
@@ -149,6 +149,7 @@ func song(stage: int):
 	notice_time = 0
 	envelope.clear()
 	music.stop()
+	music.stream = null
 	playing = stage
 	var dirs := ["user://"]
 	if not OS.has_feature("web"):
@@ -161,7 +162,7 @@ func song(stage: int):
 				if stream:
 					start_music(stream)
 					return
-	var soundtrack: String = FILES[stage%2]
+	var soundtrack: String = FILES[stage if stage>=4 else stage%2]
 	for ext in ["ogg","mp3"]:
 		var rel := "res://audio/%s.%s" % [soundtrack,ext]
 		if ResourceLoader.exists(rel):
@@ -170,3 +171,26 @@ func song(stage: int):
 			if FileAccess.file_exists(data):
 				envelope = FileAccess.get_file_as_bytes(data)
 			return
+
+
+# Start on GO. The visual transport follows race time, never an input device.
+func cue_grid(stage: int):
+	song(stage)
+	if not music.stream: return
+	if stage>=4: music.stop()
+	else: music.seek(0)
+
+func sync_grid(seconds: float, frozen: bool):
+	if playing<4 or not music.stream: return
+	if frozen:
+		music.stream_paused = true
+		return
+	music.stream_paused = false
+	var expected := fposmod(seconds,music.stream.get_length())
+	if not music.playing: music.play(expected)
+	elif absf(music.get_playback_position()-expected)>.18: music.seek(expected)
+
+func leave_grid():
+	if playing<4 or not music.stream: return
+	music.stream_paused = false
+	if not music.playing: music.play()

@@ -14,6 +14,10 @@ const GRAVITY := 874.0
 const CRASH_TIME := .38
 const RETURN_TIME := .52
 
+var upper := false
+var fork := 0
+var ink := 0.
+var limit := BLAST
 var x := 0.0
 var y := 0.0 # contact patch
 var vx := 0.0
@@ -26,6 +30,7 @@ var lift := 0.0
 var lean := 0.0
 var lean_rate := 0.0
 var fall := 0.0
+var fall_duration := RETURN_TIME
 var recovery := 0.0
 var blast := 0.0
 var syrup := 0.0
@@ -79,12 +84,13 @@ var message := ""
 var message_time := 0.0
 var ai := false
 var show_pilot := false
+var show_partner := false
 var events: Array[String] = []
 
 func signal_event(what: String, caption: String = ""):
 	events.append(what)
 	if caption:
-		if what != "boost":
+		if what != "boost" and not (what=="jet" and chain_time>0):
 			style = ""
 			perfect = false
 		message = caption
@@ -118,7 +124,7 @@ func counterspin(locked: bool):
 	cooldown = COOLDOWN
 	spin_on_rail = locked and grounded
 	points += 350 if spin_on_rail else 150
-	vx = minf(BLAST,vx+(72 if spin_on_rail else 32))
+	vx = minf(limit,vx+(72 if spin_on_rail else 32))
 	turbo = maxf(turbo,.85)
 	signal_event("counter","ÓRBITA +350" if spin_on_rail else "CONTRA +150")
 
@@ -191,11 +197,39 @@ func land():
 	best_chain = maxi(best_chain, chain)
 	chain_time = 1.45
 	turbo = minf(3.0, turbo + .54*sequence.size() + minf(.4,chain*.05))
-	vx = minf(BLAST, vx + 44*sequence.size())
+	vx = minf(limit, vx + 44*sequence.size())
 	signal_event("boost", "X%d  +%d" % [chain, earned])
 	sequence.clear()
 
+func jam_pilot(track: Course):
+	# A clean demonstration uses the same jump, trick and landing rules.
+	if grounded:
+		if gap<track.gaps.size():
+			var d: float = track.gaps[gap].x-x
+			if d>0 and d<vx*.125:
+				if spring>=track.springs.size() or track.springs[spring]>track.gaps[gap].x:
+					jump_buffer = .09
+					return
+		if trap<track.traps.size():
+			var d := absi(track.traps[trap])-x
+			if d>0 and d<vx*.24 and (show_pilot or show_partner or trap%7!=5): jump_buffer = .1
+		if track.freestyle(x) and cherry<track.fruit.size():
+			var d: float = track.fruit[cherry]-x
+			if d>0 and d<vx*.3: jump_buffer = .1
+		if cooldown<=0 and twist_index<track.twists.size():
+			var span: Vector4 = track.twists[twist_index]
+			var t := (x-span.x)/absf(span.y)
+			if t>.31 and t<.41: counterspin(true)
+	elif trick==-1 and shock<=0 and spin<=0 and y<track.height(x)-5:
+		var id := [0,2,1,7,5,4,3][(gap+trap+cherry+sequence.size())%7] as int
+		var duration: float = DURATIONS[id]+.03
+		if y+vy*duration+.5*GRAVITY*duration*duration<track.height(x+vx*duration)-6:
+			queued = id
+
 func autopilot(track: Course):
+	if track.score:
+		jam_pilot(track)
+		return
 	if show_pilot and grounded and cooldown<=0 and twist_index<track.twists.size():
 		var span: Vector4 = track.twists[twist_index]
 		var along := (x-span.x)/absf(span.y)
@@ -246,7 +280,8 @@ func handle_gap(track: Course):
 	var hole: Vector2 = track.gaps[gap]
 	if x<hole.x: return
 	if y>track.height(x)+7 and coyote<=0 and vy>0:
-		fall = RETURN_TIME
+		fall_duration = maxf(RETURN_TIME,hole.y/track.score.cap(x)+.26) if track.score else RETURN_TIME
+		fall = fall_duration
 		falls += 1
 		crash()
 		stun = 0
@@ -273,8 +308,9 @@ func surfaces(track: Course):
 			if track.stage==3 and portal==1: launch(394,true)
 			points += 400
 			blast = 1.24
-			vx = minf(BLAST,maxf(480,vx+25))
-			signal_event("jet", ["OSO","ECO","MAREA","OVNI" if portal==0 else "FLÍPER"][track.stage]+" +400")
+			vx = minf(limit,maxf(480,vx+25))
+			if track.score: ink = 6.
+			signal_event("jet", ["OSO","ECO","MAREA","OVNI" if portal==0 else "FLÍPER","CMYK","BLOQUE"][track.stage]+" +400")
 		portal += 1
 	if jet<track.jets.size():
 		var start: float = track.jets[jet]
@@ -283,8 +319,8 @@ func surfaces(track: Course):
 			jets_hit += 1
 			blast = 1.12
 			syrup = 0
-			vx = maxf(475,vx)
-			signal_event("jet","¡A FONDO!")
+			vx = limit if track.score else maxf(475,vx)
+			if not events.has("jet"): signal_event("jet","¡A FONDO!")
 		elif x>start+152:
 			jet += 1
 	if trap<track.traps.size():
@@ -340,7 +376,7 @@ func screw(track: Course, jump: bool):
 		pulse = twist_index
 		rings += 1
 		points += 600 if spin>0 else 250
-		vx = minf(BLAST,vx+88) if spin>0 else maxf(vx,minf(562.,vx+24))
+		vx = minf(limit,vx+88) if spin>0 else maxf(vx,minf(562.,vx+24))
 		blast = .74
 		signal_event("jet","VÓRTICE +600" if spin>0 else "PULSO +250")
 	if t>=1:
@@ -368,9 +404,24 @@ func request_trick(action: int):
 	else:
 		queued = action
 
+func junction(track: Course, jump: bool):
+	if fork>=track.forks.size(): return
+	var span := track.forks[fork]
+	if x>=span.y:
+		fork += 1
+		upper = false
+	elif x>=span.x-maxf(270.,vx)*1.3 and x<=span.x+8:
+		if ai or jump:
+			upper = (show_pilot == (fork%2==0)) if ai else true
+
 func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool, action: int, second: int = -1, shoulder: int = 0, special: bool = false):
 	events.clear()
 	if finish>=0: return
+	if track.score:
+		ink = maxf(0,ink-dt)
+		junction(track,jump)
+		track = track.line(upper)
+		limit = track.score.cap(x)
 	message_time = maxf(0,message_time-dt)
 	spin = maxf(0,spin-dt)
 	cooldown = maxf(0,cooldown-dt)
@@ -393,6 +444,15 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 		last_trick = -1
 	var angle := track.angle_at(x)
 	var locked := track.roll(x)!=0
+	if fork<track.forks.size():
+		var span := track.forks[fork]
+		if x>=span.x and x<=span.y:
+			locked = true
+			if not grounded and x>span.x+200:
+				if phase<.86: trick = -1
+				if extra_phase<.86: extra = -1
+				land()
+				y = track.height(x)
 	if special: counterspin(locked)
 	if ai: autopilot(track)
 	if jump: jump_buffer = .115
@@ -400,7 +460,7 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 	rollout = maxf(0,rollout-dt)
 	if grounded and jump_buffer<=0 and not locked and spin<=0 and action==4 and rollout<=0 and stun<=0:
 		rollout = .36
-		vx = minf(BLAST,vx+35)
+		vx = minf(limit,vx+35)
 		signal_event("trick","ROLLOUT")
 	if not grounded or jump_buffer>0:
 		request_trick(action)
@@ -422,12 +482,20 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 	var acceleration := 412.0 if grounded else 172.0
 	if blast>0: acceleration = 1210
 	if throttle<0: acceleration = 770
-	vx = move_toward(vx,clampf(target,0,BLAST),dt*acceleration)
+	vx = move_toward(vx,clampf(target,0,limit),dt*acceleration)
 	if grounded and throttle>0 and stun<=0 and syrup<=0:
 		var dive := maxf(0,sin(angle))
 		vx = maxf(vx,minf(530.,vx+dive*dt*87))
 	var prev := x
 	x += vx*dt
+	if track.score and throttle>0 and stun<=0:
+		# Velocity changes on the beat of a gear shift, never on a down-slope.
+		var next := track.score.cap(x)
+		if (prev<88. and x>=88.) or next>limit:
+			limit = next
+			vx = next
+			blast = 1.2
+			signal_event("jet","¡FULL MECHA!")
 	wheel = fmod(wheel+vx*dt/9.3,TAU)
 	var ground := track.height(x)
 	if grounded:

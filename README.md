@@ -1,10 +1,31 @@
-# Jodaracers · Pelotón 0.8.0
+# Jodaracers · Tinta 0.9.0
 
 Carreras de cavas EFE y Tío Rico sobre una rueda en Godot 4.7.2. Cada bando conserva su acabado original y ofrece cinco variantes de color. La elección es visual y ambos usan la misma física.
 
-**[Descarga Pelotón para Windows y Linux](https://github.com/juanintendo/juanintendo/releases/tag/v0.8.0-peloton)**
+**[Descarga Tinta para Windows y Linux](https://github.com/juanintendo/juanintendo/releases/tag/v0.9.0-tinta)**
 
-![Carrera a contraluz sobre el agua en Sol de Sal](docs/sal.jpg)
+![El cantante de Los Chigüires Comestibles y las estelas de tinta](docs/cola.png)
+
+## Dos circuitos musicales
+
+Desde Oso Ácido, pulsa **← dos veces** para Dame la cola o **← una vez** para Off the Rails. Para ver a los pilotos automáticos pulsa ↓ y Enter. Para correr, da la salida con Enter y mantén derecha durante la cuenta atrás.
+
+| Circuito | Llegada limpia | Máxima | Cruces | Tornillos | Saltos sobre huecos |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dame la cola | 4:41,31 | 288 km/h | 5 | 30 | 16 |
+| Off the Rails | 2:03,47 | 374 km/h | 3 | 23 | 12 |
+
+En **Dame la cola** atraviesa el arco sobre la rueda para pintar la cava durante seis segundos. La banda toca entre discos y separaciones de color. En **Off the Rails** los músicos, cohetes y paletas están animados cuadro a cuadro sobre una retícula de bloques.
+
+![El grupo en bloques de Off the Rails](docs/rails.png)
+
+- **Bifurcación** · Pulsa salto durante el aviso para subir o conserva el contacto con la pista para bajar. Las dos rutas tienen la misma longitud. Pasan una sobre otra y vuelven a unirse. Puedes ver al otro piloto en el cruce en Duelo, Exhibición, pantalla dividida y LAN.
+- **Aire** · Los chevrones marcan la salida. Entra en el amarillo del indicador y salta. El signo de admiración avisa de púas y jarabe. Sobre un muelle deja que la pista te lance y aprovecha el vuelo para hacer trucos.
+- **MAX+** · Los aceleradores de la canción suben el límite de velocidad por etapas. Mantén la dirección al entrar en un tornillo. Si la sueltas, mira la flecha al salir.
+
+![Rutas que se cruzan en Dame la cola](docs/cruce.png)
+
+Las canciones arrancan con la salida. La pista se construye a partir del pulso, cerca de 128 BPM y 99 BPM a doble tiempo respectivamente. Las metas se alinean con los remates musicales y dejan unos segundos de audio al cruzar. Si fallas, la canción sigue su curso. La latencia del dispositivo puede cambiar lo que oyes.
 
 ## Pelotón para dos a seis
 
@@ -34,8 +55,10 @@ En WASD usa J y K para mortales, L para la cava, I para Z flip, U para roll, O p
 | Pulso Polar | 6,016 km | Entre dos bobinas animadas |
 | Sol de Sal | 4,872 km | Bajo las costillas de un fósil en la costa |
 | Flíper Lunar | 5,172 km | Por el haz del platillo y después entre las paletas |
+| Dame la cola | 19,524 km | Bajo los arcos CMYK |
+| Off the Rails | 11,009 km | Bajo las columnas de ignición |
 
-Deja la rueda apoyada al cruzar el centro de cada paso y ganarás 400 puntos e impulso. Las paletas de Flíper Lunar también te lanzan al aire. Las zonas de práctica alternan entre rectas de entrada, techos y salidas de curvas. Las simulaciones de carrera duraron entre 1 min 24 s y 1 min 58 s.
+Deja la rueda apoyada al cruzar el centro de cada paso y ganarás 400 puntos e impulso. Las paletas de Flíper Lunar también te lanzan al aire. Las zonas de práctica alternan entre rectas de entrada, techos y salidas de curvas. En los cuatro circuitos clásicos las simulaciones duraron entre 1 min 24 s y 1 min 58 s.
 
 ![Puerta de gomita de Oso Ácido](docs/oso.jpg)
 
@@ -47,7 +70,7 @@ Deja la rueda apoyada al cruzar el centro de cada paso y ganarás 400 puntos e i
 
 En Windows x64, extrae el ZIP. Ejecuta `Jodaracers.exe` para jugar o `Instalar-Jodaracers.exe` para tenerlo en Inicio. El instalador solo afecta al usuario actual. Los binarios de prueba no tienen firma digital. En Linux, extrae el ZIP y ejecuta `Jodaracers.x86_64`. Si se perdió el permiso, usa `chmod +x Jodaracers.x86_64`. Para la edición HTML usa un navegador reciente con WebGL 2 y DecompressionStream. Si el navegador bloquea los archivos locales, ejecuta `python3 -m http.server 7711 --bind 127.0.0.1` en la carpeta del HTML y ábrelo desde ese servidor.
 
-Usa ← y → en el menú para elegir uno de los cuatro circuitos. En **Duelo CPU** gana quien cruza antes. En **Crono** corres contra el fantasma de tu mejor tiempo en ese circuito, registrado en Duelo CPU o Crono. Pelotón conserva las marcas de Vértigo. Las carreras multijugador se puntúan aparte.
+Usa ← y → en el menú para elegir uno de los seis circuitos. En **Duelo CPU** gana quien cruza antes. En **Crono** corres contra el fantasma de tu mejor tiempo en ese circuito, registrado en Duelo CPU o Crono. Tinta conserva las marcas de Vértigo. Las carreras multijugador se puntúan aparte.
 
 | Acción | Teclado | Mando tipo Xbox |
 | --- | --- | --- |
@@ -99,9 +122,9 @@ Las líneas siguen la tangente de la pista y la estela aumenta con la velocidad.
 
 ## Música
 
-Los ejecutables de Pelotón incluyen Neon Apocalypse – J.B – Mix en Oso Ácido y Sol de Sal, y Chroma Velocity en Pulso Polar y Flíper Lunar. La iluminación responde a la energía de las frecuencias graves. Los MP3 y sus curvas de energía son archivos locales excluidos de Git. Puedes abrir el proyecto sin ellos. Para usar otros temas, arrastra un MP3 u OGG al menú de cada circuito en escritorio. El tema que importes tendrá prioridad.
+Los ejecutables de Tinta incluyen Dame la cola y Off the Rails en los dos nuevos circuitos, Neon Apocalypse – J.B – Mix en Oso Ácido y Sol de Sal, y Chroma Velocity en Pulso Polar y Flíper Lunar. La iluminación responde a la energía de las frecuencias graves. Los MP3 y sus curvas de energía son archivos locales excluidos de Git. Puedes abrir el proyecto sin ellos. Para usar otros temas, arrastra un MP3 u OGG al menú de cada circuito en escritorio. El tema que importes tendrá prioridad.
 
-Si reemplazas los archivos locales `audio/sierra.mp3` y `audio/fundicion.mp3`, regenera las curvas antes de exportar con `python3 tools/pulses.py`. Necesitarás FFmpeg y NumPy. También puedes consultar las [propuestas para Suno](audio/SUNO.md).
+Para reconstruir la edición con música, coloca los cuatro audios autorizados en `audio/` con los nombres `sierra.mp3`, `fundicion.mp3`, `cola.mp3` y `rails.mp3`. Regenera las curvas antes de exportar con `python3 tools/pulses.py`. Necesitarás FFmpeg y NumPy. También puedes consultar las [propuestas para Suno](audio/SUNO.md).
 
 ## Desarrollo
 
@@ -113,17 +136,20 @@ godot --headless -s tests/race.gd
 godot --headless -s tests/flow.gd
 godot --headless -s tests/magnet.gd
 godot --headless -s tests/vertigo.gd
+godot --headless -s tests/concert.gd
 godot --headless -s tests/party.gd
 godot --path .
 ```
 
+- `scripts/score.gd` fija los segundos de referencia y convierte cada pulso en distancia, integrando los cambios de velocidad. `tests/concert.gd` verifica los empalmes, pendientes opuestas, muestras LAN y desvío de todos los pulsos de una pasada limpia por ambas rutas.
+- `scripts/concert.gd` y `scripts/concert.gdshader` componen la escenografía. `tools/press_art.py` genera los bloques y rótulos con Pillow, DejaVu Sans y Noto Sans CJK. Los cuatro retratos de `art/banda.png` forman una lámina original generada para este juego.
 - `scripts/room.gd` gestiona las salas y las cámaras. `scripts/pilot.gd` separa las entradas de cada piloto. En LAN el anfitrión simula la carrera a 120 Hz y envía el estado a 30 Hz. Las entradas y los resultados viajan por un canal fiable.
 - `tests/party.gd` requiere UDP 28761 libre. Simula seis pilotos locales y conecta cinco clientes al anfitrión por la interfaz de bucle local. Verifica controles, trucos, desconexión, tiempos y revancha.
 - `scripts/course.gd` define las alturas, puentes, giros, muelles y cerezas de cada circuito. Cada muestra corresponde a cuatro píxeles de recorrido por el riel.
 - `scripts/racer.gd` contiene la física, las reglas de puntuación y el piloto automático.
 - `scripts/game.gd` gestiona los controles, el estado de carrera, la cámara y las repeticiones. `scripts/view.gd` dibuja el juego. `scripts/sound.gd` controla efectos y pistas importadas.
 - `art/` contiene gráficos listos para usar. Los scripts para regenerarlos están en `tools/`. Consulta [el proceso de animación](ESTUDIO.md).
-- `tests/race.gd` compara cinco estrategias en cada pista y comprueba frenado, rebote, caída y continuidad de los puentes. `tests/flow.gd` comprueba los selectores, la órbita de la rueda en los 66 tornillos y la presencia de paredes verticales. Completa los cuatro circuitos, reproduce los fantasmas y verifica que Exhibición preserve los récords usando un archivo temporal propio. `tests/magnet.gd` verifica los botones del mando mediante llamadas simuladas, los dos ejes de giro, la dirección al salir del techo, el reposo y las acrobacias. `tests/vertigo.gd` comprueba la conservación de velocidad, la duración de vuelo según el botón, los saltitos de espera, el contragiro y la recarga en los cuatro circuitos.
+- `tests/race.gd` compara cinco estrategias en cada pista y comprueba frenado, rebote, caída y continuidad de los puentes. `tests/flow.gd` comprueba los selectores, la órbita de la rueda en los 119 tornillos y la presencia de paredes verticales. Completa los seis circuitos, reproduce los fantasmas y verifica que Exhibición preserve los récords usando un archivo temporal propio. `tests/magnet.gd` verifica los botones del mando mediante llamadas simuladas, los dos ejes de giro, la dirección al salir del techo, el reposo y las acrobacias. `tests/vertigo.gd` comprueba la conservación de velocidad, la duración de vuelo según el botón, los saltitos de espera, el contragiro y la recarga en los seis circuitos.
 
 Para generar los binarios instala las plantillas oficiales de Godot 4.7.2 y ejecuta desde la raíz en una terminal Bash.
 

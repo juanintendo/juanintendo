@@ -38,6 +38,7 @@ var pad := false
 var touch := false
 var ghost_pos := Vector2.ZERO
 var ghost_active := false
+var ghost_upper := false
 var camera_floor := 0.0
 var shake := 0.0
 var camera_offset := Vector2(150,151)
@@ -59,12 +60,18 @@ func fx(id: String):
 	var tint := RED if id=="crash" else (BLUE if id=="fruit" else YELLOW)
 	for i in (17 if id in ["crash","boost"] else 5):
 		particles.append({
-			"pos":cart_at(player.x,player.y,player.grounded),
+			"pos":cart_at(player.x,player.y,player.grounded,player.upper),
 			"vel":Vector2(randf_range(-139,92),randf_range(-129,-23)),
 			"color":tint if i%2 else WHITE,"life":randf_range(.13,.35)
 		})
 
 func update_fx(dt: float):
+	var base := course
+	course = base.line(player.upper)
+	follow(dt)
+	course = base
+
+func follow(dt: float):
 	var speed := player.vx/Racer.BLAST if player.finish<0 else 0.
 	slipstream = lerpf(slipstream,smoothstep(.55,1.,speed),1.-exp(-dt*13.))
 	if speed>=.999 and not top_speed: sonic_ring = .36
@@ -78,8 +85,9 @@ func update_fx(dt: float):
 		if p.life <= 0:
 			particles.remove_at(i)
 	trail.append(cart_at(player.x,player.y,player.grounded))
-	if trail.size()>26:
+	if trail.size()>(34 if player.ink>0 else 26):
 		trail.pop_front()
+	if player.ink<=0 and trail.size()>26: trail.pop_front()
 	# Follow arc distance, anticipating the tangent without rotating the horizon.
 	var foot := course.point(player.x)
 	var ahead := course.point(player.x+104)-foot
@@ -142,6 +150,9 @@ func time_text(t: float) -> String:
 var team := 0
 var carts: Array[Sprite2D] = []
 var sky := ColorRect.new()
+const Concert = preload("res://scripts/concert.gd")
+var concert := Concert.new()
+var original_sky: ShaderMaterial
 var projections: Array[Sprite2D] = []
 var lane_mesh := ArrayMesh.new()
 var eclipse := 0.0
@@ -154,7 +165,8 @@ func load_art():
 	sky.size = Vector2(480,270)
 	sky.show_behind_parent = true
 	sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sky.material = ShaderMaterial.new()
+	original_sky = ShaderMaterial.new()
+	sky.material = original_sky
 	sky.material.shader = preload("res://scripts/prism.gdshader")
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -209,6 +221,7 @@ func show_cart(slot: int, pos: Vector2, width: float, angle: float, frame: int, 
 	mat.set_shader_parameter("ghost",opacity)
 	mat.set_shader_parameter("back",false)
 	mat.set_shader_parameter("racing",not big)
+	mat.set_shader_parameter("print_ink",0.)
 
 func picture(id: String,pos: Vector2,w: float,rot:=0.0,tint:=Color.WHITE):
 	draw_set_transform_matrix(Transform2D(rot,pos))
@@ -238,7 +251,12 @@ func menu():
 	glint(Vector2(443,45),9,WHITE)
 	glint(Vector2(268,47),9,INK)
 	glint(Vector2(268,47),6,WHITE)
-	picture(["gate","pin","fruit","saucer"][course.stage],Vector2(450,161+bob*2),82,.34)
+	if course.score:
+		for i in 4:
+			slab(251+i*36,167,40,9,(Concert.RED if course.stage==5 else Concert.PLATES)[i])
+		label(328,182,"LOS CHIGÜIRES" if course.stage==4 else "ROCK / 198",WHITE,1,1,1)
+	else:
+		picture(["gate","pin","fruit","saucer"][course.stage],Vector2(450,161+bob*2),82,.34)
 	picture("fruit",Vector2(241,140-bob*2),38,-.31)
 	slab(28,9,175,15,INK)
 	label(116,13,"JODAGRÁFICA PRESENTA",WHITE,1,1,2)
@@ -265,7 +283,7 @@ func menu():
 	rect(0,192,480,78,INK)
 	for i in 24:
 		rect(i*20,192,20,3,[RED,YELLOW,BLUE,WHITE][i%4])
-	label(15,204,"CIRCUITO 0%d / 04" % (course.stage+1),BLUE)
+	label(15,204,"CIRCUITO 0%d / 06" % (course.stage+1),BLUE)
 	label(192,204,"%.1f KM" % (course.length/10000.0),DIM,1,2)
 	label(15,220,course.title,WHITE,2)
 	label(177,220,"< >",YELLOW,2,1)
@@ -528,14 +546,16 @@ func scenery():
 
 func speed_lines():
 	# Tangent-aligned streaks keep the middle of the rail clear even on a wall.
-	var tangent := Vector2.from_angle(course.angle_at(player.x))
+	var lane: Course = course.line(player.upper)
+	var tangent := Vector2.from_angle(lane.angle_at(player.x))
 	var side := tangent.orthogonal()
-	var center := cart_at(player.x,player.y,player.grounded)-cam
+	var center := cart_at(player.x,player.y,player.grounded,player.upper)-cam
 	for i in 38:
 		var depth := float((i*37)%43)/43.
 		var ahead := fposmod(119.*i-player.x*(.7+depth),780.)-390.
 		var start := center+tangent*ahead+side*(64.+depth*178.)*(1 if i%2 else -1)
 		var tint: Color = [BLUE,WHITE,RED][i%3].lerp(AMBER,sunset)
+		if course.score: tint = (Concert.RED if course.stage==5 else Concert.PLATES)[i%4]
 		var end := start+tangent*(13.+47.*depth)*slipstream
 		draw_line(start,end,Color(tint,(.25+.49*depth)*slipstream),1.+depth)
 		if top_speed and i%3==0: draw_line(end,end+tangent*12.,WHITE,1.)
@@ -543,7 +563,7 @@ func speed_lines():
 	for y in [0,267]:
 		for i in 10:
 			var x := fposmod(i*54.-clock*292,540.)-54.
-			slab(x,y,51,3,[BLUE.lerp(AMBER,sunset),YELLOW,RED][i%3],4)
+			slab(x,y,51,3,(Concert.RED if course.stage==5 else Concert.PLATES)[i%4] if course.score else [BLUE.lerp(AMBER,sunset),YELLOW,RED][i%3],4)
 	if sonic_ring>0:
 		var u := 1.-sonic_ring/.36
 		for j in 2:
@@ -557,19 +577,21 @@ func roll_pose(angle: float) -> int:
 
 # The wheel follows the surface of a solid cylinder. Project the radius onto
 # the local normal, not onto world Y. The depth coordinate selects the far side.
-func cart_at(x: float,y: float,grounded:=true) -> Vector2:
-	var p := course.point(x)
+func cart_at(x: float,y: float,grounded:=true,upper:=false) -> Vector2:
+	var lane: Course = course.line(upper)
+	var p := lane.point(x)
 	if not grounded:
-		if course.ceiling(x): return Vector2(p.x,2*p.y-y+REST)
+		if lane.ceiling(x): return Vector2(p.x,2*p.y-y+REST)
 		return Vector2(p.x,y-REST)
-	var theta := course.roll(x)
-	return p+course.normal(x)*((HALF+REST)*cos(theta)-HALF)
+	var theta := lane.roll(x)
+	return p+lane.normal(x)*((HALF+REST)*cos(theta)-HALF)
 
 func axis(x: float) -> Vector2:
 	return course.point(x)-course.normal(x)*HALF
 
 var lane_stage := -1
 func build_lane():
+	if course.score: return
 	var vertices := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	for x in range(-512,int(course.length)+512,Course.STEP):
@@ -625,17 +647,20 @@ func flag(x: float):
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func road():
-	if lane_stage!=course.stage: build_lane()
-	var run := PackedVector2Array()
-	for x in range(floori(player.x/8.0)*8-648,ceili(player.x)+780,8):
-		var hole := course.gap_at(x)
-		if hole or x>player.x+771:
-			if run.size()>1:
-				draw_polyline(run,Color("9f48fd52").lerp(Color("ffbe5b99"),sunset),19,true)
-				draw_polyline(run,INK,15,true)
-			run.clear()
-		elif not hole: run.append(axis(x)-cam)
-	draw_mesh(lane_mesh,images["lane"+str(course.stage%2)],Transform2D(0,-cam),Color.WHITE.lerp(Color("170d19"),sunset))
+	if course.score:
+		concert.road(self,course)
+	else:
+		if lane_stage!=course.stage: build_lane()
+		var run := PackedVector2Array()
+		for x in range(floori(player.x/8.0)*8-648,ceili(player.x)+780,8):
+			var hole := course.gap_at(x)
+			if hole or x>player.x+771:
+				if run.size()>1:
+					draw_polyline(run,Color("9f48fd52").lerp(Color("ffbe5b99"),sunset),19,true)
+					draw_polyline(run,INK,15,true)
+				run.clear()
+			elif not hole: run.append(axis(x)-cam)
+		draw_mesh(lane_mesh,images["lane"+str(course.stage%2)],Transform2D(0,-cam),Color.WHITE.lerp(Color("170d19"),sunset))
 	for span: Vector4 in course.twists:
 		if player.x<span.x-700 or player.x>span.x+absf(span.y)+480: continue
 		if absf(span.z)==180:
@@ -660,9 +685,9 @@ func road():
 		if absf(start-player.x)>650: continue
 		for j in 10:
 			place(start+j*15)
-			rect(-1,-1,16,14,Color("17fca5").lerp(AMBER,sunset))
+			rect(-1,-1,16,14,(Concert.RED[j%4] if course.stage==5 else Concert.PLATES[j%4]) if course.score else Color("17fca5").lerp(AMBER,sunset))
 			var k := int(clock*25)%10
-			draw_polyline(PackedVector2Array([Vector2(3,0),Vector2(10,6),Vector2(3,12)]),WHITE if j==k else INK,3)
+			draw_polyline(PackedVector2Array([Vector2(3,0),Vector2(10,6),Vector2(3,12)]),WHITE if j==k or (course.score and j%4==3) else INK,3)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 	for gx in course.springs:
 		if absf(gx-player.x)>560: continue
@@ -696,7 +721,7 @@ func road():
 			rect(-3,-1,6,14,RED)
 			for j in 3: rect(-3,1+4*j,6,2,WHITE)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
-		for j in 8:
+		for j in (0 if course.score else 8):
 			var t := j/7.0
 			draw_circle(course.point(hole.x+t*hole.y)-cam-Vector2(0,13+45*sin(PI*t)),1.6,Color(YELLOW,.74))
 	for i in range(player.cherry,course.fruit.size()):
@@ -747,6 +772,12 @@ func spin_trails(spot: Vector2, r: Racer, roll: float):
 		glint(line[0],4*glow+.2,hue)
 
 func rider(r: Racer, other: bool, number: int = -1):
+	var main := course
+	course = main.line(r.upper)
+	draw_rider(r,other,number)
+	course = main
+
+func draw_rider(r: Racer, other: bool, number: int):
 	var spot := cart_at(r.x,r.y,r.grounded)-cam
 	if spot.x< -48 or spot.x>528 or spot.y< -56 or spot.y>330: return
 	var t := smoothstep(0,1,r.phase)
@@ -761,7 +792,7 @@ func rider(r: Racer, other: bool, number: int = -1):
 		var axle := Vector2.DOWN*(CART_SIZE*.64/4.42)
 		spot += axle.rotated(r.tilt)-axle.rotated(angle)
 	if r.fall>0:
-		var u := 1-r.fall/Racer.RETURN_TIME
+		var u := clampf(1.-r.fall/r.fall_duration,0.,1.)
 		spot += Vector2(u*42,u*u*244)
 		angle += TAU*u*1.32
 	elif r.stun>0:
@@ -806,19 +837,39 @@ func rider(r: Racer, other: bool, number: int = -1):
 			var at := spot+nose+d*(10+j*8)
 			var n := d.orthogonal()*4
 			draw_polyline(PackedVector2Array([at-d*4-n,at,at-d*4+n]),YELLOW if int(r.idle*7)%3==j else BLUE,2)
-	if not other and (r.turbo>0 or r.blast>0 or roll!=0 or slipstream>.35) and trail.size()>1:
+	if course.score and r.ink>0 and r.vx>160:
+		var colors := Concert.RED if course.stage==5 else Concert.PLATES
+		var points: Array[Vector2] = []
+		if not other: points = trail
+		if other:
+			for i in 18:
+				var pos := r.x-(17-i)*r.vx/120.
+				points.append(cart_at(pos,course.height(pos)) if r.grounded else Vector2(course.point(pos).x,r.y-REST))
+		for j in 4:
+			var run := PackedVector2Array()
+			for i in range(1,points.size()):
+				var d: Vector2 = (points[i]-points[i-1]).normalized().orthogonal()
+				var f := float(i)/points.size()
+				var shift := (j-1.5)*(7.-3.*f)+sin(15.*clock+f*10.)*4.*(1.-f)
+				run.append(points[i]-cam+d*shift)
+			if run.size()>1: draw_polyline(run,Color(colors[j],(.64 if other else .98)*minf(1.,r.ink*3.)),5.)
+	elif not other and (r.turbo>0 or r.blast>0 or roll!=0 or slipstream>.35) and trail.size()>1:
+		var palette := (Concert.RED if course.stage==5 else Concert.PLATES) if course.score else [RED,YELLOW,BLUE]
 		for i in range(1,trail.size()):
 			var f := float(i)/trail.size()
 			for j in 3:
 				var normal := (trail[i]-trail[i-1]).normalized().orthogonal()
 				var off := normal*(j-1)*(3*f+slipstream*6*(1.-f))
-				draw_line(trail[i-1]-cam+off,trail[i]-cam+off,Color([RED,YELLOW,BLUE][j].lerp(AMBER,sunset),(.62+.32*slipstream)*f),f*(3+1.6*slipstream)+1)
-	var overlap := other and absf(player.x-r.x)<42 and absf(player.y-r.y)<36
+				draw_line(trail[i-1]-cam+off,trail[i]-cam+off,Color(palette[j].lerp(AMBER,sunset),(.62+.32*slipstream)*f),f*(3+1.6*slipstream)+1)
+	var overlap := other and r.upper==player.upper and absf(player.x-r.x)<42 and absf(player.y-r.y)<36
 	if overlap and absf(player.x-r.x)<3: return
 	var slot := number if number>=0 else (0 if other else 1)
 	var opacity := .63 if (other and overlap) or (r.recovery>0 and int(clock*14)%2==0) else 1.0
 	show_cart(slot,spot,CART_SIZE,angle,frame,opacity)
 	var s := carts[slot]
+	if course.score:
+		s.material.set_shader_parameter("print_ink",minf(1.,r.ink*3.)*(1 if course.stage==4 else -1))
+		s.material.set_shader_parameter("cycle",clock)
 	if sin(roll)<0:
 		s.material.set_shader_parameter("back",true)
 		s.material.set_shader_parameter("rail",Vector4(axis(r.x).x-cam.x,axis(r.x).y-cam.y,course.normal(r.x).x,course.normal(r.x).y))
@@ -862,6 +913,9 @@ func rider(r: Racer, other: bool, number: int = -1):
 		label(pos.x,y+3,tag,PAINT[field[number].paint] if number>=0 else (BLUE if other else YELLOW),1,1)
 
 func warning():
+	if course.score:
+		concert.cue(self,course)
+		return
 	var caption := ""
 	var col := RED
 	var nearest := 1.0e6
@@ -973,12 +1027,17 @@ func hud():
 	label(53,249,"KM/H",DIM)
 	if top_speed:
 		slab(83,241,45,19,YELLOW)
-		label(105,244,"MAX",INK,2,1)
+		label(105,244,"MAX" if player.vx<=Racer.BLAST else "MAX+",INK,2 if player.vx<=Racer.BLAST else 1,1)
 	else:
 		label(91,249,"NITRO" if player.blast>0 else "TURBO",YELLOW if player.turbo>0 or player.blast>0 else PURPLE)
 	for i in 12:
 		var tint := (YELLOW if i<9 else RED) if i<ceil(player.turbo*4) or player.blast>0 else NAVY
-		if top_speed: tint = WHITE if posmod(i-int(clock*21),12)<2 else (BLUE if i<8 else RED)
+		if top_speed:
+			tint = WHITE if posmod(i-int(clock*21),12)<2 else (BLUE if i<8 else RED)
+			if course.score:
+				slab(128+i*8,243,13,17,Concert.K,3)
+				var colors := Concert.RED if course.stage==5 else Concert.PLATES
+				tint = WHITE if posmod(i-int(clock*21),12)<2 else colors[mini(2,i/4)]
 		slab(129+i*8,245,9,13,tint,3)
 	slab(239,237,97,27,INK)
 	var ready := player.cooldown<=0
@@ -990,7 +1049,7 @@ func hud():
 	slab(341,237,150,27,INK)
 	label(358,244,"%06d" % player.points,YELLOW,2)
 	label(442,249,"PTS",DIM)
-	if state==State.RACE and player.x>=900:
+	if state==State.RACE and player.x>=900 and not course.score:
 		slab(9,38,77,16,INK,4)
 		picture("fruit",Vector2(21,46),14)
 		label(33,43,"%02d" % player.picked,WHITE)
@@ -1008,7 +1067,7 @@ func hud():
 		rect(377,55,91*player.chain_time/1.45,2,YELLOW)
 	if state==State.RACE:
 		var left := course.direction(player.x)<0
-		if course.freestyle(player.x) or player.idle>1.8 or course.roll(player.x)!=0 or left:
+		if (not course.score and (course.freestyle(player.x) or player.idle>1.8 or course.roll(player.x)!=0)) or left:
 			var turn := course.roll(player.x)!=0
 			var cue := "TORNILLO" if turn else ("TECHO" if course.ceiling(player.x) else "FLATLAND")
 			slab(9,57,79,15,INK)
@@ -1080,27 +1139,35 @@ func _draw():
 	sky.show()
 	var cover := state==State.MENU or state==State.HELP
 	eclipse = 0 if cover else course.light_cut(player.x)*.78
-	sky.material.set_shader_parameter("cover",1.0 if cover else 0.0)
-	sky.material.set_shader_parameter("eclipse",eclipse)
-	var progress := player.x/course.length
-	sunset = 0.0
-	if not cover and course.stage==2:
-		sunset = smoothstep(.042,.095,progress)-smoothstep(.32,.43,progress)+smoothstep(.59,.68,progress)
-	sky.material.set_shader_parameter("stage",float(course.stage%2))
-	sky.material.set_shader_parameter("route",float(course.stage))
-	sky.material.set_shader_parameter("progress",progress)
-	sky.material.set_shader_parameter("dusk",sunset)
-	sky.material.set_shader_parameter("pulse",clock)
-	sky.material.set_shader_parameter("kick",sound.kick())
-	sky.material.set_shader_parameter("drift",Vector2(player.x,camera_floor))
+	if course.score and not cover:
+		sunset = 0.
+		concert.backdrop(self,course)
+	else:
+		sky.material = original_sky
+		sky.material.set_shader_parameter("cover",1.0 if cover else 0.0)
+		sky.material.set_shader_parameter("eclipse",eclipse)
+		var progress := player.x/course.length
+		sunset = 0.0
+		if not cover and course.stage==2:
+			sunset = smoothstep(.042,.095,progress)-smoothstep(.32,.43,progress)+smoothstep(.59,.68,progress)
+		sky.material.set_shader_parameter("stage",float(course.stage%2))
+		sky.material.set_shader_parameter("route",float(course.stage))
+		sky.material.set_shader_parameter("progress",progress)
+		sky.material.set_shader_parameter("dusk",sunset)
+		sky.material.set_shader_parameter("pulse",clock)
+		sky.material.set_shader_parameter("kick",sound.kick())
+		sky.material.set_shader_parameter("drift",Vector2(player.x,camera_floor))
 	for s in carts: s.hide()
 	for art in projections: art.hide()
 	if cover:
 		menu()
 		if state==State.HELP: controls()
 		return
-	if course.stage!=2: stars(player.x*.39)
-	scenery()
+	if course.score:
+		if slipstream>.02: speed_lines()
+	else:
+		if course.stage!=2: stars(player.x*.39)
+		scenery()
 	road()
 	if focus>=0:
 		for i in field.size():
@@ -1108,9 +1175,10 @@ func _draw():
 	elif mode!=Mode.TRIAL:
 		rider(cpu,true)
 	elif ghost_active:
-		var grounded := absf(ghost_pos.y-course.height(ghost_pos.x))<1
+		var lane: Course = course.line(ghost_upper)
+		var grounded := absf(ghost_pos.y-lane.height(ghost_pos.x))<1
 		var frame := 8+roll_pose(course.roll(ghost_pos.x)) if grounded else 0
-		show_cart(0,(cart_at(ghost_pos.x,ghost_pos.y,grounded)-cam),CART_SIZE,course.angle_at(ghost_pos.x),frame,.42)
+		show_cart(0,(cart_at(ghost_pos.x,ghost_pos.y,grounded,ghost_upper)-cam),CART_SIZE,lane.angle_at(ghost_pos.x),frame,.42)
 	rider(player,false,focus)
 	for p in particles:
 		draw_line(p.pos-cam,p.pos-cam-p.vel*.032,p.color,2)

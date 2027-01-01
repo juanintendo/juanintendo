@@ -110,6 +110,28 @@ func go():
 	home.rematch()
 	await advance(40)
 	for i in 5: check(rooms[i].pilots.size()==5 and rooms[i].phase==Room.Phase.LOBBY,"Rematch")
+	# On the encore, take opposite routes in the new CMYK stage.
+	home.g.course = Game.Course.new(4)
+	home.broadcast_lobby()
+	await advance(30)
+	home.start()
+	await advance(390)
+	for i in 5: rooms[i].pilots[rooms[i].me].held = 2
+	var branch: Vector3 = home.g.course.forks[0]
+	var guest := rooms[1].me
+	await advance(980)
+	rooms[1].pilots[guest].edges = 4
+	await advance(240)
+	for i in 5:
+		var r := rooms[i]
+		var high := r.pilots[guest].r
+		var low := r.pilots[0].r
+		check(high.upper and not low.upper and high.x>branch.x,"LAN route selection")
+		check(high.y+70<low.y,"Different rails")
+	await advance(510)
+	for i in 5:
+		var racer := rooms[i].pilots[guest].r
+		check(not racer.upper and racer.x>branch.y and racer.ink>0,"LAN rejoin + paint")
 	home.close()
 	await advance(40)
 	check(rooms[1].phase==Room.Phase.PICK,"Closed room")

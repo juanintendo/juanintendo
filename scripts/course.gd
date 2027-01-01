@@ -2,7 +2,7 @@ extends RefCounted
 
 # Distances are measured along the rail, even when it points straight up.
 const LENGTH := [16000.0, 19200.0, 18000.0, 21000.0]
-const TITLES := ["OSO ÁCIDO", "PULSO POLAR", "SOL DE SAL", "FLÍPER LUNAR"]
+const TITLES := ["OSO ÁCIDO", "PULSO POLAR", "SOL DE SAL", "FLÍPER LUNAR", "DAME LA COLA", "OFF THE RAILS"]
 const STEP := 4
 # Start, signed length (spin direction), angle of the climb in degrees, revolutions.
 const SCREWS := [
@@ -94,10 +94,28 @@ func extended(s: float) -> int:
 		if s>=start: result += EXTRA
 	return result
 
-func _init(index: int):
+const Score = preload("res://scripts/score.gd")
+var score: Score
+var forks: Array[Vector3] = []
+var alternate
+var high := false
+
+func line(upper: bool):
+	return alternate if upper and alternate else self
+
+func _init(index: int, upper:=false):
 	stage = index
-	length = extended(LENGTH[index])
 	title = TITLES[index]
+	high = upper
+	if index>=4:
+		score = Score.new(index==5)
+		score.build(self)
+		if not high: alternate = get_script().new(index,true)
+	else: classic(index)
+	trace()
+
+func classic(index: int):
+	length = extended(LENGTH[index])
 	for x in SPRINGS[index]: springs.append(extended(x))
 	for x in FRUIT[index]: fruit.append(extended(x))
 	for x in JETS[index]: jets.append(extended(x))
@@ -166,10 +184,14 @@ func _init(index: int):
 	waves.sort_custom(func(a,b): return a.x<b.x)
 	# Keep fruit in jumpable air, outside the magnetic sections.
 	fruit = fruit.filter(func(pos): return roll(pos)==0)
+
+func trace():
 	var p := Vector2.ZERO
 	var last := 0.0
 	var section := 0
 	var wave_index := 0
+	var fork_index := 0
+	var seam := 0.
 	for x in range(0,int(length)+STEP,STEP):
 		var angle := 0.0
 		if section<twists.size():
@@ -185,9 +207,24 @@ func _init(index: int):
 		if wave_index<waves.size():
 			var wave := waves[wave_index]
 			var t := (x-wave.x)/wave.y
-			if t>=0: angle += wave.z*sin(TAU*t)
+			if t>=0 and t<1: angle += wave.z*sin(TAU*t)
 			if t>=1: wave_index += 1
+		var rejoin := false
+		if fork_index<forks.size():
+			var branch := forks[fork_index]
+			if x>=branch.x:
+				if x==branch.x: seam = p.y
+				var t := (x-branch.x)/(branch.y-branch.x)
+				# Integrate the tangent by distance: two short arcs counter a
+				# double-length centre arc. Its steepest point is the crossover.
+				var a := sin(4*PI*t) if t<.25 else (-sin(2*PI*(t-.25)) if t<.75 else sin(4*PI*(t-.75)))
+				angle = a*branch.z*(-1 if high else 1)
+				if t>=1:
+					rejoin = true
+					fork_index += 1
+					angle = 0.
 		if x>0: p += Vector2.from_angle((last+angle)*.5)*STEP
+		if rejoin: p.y = seam
 		path.append(p)
 		tangents.append(angle)
 		last = angle

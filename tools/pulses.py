@@ -21,5 +21,5 @@ def pulses(path):
 
 
 if __name__ == "__main__":
-    for name in ("sierra", "fundicion"):
+    for name in ("sierra", "fundicion", "cola", "rails"):
         pulses(Path(__file__).resolve().parents[1] / "audio" / (name + ".mp3"))

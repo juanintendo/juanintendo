@@ -62,7 +62,7 @@ func simulate(stage: int, style: String) -> float:
 
 func _init():
 	edge_cases()
-	for stage in Course.TITLES.size():
+	for stage in Course.LENGTH.size(): # Classic CPU balance. See concert.gd for timed stages.
 		var track := Course.new(stage)
 		var max_step := 0.0
 		for i in int(track.length):

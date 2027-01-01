@@ -43,10 +43,12 @@ func run_test():
 				var pos := g.cart_at(x,g.course.height(x))
 				var normal := g.course.normal(x)
 				var delta := pos-g.axis(x)
+				# At >131072 world pixels adjacent float32 positions are 1/64 px apart.
+				var tolerance := maxf(.003,maxf(absf(pos.x),absf(pos.y))*1.3e-7)
 				var theta := g.course.roll(x)
 				if absf(normal.x)>.995: wall = true
-				check(absf(delta.cross(normal))<.003,"Drift along the tangent")
-				check(absf(delta.dot(normal)-radius*cos(theta))<.003,"Wheel detached from cylinder")
+				check(absf(delta.cross(normal))<tolerance,"Drift along the tangent")
+				check(absf(delta.dot(normal)-radius*cos(theta))<tolerance,"Wheel detached from cylinder")
 				if i==0 or i==128: check(theta==0,"Upright on entry and exit")
 			check(absf(g.course.height(start)-g.course.height(start+distance))>310,"No vertical climb")
 		check(wall,"Missing vertical wall")
@@ -67,7 +69,7 @@ func run_test():
 		g.key(KEY_C)
 		for i in 95: g._physics_process(DT)
 		check(g.player.points==300 and g.player.style=="HÉLICE","Queue and land")
-		for i in 35000:
+		for i in 45000:
 			g._physics_process(DT)
 			if g.state==S.RESULTS: break
 		check(g.state==S.RESULTS and g.is_record,"Missing result or record")
@@ -88,7 +90,7 @@ func run_test():
 		g.key(KEY_ENTER)
 		check(g.mode==Game.Mode.SHOW and g.player.ai,"Spectator selection")
 		var best := g.record
-		for i in 35000:
+		for i in 45000:
 			g._physics_process(DT)
 			if g.state==S.RESULTS: break
 		check(g.state==S.RESULTS and g.player.points>0,"Exhibition finish")

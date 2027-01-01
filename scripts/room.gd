@@ -105,6 +105,7 @@ func close(msg:=""):
 	phase = Phase.PICK if msg else Phase.OFF
 	note = msg
 	g.state = View.State.MENU
+	g.sound.leave_grid()
 
 func send(id: int, data: PackedByteArray, snapshot:=false):
 	net.set_target_peer(id)
@@ -260,7 +261,7 @@ func start():
 		if not net and pilots.size()>4: g.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		for i in (1 if net else pilots.size()): make_screen(me if net else i)
 	g.sound.play("tick")
-	if g.sound.music.stream: g.sound.music.seek(0)
+	g.sound.cue_grid(g.course.stage)
 
 func make_screen(index: int):
 	var vp := SubViewport.new()
@@ -323,6 +324,9 @@ func rematch():
 
 func tick(dt: float):
 	if net: poll(dt)
+	if g.course.score and phase==Phase.RUN and count<=0:
+		if paused and not net: g.sound.sync_grid(elapsed,true)
+		elif timer%120==0 or not g.sound.music.playing or g.sound.music.stream_paused: g.sound.sync_grid(elapsed,false)
 	if phase!=Phase.RUN or (paused and not net):
 		g.sound.mix_drive(dt,0,false,false)
 		return

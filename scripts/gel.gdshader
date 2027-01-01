@@ -11,6 +11,8 @@ uniform float width_px = 2.;
 uniform bool racing = false;
 uniform bool back = false;
 uniform vec4 rail;
+uniform float print_ink;
+uniform float cycle;
 uniform float ghost = 1.;
 
 void fragment(){
@@ -40,6 +42,12 @@ void fragment(){
 	ink=mix(ink,vec3(1.,.026,.018),step(max(tex.g,tex.b)*1.25,tex.r));
 	vec3 night=vec3(.041,.009,.025)+vec3(.18,.059,.006)*rim*.44;
 	night=mix(night,ink,mark*smoothstep(.085,.29,sat));
+	if(abs(print_ink)>.001){
+		float stripe=fract(.6*tile.x+2.7*tile.y+cycle*.81);
+		vec3 dye2=stripe<.333?vec3(.0,.8,1.):(stripe<.667?vec3(1.,0.,.39):vec3(1.,.91,0.));
+		if(print_ink<0.) dye2=stripe<.52?vec3(.97,.03,.095):vec3(1.);
+		shade=mix(shade,dye2*(.33+luma*.9),abs(print_ink)*smoothstep(.2,.52,luma)*(1.-sat));
+	}
 	edge=mix(edge,vec3(.046,.012,.026),silhouette);
 	shade=mix(shade,night,silhouette);
 	COLOR=vec4(mix(edge,shade,tex.a),ghost*max(tex.a,outside*.93));
