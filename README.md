@@ -1,10 +1,10 @@
-# Jodaracers · Tinta 0.9.0
+# Jodaracers · Full Chola 0.10.0
 
 Carreras de cavas EFE y Tío Rico sobre una rueda en Godot 4.7.2. Cada bando conserva su acabado original y ofrece cinco variantes de color. La elección es visual y ambos usan la misma física.
 
-**[Descarga Tinta para Windows y Linux](https://github.com/juanintendo/juanintendo/releases/tag/v0.9.0-tinta)**
+**[Descarga Full Chola para Windows y Linux](https://github.com/juanintendo/juanintendo/releases/tag/v0.10.0-full-chola)**
 
-![El cantante de Los Chigüires Comestibles y las estelas de tinta](docs/cola.png)
+![Los Chigüires Comestibles al ritmo de los sabores](docs/cola.png)
 
 ## Dos circuitos musicales
 
@@ -12,18 +12,22 @@ Desde Oso Ácido, pulsa **← dos veces** para Dame la cola o **← una vez** pa
 
 | Circuito | Llegada limpia | Máxima | Cruces | Tornillos | Saltos sobre huecos |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Dame la cola | 4:41,31 | 288 km/h | 5 | 30 | 16 |
-| Off the Rails | 2:03,47 | 374 km/h | 3 | 23 | 12 |
+| Dame la cola | 4:41,31 | 288 km/h | 5 | 26 | 33 |
+| Off the Rails | 2:03,47 | 374 km/h | 3 | 24 | 12 |
 
 En **Dame la cola** atraviesa el arco sobre la rueda para pintar la cava durante seis segundos. La banda toca entre discos y separaciones de color. En **Off the Rails** los músicos, cohetes y paletas están animados cuadro a cuadro sobre una retícula de bloques.
 
-![El grupo en bloques de Off the Rails](docs/rails.png)
+![Tipografía de bloques en Off the Rails](docs/rails.png)
 
 - **Bifurcación** · Pulsa salto durante el aviso para subir o conserva el contacto con la pista para bajar. Las dos rutas tienen la misma longitud. Pasan una sobre otra y vuelven a unirse. Puedes ver al otro piloto en el cruce en Duelo, Exhibición, pantalla dividida y LAN.
-- **Aire** · Los chevrones marcan la salida. Entra en el amarillo del indicador y salta. El signo de admiración avisa de púas y jarabe. Sobre un muelle deja que la pista te lance y aprovecha el vuelo para hacer trucos.
+- **HUECO, PÚAS, JARABE** anuncian el obstáculo. Cuando aparezca **¡SALTA!**, pulsa A o Espacio al entrar en amarillo. Un salto sobre el pulso suma 125 puntos. Si además sales de la marca musical son 500. Prueba las respuestas de coco y fresa cerca de 2:35 en Dame la cola.
+- **FULL CHOLA** te invita a mantener la dirección. En **DON’T JUMP!** conserva el impulso hasta el borde. Saltar antes de la rampa te deja corto. Los **RESORTES** se reconocen por el muelle y la doble flecha amarilla. Písalos sobre la rueda.
+- **TRUCOS** marca el vuelo de rampa o resorte y **YES!** confirma el aterrizaje. Los movimientos completos puntúan. Los que quedan a medias al aterrizar de estos vuelos no te frenan. Tienes al menos 1,05 segundos de recta segura al caer a máxima velocidad.
 - **MAX+** · Los aceleradores de la canción suben el límite de velocidad por etapas. Mantén la dirección al entrar en un tornillo. Si la sueltas, mira la flecha al salir.
 
 ![Rutas que se cruzan en Dame la cola](docs/cruce.png)
+
+![Despegue de rampa](docs/despegue.png)
 
 Las canciones arrancan con la salida. La pista se construye a partir del pulso, cerca de 128 BPM y 99 BPM a doble tiempo respectivamente. Las metas se alinean con los remates musicales y dejan unos segundos de audio al cruzar. Si fallas, la canción sigue su curso. La latencia del dispositivo puede cambiar lo que oyes.
 
@@ -70,7 +74,7 @@ Deja la rueda apoyada al cruzar el centro de cada paso y ganarás 400 puntos e i
 
 En Windows x64, extrae el ZIP. Ejecuta `Jodaracers.exe` para jugar o `Instalar-Jodaracers.exe` para tenerlo en Inicio. El instalador solo afecta al usuario actual. Los binarios de prueba no tienen firma digital. En Linux, extrae el ZIP y ejecuta `Jodaracers.x86_64`. Si se perdió el permiso, usa `chmod +x Jodaracers.x86_64`. Para la edición HTML usa un navegador reciente con WebGL 2 y DecompressionStream. Si el navegador bloquea los archivos locales, ejecuta `python3 -m http.server 7711 --bind 127.0.0.1` en la carpeta del HTML y ábrelo desde ese servidor.
 
-Usa ← y → en el menú para elegir uno de los seis circuitos. En **Duelo CPU** gana quien cruza antes. En **Crono** corres contra el fantasma de tu mejor tiempo en ese circuito, registrado en Duelo CPU o Crono. Tinta conserva las marcas de Vértigo. Las carreras multijugador se puntúan aparte.
+Usa ← y → en el menú para elegir uno de los seis circuitos. En **Duelo CPU** gana quien cruza antes. En **Crono** corres contra el fantasma de tu mejor tiempo en ese circuito, registrado en Duelo CPU o Crono. Los circuitos 5 y 6 guardan marcas y fantasmas nuevos. Las otras cuatro pistas conservan sus marcas. Las carreras multijugador se puntúan aparte.
 
 | Acción | Teclado | Mando tipo Xbox |
 | --- | --- | --- |
@@ -110,11 +114,16 @@ Pulsa **X** en el mando o **H** en teclado para que la cava y la rueda giren en 
 - Pisa las flechas verdes para acelerar y enlaza trucos para alcanzar 226 km/h. El jarabe rosa te frena, las púas te hacen rebotar y ambos cortan el turbo. Salta para esquivarlos.
 - Sigue la línea punteada en los huecos. Aún puedes saltar entre 95 y 141 ms después de salir del borde, según la velocidad. Los megasaltos llevan un muelle de lanzamiento. Si caes, reapareces en el siguiente borde tras perder tiempo y combo.
 - En el aire, pulsa LB y B juntos (X y C en teclado) para hacer **Hélice**. La cava gira mientras la rueda completa el mortal. Puedes dejar un truco en cola mientras gira el anterior. En teclado prueba Z y luego X para **Péndulo**, V + C para **Supernova** o X + V para **Eclipse**. Pulsa las teclas en secuencia.
-- Aterriza con el giro terminado para sumar puntos y turbo. Un giro a medias rompe la cadena y te frena. El multiplicador de puntos llega a ×8. Repetir el mismo truco vale el 60 %.
+- Aterriza con el giro terminado para sumar puntos y turbo. En un salto normal, un giro a medias rompe la cadena y te frena. El multiplicador de puntos llega a ×8. Repetir el mismo truco vale el 60 %.
 - Salta de nuevo en menos de 1,45 s para mantener la cadena. Pulsa salto en los últimos 115 ms del vuelo antes de clavar un truco para enlazar un salto, con 250 puntos extra y 0,35 s adicionales de turbo.
 - Para un **rebote de cabeza**, empieza un mortal tarde y pulsa salto justo antes de aterrizar con la cava hacia el suelo. Solo puedes usarlo una vez por vuelo.
 
+![El baile de los chigüires](docs/baile.png)
+
 ## Velocidad y sonido
+
+Abre **AUDIO** en el menú o la pausa con F2, RB o un clic. Elige música, ambiente o efectos con ↑ y ↓. Usa ← y → para ajustar el nivel. R o Y restaura 100, 30 y 55. M o X en la mezcla activa o silencia todo. Los niveles se guardan automáticamente. El viento, la rueda y el riel siguen el nivel de la música, incluso al bajarla a cero.
+
 
 Las líneas siguen la tangente de la pista y la estela aumenta con la velocidad. Al alcanzar **226 km/h** aparecen una onda, franjas móviles y el indicador MAX. La mezcla de rueda, viento y metal sigue el contacto con el suelo y los tornillos. En pantalla dividida manda el piloto más rápido que sigue corriendo. El juego agrupa los impactos simultáneos. Los 19 efectos originales están en `effects/`. Puedes regenerar los WAV con `python3 tools/effects.py`, NumPy y SciPy.
 
@@ -122,7 +131,7 @@ Las líneas siguen la tangente de la pista y la estela aumenta con la velocidad.
 
 ## Música
 
-Los ejecutables de Tinta incluyen Dame la cola y Off the Rails en los dos nuevos circuitos, Neon Apocalypse – J.B – Mix en Oso Ácido y Sol de Sal, y Chroma Velocity en Pulso Polar y Flíper Lunar. La iluminación responde a la energía de las frecuencias graves. Los MP3 y sus curvas de energía son archivos locales excluidos de Git. Puedes abrir el proyecto sin ellos. Para usar otros temas, arrastra un MP3 u OGG al menú de cada circuito en escritorio. El tema que importes tendrá prioridad.
+Los ejecutables de Full Chola incluyen Dame la cola y Off the Rails en los dos nuevos circuitos, Neon Apocalypse – J.B – Mix en Oso Ácido y Sol de Sal, y Chroma Velocity en Pulso Polar y Flíper Lunar. La iluminación responde a la energía de las frecuencias graves. Los MP3 y sus curvas de energía son archivos locales excluidos de Git. Puedes abrir el proyecto sin ellos. Para usar otros temas, arrastra un MP3 u OGG al menú de cada circuito en escritorio. El tema que importes tendrá prioridad.
 
 Para reconstruir la edición con música, coloca los cuatro audios autorizados en `audio/` con los nombres `sierra.mp3`, `fundicion.mp3`, `cola.mp3` y `rails.mp3`. Regenera las curvas antes de exportar con `python3 tools/pulses.py`. Necesitarás FFmpeg y NumPy. También puedes consultar las [propuestas para Suno](audio/SUNO.md).
 
@@ -137,10 +146,12 @@ godot --headless -s tests/flow.gd
 godot --headless -s tests/magnet.gd
 godot --headless -s tests/vertigo.gd
 godot --headless -s tests/concert.gd
+godot --headless -s tests/sabores.gd
 godot --headless -s tests/party.gd
 godot --path .
 ```
 
+- `scripts/video.gd` define los planos por tiempo de canción. Las instrucciones se activan según la distancia de cada piloto. `tools/lyrics.py` compone los rótulos con Pillow y DejaVu Sans. `art/sabores.png` y `art/boogie.png` son láminas originales generadas para el juego. `tests/sabores.gd` comprueba la mezcla, las rampas y el espacio al aterrizar.
 - `scripts/score.gd` fija los segundos de referencia y convierte cada pulso en distancia, integrando los cambios de velocidad. `tests/concert.gd` verifica los empalmes, pendientes opuestas, muestras LAN y desvío de todos los pulsos de una pasada limpia por ambas rutas.
 - `scripts/concert.gd` y `scripts/concert.gdshader` componen la escenografía. `tools/press_art.py` genera los bloques y rótulos con Pillow, DejaVu Sans y Noto Sans CJK. Los cuatro retratos de `art/banda.png` forman una lámina original generada para este juego.
 - `scripts/room.gd` gestiona las salas y las cámaras. `scripts/pilot.gd` separa las entradas de cada piloto. En LAN el anfitrión simula la carrera a 120 Hz y envía el estado a 30 Hz. Las entradas y los resultados viajan por un canal fiable.
@@ -149,7 +160,7 @@ godot --path .
 - `scripts/racer.gd` contiene la física, las reglas de puntuación y el piloto automático.
 - `scripts/game.gd` gestiona los controles, el estado de carrera, la cámara y las repeticiones. `scripts/view.gd` dibuja el juego. `scripts/sound.gd` controla efectos y pistas importadas.
 - `art/` contiene gráficos listos para usar. Los scripts para regenerarlos están en `tools/`. Consulta [el proceso de animación](ESTUDIO.md).
-- `tests/race.gd` compara cinco estrategias en cada pista y comprueba frenado, rebote, caída y continuidad de los puentes. `tests/flow.gd` comprueba los selectores, la órbita de la rueda en los 119 tornillos y la presencia de paredes verticales. Completa los seis circuitos, reproduce los fantasmas y verifica que Exhibición preserve los récords usando un archivo temporal propio. `tests/magnet.gd` verifica los botones del mando mediante llamadas simuladas, los dos ejes de giro, la dirección al salir del techo, el reposo y las acrobacias. `tests/vertigo.gd` comprueba la conservación de velocidad, la duración de vuelo según el botón, los saltitos de espera, el contragiro y la recarga en los seis circuitos.
+- `tests/race.gd` compara cinco estrategias en cada pista y comprueba frenado, rebote, caída y continuidad de los puentes. `tests/flow.gd` comprueba los selectores, la órbita de la rueda en los tornillos y la presencia de paredes verticales. Completa los seis circuitos, reproduce los fantasmas y verifica que Exhibición preserve los récords usando un archivo temporal propio. `tests/magnet.gd` verifica los botones del mando mediante llamadas simuladas, los dos ejes de giro, la dirección al salir del techo, el reposo y las acrobacias. `tests/vertigo.gd` comprueba la conservación de velocidad, la duración de vuelo según el botón, los saltitos de espera, el contragiro y la recarga en los seis circuitos.
 
 Para generar los binarios instala las plantillas oficiales de Godot 4.7.2 y ejecuta desde la raíz en una terminal Bash.
 

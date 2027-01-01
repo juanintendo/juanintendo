@@ -15,8 +15,8 @@ const EVENTS := ["jump","trick","counter","land","crash","boost","jet","slow","s
 const FIELDS := ["x","y","vx","tilt","lean","wheel","grounded","spin","impact","stun",
 	"fall","recovery","shock","rollout","pitch","airtime","idle","phase","extra_phase",
 	"turbo","blast","cooldown","chain_time","finish","message_time","trick","extra",
-	"points","rolls","picked","chain","cherry","spring","twist_index","pulse","last_gate","perfect","upper","ink","fall_duration"]
-const STRIDE := 43
+	"points","rolls","picked","chain","cherry","spring","twist_index","pulse","last_gate","perfect","upper","ink","fall_duration","runout","big_air"]
+const STRIDE := 45
 var r := Racer.new()
 var device := -1 # -1 and -2 are the two keyboard zones.
 var peer := 0
@@ -115,8 +115,8 @@ func receive(buffer: PackedFloat32Array, index: int, course: Course):
 	for i in range(2,FIELDS.size()):
 		var key: String = FIELDS[i]
 		var value := buffer[offset+i]
-		if key=="grounded" or key=="perfect" or key=="upper": r.set(key,bool(value))
-		elif i>=25 and key not in ["ink","fall_duration"]: r.set(key,int(value))
+		if key=="grounded" or key=="perfect" or key=="upper" or key=="big_air": r.set(key,bool(value))
+		elif i>=25 and key not in ["ink","fall_duration","runout","big_air"]: r.set(key,int(value))
 		else: r.set(key,value)
 	r.trick = clampi(r.trick,-1,Racer.TRICKS.size()-1)
 	r.extra = clampi(r.extra,-1,Racer.TRICKS.size()-1)

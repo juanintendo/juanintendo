@@ -14,6 +14,9 @@ const GRAVITY := 874.0
 const CRASH_TIME := .38
 const RETURN_TIME := .52
 
+var rhythm_hits := 0
+var big_air := false
+var runout := 0.
 var upper := false
 var fork := 0
 var ink := 0.
@@ -97,6 +100,7 @@ func signal_event(what: String, caption: String = ""):
 		message_time = .88
 
 func launch(power: float, pad:=false):
+	big_air = false
 	grounded = false
 	coyote = 0
 	airtime = 0
@@ -163,6 +167,12 @@ func combo_name() -> String:
 	return "DOBLE" if sequence.size() == 2 else "RÁFAGA"
 
 func land():
+	if big_air:
+		runout = 1.05
+		# Complete the dismount, but only score tricks that finished.
+		if phase<.86: trick = -1
+		if extra_phase<.86: extra = -1
+		big_air = false
 	grounded = true
 	coyote = 0
 	impact = .22
@@ -206,13 +216,13 @@ func jam_pilot(track: Course):
 	if grounded:
 		if gap<track.gaps.size():
 			var d: float = track.gaps[gap].x-x
-			if d>0 and d<vx*.125:
+			if d>0 and d<vx*.216 and not track.is_lip(track.gaps[gap].x):
 				if spring>=track.springs.size() or track.springs[spring]>track.gaps[gap].x:
 					jump_buffer = .09
 					return
 		if trap<track.traps.size():
 			var d := absi(track.traps[trap])-x
-			if d>0 and d<vx*.24 and (show_pilot or show_partner or trap%7!=5): jump_buffer = .1
+			if d>0 and d<vx*.216 and (show_pilot or show_partner or trap%7!=5): jump_buffer = .1
 		if track.freestyle(x) and cherry<track.fruit.size():
 			var d: float = track.fruit[cherry]-x
 			if d>0 and d<vx*.3: jump_buffer = .1
@@ -281,6 +291,7 @@ func handle_gap(track: Course):
 	if x<hole.x: return
 	if y>track.height(x)+7 and coyote<=0 and vy>0:
 		fall_duration = maxf(RETURN_TIME,hole.y/track.score.cap(x)+.26) if track.score else RETURN_TIME
+		big_air = false
 		fall = fall_duration
 		falls += 1
 		crash()
@@ -295,6 +306,9 @@ func handle_gap(track: Course):
 		points += 800 if mega else 350
 		signal_event("fruit","VUELO +800" if mega else "VUELO +350")
 	elif grounded:
+		if runout>0:
+			launch(420.,true)
+			return
 		grounded = false
 		coyote = .095+.046*clampf(vx/BLAST,0,1)
 		vy = 0
@@ -326,7 +340,7 @@ func surfaces(track: Course):
 	if trap<track.traps.size():
 		var marker: int = track.traps[trap]
 		var dx := x-absi(marker)
-		if dx>=-24 and dx<=24 and grounded and recovery<=0:
+		if dx>=-24 and dx<=24 and grounded and recovery<=0 and runout<=0:
 			trap += 1
 			blast = 0
 			turbo = 0
@@ -348,10 +362,12 @@ func surfaces(track: Course):
 	if spring<track.springs.size():
 		var sx: float = track.springs[spring]
 		if grounded and stun<=0 and absf(x-sx)<=22:
+			if track.score: vx = limit
 			if spring==1:
 				blast = .68
 				vx = maxf(470,vx)
 			launch(419+vx*.083,true)
+			big_air = track.score!=null
 			spring += 1
 		elif x>sx+22: spring += 1
 	if cherry<track.fruit.size():
@@ -414,6 +430,25 @@ func junction(track: Course, jump: bool):
 		if ai or jump:
 			upper = (show_pilot == (fork%2==0)) if ai else true
 
+func sync_jump(track: Course, elapsed: float):
+	# A late racer can still play on the next musical pulse. Award the
+	# larger response when wheel, cue and music all coincide.
+	var t := track.score.song_time(elapsed)
+	if t>track.score.end_time or elapsed<.65: return
+	var beat := roundi(track.score.beat_at(t))
+	if absf(track.score.time(beat)-t)>.105: return
+	var accent := false
+	for mark in track.notes:
+		if mark.x>x+limit*.125: break
+		if absf(mark.x-x)<=limit*.125:
+			accent = true
+			break
+	rhythm_hits += 1
+	points += 500 if accent else 125
+	turbo = minf(3.,turbo+(.8 if accent else .25))
+	vx = minf(limit,vx+60.)
+	signal_event("fruit","RITMO +500" if accent else "RITMO +125")
+
 func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool, action: int, second: int = -1, shoulder: int = 0, special: bool = false):
 	events.clear()
 	if finish>=0: return
@@ -435,6 +470,7 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 	shock = maxf(0,shock-dt)
 	syrup = maxf(0,syrup-dt)
 	recovery = maxf(0,recovery-dt)
+	runout = maxf(0,runout-dt)
 	coyote = maxf(0,coyote-dt)
 	turbo = maxf(0,turbo-dt)
 	jump_buffer = maxf(0,jump_buffer-dt)
@@ -469,7 +505,9 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 		var on_pad := spring<track.springs.size() and absf(track.springs[spring]-x)<=25
 		if jump_buffer>0 and stun<=0 and not on_pad and not locked:
 			took_off_inverted = track.ceiling(x)
-			launch(305+vx*.12-minf(sin(angle)*vx*.28,0))
+			var lip: bool = gap<track.gaps.size() and track.is_lip(track.gaps[gap].x) and track.gaps[gap].x-x<vx
+			launch(305+vx*.12-(0. if lip else minf(sin(angle)*vx*.28,0)))
+			if track.score: sync_jump(track,elapsed)
 	# Drive sets a minimum speed, never an upper limit. Ramps, uphill rails
 	# and the end of a boost all preserve momentum while the throttle is held.
 	var target := (MAX_SPEED if turbo>0 else CRUISE)*throttle
@@ -532,7 +570,7 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 			extra = -1
 		var apex := 1.0-smoothstep(0,110,absf(vy))
 		# Held shoulders alter both silhouette and descent in the local gravity frame.
-		var fall_control := 1.+pitch*smoothstep(-155,70,vy)*.48
+		var fall_control := 1. if big_air else 1.+pitch*smoothstep(-155,70,vy)*.48
 		vy += GRAVITY*dt*(1.0-apex*(.2+.33*lift))*fall_control
 		y += vy*dt
 		# The magnetic throat seats a late airborne rider before the vertical climb.
@@ -560,6 +598,13 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 				land()
 				took_off_inverted = false
 				tilt = track.angle_at(x)
+	# Stored momentum is released only by riding over the lip under power.
+	if grounded and gap<track.gaps.size() and prev<track.gaps[gap].x and x>=track.gaps[gap].x:
+		if track.is_lip(track.gaps[gap].x) and throttle>0 and vx>=limit*.92:
+			launch(590.,true)
+			big_air = true
+			message = "¡DESPEGUE!"
+			message_time = .73
 	handle_gap(track)
 	if fall>0: return
 	surfaces(track)

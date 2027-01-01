@@ -3,6 +3,17 @@ render_mode unshaded;
 uniform sampler2D band : source_color, filter_linear, repeat_disable;
 uniform sampler2D bricks : source_color, filter_nearest, repeat_disable;
 uniform sampler2D titles : source_color, filter_linear, repeat_disable;
+uniform sampler2D props : source_color, filter_linear, repeat_disable;
+uniform sampler2D dance : source_color, filter_linear, repeat_disable;
+uniform sampler2D calls : filter_linear, repeat_disable;
+uniform sampler2D blocks : filter_nearest, repeat_disable;
+uniform float age;
+uniform float height;
+uniform float slope;
+uniform float lyric;
+uniform float shot;
+uniform float sign_id;
+uniform float approach;
 uniform float beat;
 uniform float section;
 uniform float head;
@@ -55,6 +66,77 @@ vec3 disc(vec2 p,float t){
 	if(r<.084) ink=W;
 	return mix(ink,vec3(1.),smoothstep(.992,1.,r));
 }
+vec3 cutout(vec2 uv, float id){
+	vec2 index=vec2(mod(id,4.),floor(id*.25));
+	vec2 st=(uv+.5)*.993+.003;
+	if(id==6.) st.y=st.y*1.035-.035;
+	if(id==2.) st.y*=.95;
+	vec3 ink=texture(props,(index+st)*.25).rgb;
+	return mix(vec3(1.),ink,inside(uv+.5));
+}
+vec3 montage(vec2 p,float t,float pop) {
+	float snap=floor(t*5.)*.2;
+	float swing=sin(snap*3.14159);
+	float dots=step(length(fract(rotate(p,.6)/4.)-.5),.24);
+	float arrive=1.-smoothstep(0.,.20,age);
+	vec2 hub=vec2(340.+arrive*123.,143.+sin(snap*1.57)*6.);
+	vec2 d=p-hub;
+	float a=atan(d.y,d.x+.001);
+	float radius=length(d);
+	float outline=step(.73,fract(radius/14.-t*.5))*step(radius,132.);
+	vec3 base=W;
+	vec3 pic=vec3(1.);
+	if(shot==5.){
+		// Indexed stop motion with the chorus line a quarter beat behind.
+		float i=floor((p.x+12.)/158.);
+		float frame=mod(floor(t*4.)-abs(i-2.),8.);
+		vec2 uv=(p-vec2(i*158.+68.,i==2.?141.:184.))/(i==2.?216.:144.)+.5;
+		vec3 cel=texture(dance,(vec2(mod(frame,4.),floor(frame*.25))+.004+uv*.992)/vec2(4.,2.)).rgb;
+		float ring=length(uv-.5);
+		vec3 ink=i==0.?C:(i==1.?Y:M);
+		base*=mix(vec3(1.),ink,step(ring,.48+.04*pop)*dots);
+		pic=mix(vec3(1.),cel,inside(uv));
+	}else if(shot==4.){
+		// A strip of instruments marches across the record grooves.
+		vec2 q=rotate(p-vec2(0.,128.),.19)+vec2(snap*70.,0.);
+		float j=floor(q.x/151.);
+		vec2 local=vec2(mod(q.x,151.)-75.,q.y-65.+26.*sin(j*3.14+snap*1.57));
+		base*=mix(vec3(1.),mod(j,2.)<1.?Y:C,step(length(local),71.)*dots);
+		pic=cutout(rotate(local,.21*swing)/(115.+pop*20.),head);
+	}else if(shot==3.){
+		// Kaleidoscope on the offbeats.
+		vec2 spoke=rotate(vec2(radius,0.),mod(a+t*.59+.524,1.047)-.524);
+		vec2 local=rotate(spoke-vec2(114.,0.),snap*.8);
+		pic=cutout(local/(76.+pop*16.),head);
+		base*=mix(vec3(1.),C,outline*dots);
+		pic*=cutout(rotate(d,-.13*swing)/(135.+pop*19.),head);
+	}else if(shot==2.){
+		vec2 q=rotate(d,.14);
+		for(int j=2;j>=0;j--){
+			float k=float(j);
+			vec2 local=q+vec2(94.*k,-39.*k+12.*sin(snap*3.14+k));
+			vec3 ink=cutout(local/(181.-k*22.),head);
+			if(j>0) ink=mix(vec3(1.),j==1?C:M,1.-dot(ink,vec3(.333)));
+			pic*=ink;
+		}
+		base*=mix(vec3(1.),Y,step(radius,109.));
+	}else{
+		vec2 q=rotate(d,.08*swing+(head<9.?-.09:.02));
+		if(shot==1.){
+			base*=mix(vec3(1.),M,outline*dots);
+			base*=mix(vec3(1.),C,step(length(d+vec2(49.,-20.)),78.));
+			base*=mix(vec3(1.),Y,step(length(d-vec2(57.,24.)),68.)*dots);
+		}else{
+			float ray=fract(a*2.865+t*.076);
+			base*=mix(vec3(1.),ray<.46?Y:M,step(ray,.72)*step(radius,154.)*(.25+.75*dots));
+			base*=mix(vec3(1.),C,step(radius,96.));
+		}
+		pic=cutout(q/((shot==1.?218.:176.)+pop*20.+age*4.),head);
+	}
+	float alpha=1.-smoothstep(.85,1.,min(pic.r,min(pic.g,pic.b)));
+	return mix(base,pic,alpha);
+}
+
 vec3 funk(vec2 p,float t,float pop){
 	vec3 base=W;
 	float act=mod(section,6.);
@@ -105,11 +187,13 @@ vec3 funk(vec2 p,float t,float pop){
 	return base;
 }
 vec3 stop_motion(vec2 p,float t,float pop){
-	float act=mod(section,6.);
+	float act=shot;
 	float snap=floor(t*3.)/3.;
 	float size=(act==1.?3.5:4.)+step(5.,act)*.5;
 	vec2 cell=floor(p/size);
 	vec2 center=vec2(81.+floor(4.*sin(snap*.64)),32.+floor(2.*cos(snap*.8)));
+	center.x+=floor((1.-smoothstep(0.,.19,age))*34.);
+	if(act==2.) center.y+=floor(3.*sin(snap*1.6));
 	vec2 q=cell-center;
 	float radius=length(q);
 	float theta=atan(q.y,q.x+.001);
@@ -121,7 +205,15 @@ vec3 stop_motion(vec2 p,float t,float pop){
 	if(act==3.) shape=step(38.,cell.y+floor(13.*sin(z*.19+snap*.8)))+step(radius,27.);
 	if(act==4.) shape=step(.57,fract(radius*.074-snap*.045));
 	if(act==5.) shape=step(0.,cos(.29*z+snap*.5)*cos(.3*cell.y));
-	vec3 hue=mix(W,R,min(1.,shape)*(.38+.62*smoothstep(29.,45.,radius)));
+	if(act==6.) shape=step(.08,fract((cell.x+mod(floor(cell.y/5.),2.)*5.-snap*2.)/10.))*step(.15,fract(cell.y/5.));
+	if(act==7.){
+		vec2 v=q/vec2(20.,-20.);
+		v.y-=.36*sqrt(abs(v.x));
+		shape=step(length(v),1.+pop*.33);
+	}
+	vec3 hue=mix(W,R,min(1.,shape)*(.18+.82*smoothstep(28.,51.,radius)));
+	if(lyric==17.) hue=mix(W,K,shape);
+	if(lyric==18.) hue=W;
 	float frame=mod(floor(beat*4.),8.);
 	vec2 uv=(cell-(center+vec2(0.,3.))+.5)/64.+.5;
 	vec4 art=texture(bricks,(vec2(frame,head)+uv)/vec2(8.,6.));
@@ -136,12 +228,100 @@ vec3 stop_motion(vec2 p,float t,float pop){
 	float raised=max(alpha,step(.01,shape));
 	return mix(W,hue*shine+.18*step(length(stud+vec2(.13)),.116),raised);
 }
+// The sign is driven by the rider's approach. The voice runs on song time.
+vec3 kinetic(vec2 p,vec3 bg,float id,float elapsed,float pop){
+	bool stud=red;
+	float size=red?2.5:1.;
+	vec2 px=(floor(p/size)+.5)*size;
+	float arrive=1.-smoothstep(0.,.21,elapsed);
+	float lean=.09*sin(beat*.41);
+	vec2 dim=vec2(224.,48.);
+	if(id==11. || id==0.) dim.x=169.;
+	vec2 center=vec2(132.,78.+height*113.);
+	vec2 q=rotate(px-center,lean);
+	q.y+=arrive*29.+3.*sin(beat*1.57+q.x*.028);
+	q.x+=arrive*54.;
+	vec2 u=q/(dim*(1.+pop*.053))+.5;
+	vec2 offset=vec2(.018,.075);
+	vec2 atlas=vec2(1.,32.);
+	vec2 row=vec2(0.,id);
+	float fg;
+	if(stud){
+		fg=texture(blocks,(u+row)/vec2(1.,36.)).r*inside(u);
+		float shadow=texture(blocks,(u-offset+row)/vec2(1.,36.)).r*inside(u-offset);
+		bg=mix(bg,R,step(.49,shadow));
+		vec2 dotUV=fract(p/size)-.5;
+		vec3 ink=K+vec3(.19)*step(length(dotUV),.33)*(.75-dotUV.x-dotUV.y);
+		return mix(bg,ink,step(.49,fg));
+	}
+	fg=texture(calls,(u+row)/atlas).r*inside(u);
+	for(int j=-1;j<2;j++){
+		vec2 local=u+offset*float(j)*(1.7+pop);
+		local.y-=.096;
+		float plate=texture(calls,(local+row)/atlas).r*inside(local);
+		bg*=mix(vec3(1.),j==0?Y:(j<0?C:M),plate);
+	}
+	return mix(bg,K,fg);
+}
+float lettering(vec2 u,float id){
+	return inside(u)*texture(blocks,(u+vec2(0.,id))/vec2(1.,36.)).r;
+}
+vec3 direction_card(vec2 p,vec3 video,float id,float elapsed,float pop){
+	// Cut to a full-frame title for stunts. Keep vocal answers in shot.
+	bool vocal=lyric>=0. && (id==24. || id>=32. || id==28. || id==29.);
+	bool flying=id==27. || id==35.;
+	float open=smoothstep(0.,.16,elapsed+.028);
+	vec2 center=vocal?vec2(331.,181.):vec2(240.,flying?186.:81.);
+	vec2 size=vocal?vec2(187.,36.):vec2(305.,54.);
+	if(!vocal && (id==26. || id==30.)) size.x=368.;
+	if(id==29.) size.x=178.;
+	if(id==35.) size.x*=.57;
+	if(id==26. || id==30.){
+		center.x+=87.*slope;
+		size*=1.-.28*slope;
+	}
+	size*=.73+.27*open+.056*pop;
+	float offset=p.y-center.y;
+	float window=vocal?1.-smoothstep(.76,1.15,length((p-center)/vec2(153.,45.))):1.-smoothstep(36.,101.,abs(offset));
+	vec2 local=(p-center)/size;
+	local.y+=.05*sin(local.x*6.+beat*2.)+.54*(1.-open);
+	local.x-=.33*(1.-open);
+	vec3 result;
+	if(red){
+		vec2 u=(floor(local*size/2.5)+.5)*2.5/size+.5;
+		vec2 z=fract(local*size/2.5)-.5;
+		float wave=sin(p.x*.14+sin(p.y*.039+beat*.4)*2.+beat*.86);
+		result=K+vec3(.063,.01,.015)*step(.0,wave);
+		for(int j=4;j>0;j--){
+			float k=float(j);
+			vec2 tail=vec2(0.,k*(.21+.068*pop));
+			float echo=max(lettering(u+tail,id),lettering(u-tail,id));
+			result=mix(result,R,echo*(.75-.15*k));
+		}
+		float face=step(.49,lettering(u,id));
+		result=mix(result,C,lettering(u-vec2(.014,.064),id)*.8);
+		result=mix(result,W*(1.-.23*step(length(z),.34)*(.75+z.x+z.y)),face);
+	}else{
+		vec2 u=local+.5;
+		u.x+=.028*(u.y-.5);
+		vec2 d=vec2(.018,.087)*(.85+.6*pop+.7*(1.-open));
+		result=W;
+		result*=mix(vec3(1.),C,lettering(u+d,id));
+		result*=mix(vec3(1.),M,lettering(u,id));
+		result*=mix(vec3(1.),Y,lettering(u-d,id));
+		result=max(K,result);
+	}
+	return mix(video,result,window);
+}
+
 void fragment(){
 	vec2 p=UV*vec2(480.,270.);
 	float pop=.55*kick+.45*exp(-fract(beat)*6.);
 	vec3 col;
 	if(red) col=stop_motion(p,beat,pop);
-	else col=funk(p,beat,pop);
+	else if(lyric<0. && shot==1.) col=funk(p,beat,pop);
+	else col=montage(p,beat,pop);
+	if(lyric<0.){
 	// Hand-set Japanese headlines in a second pass of displaced printing plates.
 	float angle=mod(section,3.)==2.?-.064:.098;
 	vec2 label=rotate(p-vec2(128.,92.+3.*sin(beat*.8)),angle)/vec2(242.,38.);
@@ -156,15 +336,19 @@ void fragment(){
 	col=mix(col,K,mask(label,word));
 	float line=mask(rotate(p-vec2(109.,57.),angle)/vec2(154.,18.),caption);
 	col=mix(col,red?K:M,line);
+	}
 	// A negative-space window opens on approach to a launch or split.
-	col=mix(col,W,clearway*.76*smoothstep(70.,165.,p.y));
+	float lane=1.-smoothstep(36.,122.,abs(p.y-(144.-74.*height)));
+	col=mix(col,W,clearway*.78*lane*(1.-smoothstep(190.,345.,p.x)));
+	if(lyric>=0. && !(height>.18 && (sign_id==27. || sign_id>=32. || sign_id==24.))) col=kinetic(p,col,lyric,age,pop);
 	float seam=min(mod(beat,16.),16.-mod(beat,16.));
 	float edge=mod(beat+1.,16.)*306.-120.;
-	if(seam<.99){
+	if(seam<.99 && clearway<.25 && sign_id<0.){
 		float d=p.x+.32*p.y-edge;
 		if(abs(d)<18.) col=red?R:(d<0.?C:M);
 		if(abs(d)<6.) col=red?K:Y;
 	}
+	if(sign_id>=0.) col=direction_card(p,col,sign_id,approach,pop);
 	float noise=fract(sin(dot(floor(p*2.),vec2(117.12,53.79)))*32768.);
 	COLOR=vec4(clamp(col+noise*.034-.017,0.,1.),1.);
 }

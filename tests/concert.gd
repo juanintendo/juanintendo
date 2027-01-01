@@ -44,7 +44,7 @@ func _init():
 			for j in 45000:
 				var jump := false
 				if not r.ai and r.grounded:
-					if r.gap<c.gaps.size() and c.gaps[r.gap].x-r.x<r.vx*.12: jump = true
+					if r.gap<c.gaps.size() and c.gaps[r.gap].y<c.score.cap(r.x)*.75 and c.gaps[r.gap].x-r.x<r.vx*.21: jump = true
 					if r.trap<c.traps.size() and absi(c.traps[r.trap])-r.x<r.vx*.23: jump = true
 					if mode==2 and r.fork<c.forks.size():
 						var dx := c.forks[r.fork].x-r.x

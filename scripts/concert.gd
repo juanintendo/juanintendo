@@ -14,27 +14,43 @@ var beat := 0.
 var red := false
 var pop := 0.
 var phase := 0
+const Video = preload("res://scripts/video.gd")
+var sign_id := -1
+var seconds := 0.
+var detail := ""
+var flight := false
 
 func _init():
 	material.shader = preload("res://scripts/concert.gdshader")
+	material.set_shader_parameter("props",preload("res://art/sabores.png"))
+	material.set_shader_parameter("dance",preload("res://art/boogie.png"))
+	material.set_shader_parameter("calls",preload("res://art/voces.png"))
+	material.set_shader_parameter("blocks",preload("res://art/rotulos.png"))
 	material.set_shader_parameter("band",preload("res://art/banda.png"))
 	material.set_shader_parameter("bricks",preload("res://art/bricks.png"))
 	material.set_shader_parameter("titles",preload("res://art/titles.png"))
 
 func backdrop(g, c: Course):
 	red = c.stage==5
-	beat = maxf(0,c.score.beat_at(fposmod(g.track_time,126.72 if red else 283.992)))
+	var t := c.score.song_time(g.track_time)
+	beat = maxf(0,c.score.beat_at(t))
 	phase = c.score.phrase(g.player.x)
-	var name: String = c.score.phrases[phase]
-	var head := [0,1,3,2,0,3,1,2][phase%8] as int
+	var cut := Video.shot(red,t)
+	var head: int = cut[1]
+	if not red and cut[2]<0 and cut[3]==1: head = phase%4
 	var text := [0,1,2,4,3,8,13,5,12,9][phase%10] as int
-	if red:
-		head = [0,1,3,5,4,2,0,3,1,2,4,0,5][phase%13]
-		text = [10,6,3,5,7,0,4,11][phase%8]
-	if name=="fork": text = 14
-	if name=="flight": text = 5
-	if name in ["break","dance"]: text = 15
-	if name=="finale": text = 11
+	if red: text = [10,6,3,5,7,0,4,11][phase%8]
+	direct(g,c)
+	material.set_shader_parameter("height",clampf((c.line(g.player.upper).height(g.player.x)-g.player.y)/75.,0.,1.))
+	material.set_shader_parameter("slope",smoothstep(.15,.83,c.angle_at(g.player.x)))
+	material.set_shader_parameter("age",t-cut[0])
+	material.set_shader_parameter("shot",float(cut[3]))
+	material.set_shader_parameter("lyric",float(cut[2]))
+	var headline := sign_id
+	if sign_id==24 and seconds>.43:
+		headline = 32 if detail=="HUECO" else (33 if detail=="PÚAS" else 34)
+	material.set_shader_parameter("sign_id",float(headline))
+	material.set_shader_parameter("approach",maxf(0.,1.43-seconds))
 	var caption := (12 if phase%2==0 else 10) if red else (12 if phase%3==2 else 9)
 	if caption==text: caption = 0 if text==12 else 12
 	var clearway := 0.
@@ -46,7 +62,7 @@ func backdrop(g, c: Course):
 		if g.player.x<absi(mark)+180:
 			clearway = maxf(clearway,1.-smoothstep(230.,980.,absi(mark)-g.player.x))
 			break
-	material.set_shader_parameter("clearway",clearway)
+	material.set_shader_parameter("clearway",maxf(.58 if sign_id>=0 else 0.,clearway))
 	material.set_shader_parameter("caption",float(caption))
 	g.sky.material = material
 	material.set_shader_parameter("beat",beat)
@@ -152,7 +168,7 @@ func road(g, c: Course):
 		if x<h.x-640 or x>h.x+h.y+640: continue
 		for i in 19:
 			var t := i/18.
-			var p: Vector2 = c.point(h.x+t*h.y)-g.cam-Vector2(0,10+(114 if h.y>c.score.cap(h.x)*.75 else 78)*4*t*(1-t))
+			var p: Vector2 = c.point(h.x+t*h.y)-g.cam-Vector2(0,10+(205 if c.is_lip(h.x) else (114 if h.y>c.score.cap(h.x)*.75 else 78))*4*t*(1-t))
 			g.draw_circle(p,4,W)
 			g.draw_circle(p,3.3,K)
 			g.draw_circle(p,2,plates[i%3])
@@ -166,42 +182,105 @@ func takeoff(g,c: Course,at: float):
 	var pos: Vector2 = c.point(at)-g.cam
 	for i in 4:
 		var p := pos-Vector2(unit*(.32-.065*i),14)
-		chevron(g,p,7,R if red else M)
+		chevron(g,p,7,Y if red else M)
 		g.rect(p.x-4,p.y+16,8,8,K)
 		g.rect(p.x-3,p.y+17,6,6,Y)
 	for j in 3: chevron(g,pos-Vector2(0,35+13*j+3*pop),8,R)
 
-func cue(g,c: Course):
-	# A shrinking runway gives advance notice before a gap enters the camera.
+func direct(g,c: Course):
 	var x: float = g.player.x
-	var distance := 1.e6
-	var symbol := ""
-	for h in c.gaps:
-		if h.x>x:
-			distance = h.x-x
-			symbol = "MUELLE" if h.y>c.score.cap(h.x)*.75 else "AIRE"
+	var v := maxf(270.,g.player.vx)
+	sign_id = -1
+	seconds = 1.43
+	detail = ""
+	for gx in c.springs:
+		if gx>x and gx-x<v*seconds:
+			sign_id = 25
+			detail = "RESORTE  /  SIGUE RODANDO"
+			seconds = (gx-x)/v
 			break
-	for hazard in c.traps:
-		if absi(hazard)>x:
-			if absi(hazard)-x<distance:
-				distance = absi(hazard)-x
-				symbol = "!"
+	for h in c.gaps:
+		var dx: float = h.x-x
+		if dx<=0: continue
+		if c.is_lip(h.x):
+			if dx<v*2.35:
+				seconds = dx/v-.92
+				sign_id = 26
+				detail = "NO SALTES  /  MANTÉN >"
+		elif dx<v*seconds and h.y<c.score.cap(h.x)*.75:
+			seconds = dx/v
+			sign_id = 24
+			detail = "HUECO"
+		break
+	for mark in c.traps:
+		var dx := absi(mark)-x
+		if dx>0 and dx<v*seconds:
+			seconds = dx/v
+			sign_id = 24
+			detail = "PÚAS" if mark<0 else "JARABE"
 			break
 	for f in c.forks:
-		if x<f.x and f.x-x<distance:
-			distance = f.x-x
-			symbol = "BIFURCACIÓN"
-	var seconds := distance/maxf(270.,g.player.vx)
-	if seconds>1.3: return
-	var y := 181 if g.touch else 208
-	g.slab(152,y,176,23,K)
-	if symbol=="BIFURCACIÓN":
-		g.label(240,y+8,"SALTA ARRIBA / SIGUE ABAJO",W,1,1)
-	elif symbol=="MUELLE":
-		g.label(240,y+8,"MUELLE   /   PREPARA TRUCO",Y,1,1)
-	else:
-		g.label(164,y+8,symbol,W)
-		g.rect(198,y+9,116,6,R)
-		g.rect(198,y+9,38,6,Y)
-		g.rect(198+88*seconds,y+5,4,14,W)
-		chevron(g,Vector2(212,y+7),6,M)
+		if x<f.x and f.x-x<v*1.3 and f.x-x<v*seconds:
+			sign_id = 28
+			seconds = (f.x-x)/v
+			detail = "SALTA ARRIBA / SIGUE ABAJO"
+	flight = g.player.big_air and not g.player.grounded and g.player.fall<=0
+	# Once the wheel leaves the rail, give the vocal response the screen.
+	# Bring the next warning back in time for a closely spaced landing.
+	if sign_id==24 and not g.player.grounded and (seconds>.92 or seconds<.38):
+		sign_id = -1
+		return
+	if flight or g.player.runout>0:
+		sign_id = 27 if flight else 35
+		seconds = 1.43-g.player.airtime if flight else .38+g.player.runout
+		detail = "VUELO LIBRE" if flight else "ZONA SEGURA"
+	elif sign_id<0:
+		for drop in c.ramps:
+			if x>drop.x and x<drop.y and g.player.grounded and x-drop.x<v*1.6:
+				sign_id = 30
+				seconds = 1.43-(x-drop.x)/v
+				detail = "¡A FONDO!"
+		for span in c.twists:
+			if 0<span.x-x and span.x-x<v*.85 and absf(span.z)==180:
+				sign_id = 29
+				detail = "MANTÉN LA DIRECCIÓN"
+				break
+		for jet in c.jets:
+			if jet>88 and 0.<x-jet and x-jet<v*1.25 and sign_id<0 and g.player.grounded and not c.roll(x):
+				sign_id = 30
+				seconds = 1.43-(x-jet)/v
+				detail = "¡A FONDO!"
+				break
+		if sign_id==30:
+			# Never tell the rider to coast through a decision or a hazard.
+			for h in c.gaps:
+				if x<h.x and h.x-x<2.1*v and not c.is_lip(h.x): sign_id = -1
+			for danger in c.traps:
+				if x<absi(danger) and absi(danger)-x<2.1*v: sign_id = -1
+			for f in c.forks:
+				if x<f.x and f.x-x<2.1*v: sign_id = -1
+		if x>c.length-1.6*v and x<c.length:
+			sign_id = 31
+			detail = "¡A FONDO!"
+
+func cue(g,_c: Course):
+	if sign_id<0: return
+	var y := 181 if g.touch else 225
+	if sign_id in [30,31,27,35]: return
+	if sign_id!=24:
+		g.slab(148,y-4,184,15,K)
+		g.label(240,y,detail,Y if sign_id in [25,26] else W,1,1)
+		return
+	# The moving note meets the gold bracket 210 ms before the edge.
+	var hit := absf(seconds-.21)<=.105
+	g.slab(132,y-5,216,16,K)
+	g.label(144,y,detail,Y)
+	g.rect(207,y+2,126,3,W)
+	g.rect(215,y-3,21,13,Y)
+	g.rect(223,y-4,4,15,K)
+	var px := 207+seconds*88
+	g.draw_circle(Vector2(px,y+3),7,W)
+	g.draw_circle(Vector2(px,y+3),5,C if hit else M)
+	if hit:
+		g.rect(265,y-2,46,12,Y)
+		g.label(288,y,"¡YA!",K,1,1)

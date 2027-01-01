@@ -38,6 +38,12 @@ func trick_input(id: int):
 	elif move!=id: second = id
 
 func button(code: int, device:=0):
+	if mixer:
+		key(KEY_M if code==JOY_BUTTON_X else BUTTONS.get(code,0))
+		return
+	if state in [State.MENU,State.PAUSE] and code==JOY_BUTTON_RIGHT_SHOULDER:
+		key(KEY_F2)
+		return
 	if state==State.MENU and code==JOY_BUTTON_BACK:
 		party.device = device
 		party.enter()
@@ -81,6 +87,9 @@ func _ready():
 	if FileAccess.file_exists(save_path):
 		saves.load(save_path)
 	sound.muted = saves.get_value("prefs","mute",false)
+	for i in 3:
+		sound.mix[i] = clampi(saves.get_value("prefs",Sound.FADERS[i],Sound.MIX_DEFAULTS[i]),0,100)
+	sound.apply_mix()
 	team = saves.get_value("prefs","team",0)
 	paint = saves.get_value("prefs","cart_paint",0)
 	touch = DisplayServer.is_touchscreen_available()
@@ -89,6 +98,9 @@ func _ready():
 func drop_song(files: PackedStringArray):
 	if state==State.MENU and not files.is_empty():
 		sound.import_song(files[0],course.stage)
+
+func record_group() -> String:
+	return ("sabores/" if course.score else "vertigo/")+course.title
 
 func begin():
 	state = State.COUNT
@@ -120,13 +132,13 @@ func begin():
 	front_finger = -1
 	back_finger = -1
 	special = false
-	record = saves.get_value("vertigo/"+course.title,"best",0.0)
-	ghost = saves.get_value("vertigo/"+course.title,"ghost",PackedVector2Array())
+	record = saves.get_value(record_group(),"best",0.0)
+	ghost = saves.get_value(record_group(),"ghost",PackedVector2Array())
 	ghost_active = mode == Mode.TRIAL and not ghost.is_empty()
 	ghost_pos = Vector2.ZERO
 	run = PackedVector2Array([Vector2.ZERO])
 	lines = PackedByteArray([0])
-	ghost_lines = saves.get_value("vertigo/"+course.title,"routes",PackedByteArray())
+	ghost_lines = saves.get_value(record_group(),"routes",PackedByteArray())
 	sound.play("tick")
 	sound.cue_grid(course.stage)
 
@@ -138,9 +150,9 @@ func finish():
 	if mode!=Mode.SHOW and (record==0 or record>track_time):
 		record = track_time
 		is_record = true
-		saves.set_value("vertigo/"+course.title,"best",record)
-		saves.set_value("vertigo/"+course.title,"ghost",run)
-		saves.set_value("vertigo/"+course.title,"routes",lines)
+		saves.set_value(record_group(),"best",record)
+		saves.set_value(record_group(),"ghost",run)
+		saves.set_value(record_group(),"routes",lines)
 		saves.save(save_path)
 
 func pause():
@@ -156,7 +168,26 @@ func _notification(what: int):
 		if party and party.phase==Room.Phase.RUN and not party.net: party.paused = true
 		elif state in [State.RACE,State.COUNT]: pause()
 
+func set_level(index: int, value: int):
+	fader = index
+	sound.mix[index] = clampi(value,0,100)
+	sound.apply_mix()
+	saves.set_value("prefs",Sound.FADERS[index],sound.mix[index])
+	saves.save(save_path)
+	sound.play("click")
+
 func key(k: int):
+	if k==KEY_F2 and state in [State.MENU,State.PAUSE]:
+		mixer = not mixer
+		return
+	if mixer and k!=KEY_M:
+		match k:
+			KEY_DOWN,KEY_UP: fader = posmod(fader+(1 if k==KEY_DOWN else -1),3)
+			KEY_LEFT,KEY_RIGHT: set_level(fader,sound.mix[fader]+(5 if k==KEY_RIGHT else -5))
+			KEY_C,KEY_ESCAPE,KEY_ENTER,KEY_SPACE: mixer = false
+			KEY_R,KEY_V:
+				for i in 3: set_level(i,Sound.MIX_DEFAULTS[i])
+		return
 	if state==State.MENU and k==KEY_N and party.phase==Room.Phase.OFF:
 		party.enter()
 		return
@@ -221,6 +252,13 @@ func key(k: int):
 				state = State.MENU
 
 func pointer(at: Vector2, finger: int):
+	if mixer:
+		if at.y>=79 and at.y<181 and at.x>=171 and at.x<=351:
+			set_level(floori((at.y-79)/34),roundi((at.x-181)/8)*5)
+		elif at.y>=190 and at.y<=217:
+			key(KEY_M if at.x<196 else (KEY_R if at.x<290 else KEY_ESCAPE))
+		else: mixer = false
+		return
 	match state:
 		State.MENU:
 			if at.x>=378 and at.y<38: key(KEY_N)
@@ -228,7 +266,7 @@ func pointer(at: Vector2, finger: int):
 				if at.x<80: key(KEY_B)
 				elif at.x<160: key(KEY_TAB)
 				elif at.x<236: key(KEY_H)
-				elif at.x<330: key(KEY_M)
+				elif at.x<330: key(KEY_F2)
 				else: begin()
 			elif at.y>=193:
 				if at.x<215: key(KEY_LEFT if at.x<176 else KEY_RIGHT)
@@ -247,6 +285,7 @@ func pointer(at: Vector2, finger: int):
 		State.PAUSE:
 			if at.y<143: key(KEY_ESCAPE)
 			elif at.y<166: key(KEY_R)
+			elif at.y>=188: key(KEY_F2)
 			else: key(KEY_Q)
 		State.RESULTS:
 			key(KEY_ENTER if at.x<240 else KEY_ESCAPE)

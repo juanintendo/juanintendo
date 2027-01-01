@@ -243,6 +243,32 @@ func stars(advance: float):
 			glint(Vector2(u,v),pulse*(3+i%8),WHITE)
 		else: draw_circle(Vector2(u,v),pulse*1.3,Color(1,1,1,.75))
 
+var mixer := false
+var fader := 0
+
+func audio_hint() -> String:
+	return ("" if touch else ("RB " if pad else "F2 "))+("SILENCIO" if sound.muted else "AUDIO")
+
+func mix_panel():
+	for cart in carts: cart.hide()
+	for art in projections: art.hide()
+	panel(28,212)
+	title(240,45,"MEZCLA",YELLOW,3)
+	for i in 3:
+		var y := 96+i*34
+		var col: Color = [BLUE,RED,YELLOW][i]
+		slab(88,y-12,304,24,NAVY if i!=fader else PURPLE,5)
+		label(100,y-3,["MÚSICA","AMBIENTE","EFECTOS"][i],WHITE)
+		for j in 20:
+			rect(181+j*8,y-5,6,11,col if j*5<sound.mix[i] else INK)
+		label(381,y-3,str(sound.mix[i])+"%",col,1,2)
+		if i==fader: label(78,y-3,">",YELLOW)
+	label(240,180,"EL AMBIENTE SIGUE A LA MÚSICA",DIM,1,1)
+	label(142,202,("" if touch else ("X " if pad else "M "))+("ACTIVAR" if sound.muted else "SILENCIO"),RED,1,1)
+	label(240,202,("" if touch else ("Y " if pad else "R "))+"INICIAL",BLUE,1,1)
+	label(336,202,("" if touch else ("B " if pad else "ESC "))+"VOLVER",YELLOW,1,1)
+	label(240,222,"TOCA LAS BARRAS" if touch else "< > VOLUMEN     ARRIBA / ABAJO   CANAL",WHITE,1,1)
+
 func menu():
 	stars(clock*8)
 	var bob := sin(floorf(clock*12)*.27)
@@ -301,7 +327,7 @@ func menu():
 	label(13,254,"BANDO" if touch else ("B BANDO" if pad else "B BANDO"),WHITE)
 	label(92,254,"COLOR" if touch else ("Y COLOR" if pad else "TAB COLOR"),WHITE)
 	label(171,254,"AYUDA" if touch else ("X AYUDA" if pad else "H AYUDA"),WHITE)
-	label(249,254,("AUDIO " if touch else "M AUDIO ") + ("NO" if sound.muted else "SÍ"),DIM)
+	label(249,254,audio_hint(),BLUE)
 	label(462,254,("" if touch else ("A " if pad else "ENTER "))+("VER" if mode==Mode.SHOW else "JUGAR"),YELLOW,1,2)
 	if sound.notice_time>0:
 		rect(0,246,480,24,INK)
@@ -692,34 +718,49 @@ func road():
 	for gx in course.springs:
 		if absf(gx-player.x)>560: continue
 		place(gx)
-		slab(-25,-2,51,16,INK)
-		slab(-23,-1,47,14,YELLOW)
-		for j in 3:
-			var a := Vector2(-19+j*14,10-int(clock*18)%3)
-			draw_polyline(PackedVector2Array([a,a+Vector2(5,-6),a+Vector2(10,0)]),INK,3)
+		# A visible moving coil, a bright top plate and a double up arrow.
+		var h := 21.+6.*sin(clock*15)
+		var coil := PackedVector2Array([Vector2(0,7)])
+		for i in 7: coil.append(Vector2(15 if i%2 else -15,6-h*i/6.))
+		draw_polyline(coil,INK,7)
+		draw_polyline(coil,BLUE,3)
+		rect(-29,-h-3,58,11,INK)
+		rect(-26,-h,52,5,YELLOW)
+		rect(-28,6,56,10,INK)
+		for j in 6: slab(-26+j*9,8,7,6,YELLOW,2)
+		for j in 2:
+			var a := Vector2(0,-h-13-j*11)
+			var arrow := PackedVector2Array([a+Vector2(-12,8),a,a+Vector2(12,8)])
+			draw_polyline(arrow,INK,9)
+			draw_polyline(arrow,YELLOW,4)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 	for mark in course.traps:
 		var gx := absi(mark)
 		if absf(gx-player.x)>580: continue
 		place(gx)
-		rect(-25,-1,50,14,INK)
+		rect(-30,-4,60,21,INK)
 		for i in 6:
 			var k := -24+i*8
+			slab(k,6,8,9,YELLOW,4)
 			if mark>0:
-				draw_circle(Vector2(k+4,-1),5+2*sin(clock*7+i),RED)
-				rect(k,0,9,10,Color("b20b5c"))
-				draw_circle(Vector2(k+4,-2),1.5,WHITE)
+				draw_circle(Vector2(k+4,-5),10,INK)
+				draw_circle(Vector2(k+4,-5),7+sin(clock*7+i),YELLOW)
+				draw_circle(Vector2(k+4,-7),2,INK)
 			else:
-				quad([Vector2(k,11),Vector2(k+4,-10-3*sin(clock*9+i)),Vector2(k+8,11)],RED)
-				rect(k+3,-8,2,6,WHITE)
+				var tip := -19.-2.*sin(clock*9+i)
+				quad([Vector2(k-4,5),Vector2(k+4,tip-6),Vector2(k+12,5)],INK)
+		if mark<0:
+			for i in 6:
+				var k := -24+i*8
+				quad([Vector2(k,3),Vector2(k+4,-16),Vector2(k+8,3)],YELLOW)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 	for hole: Vector2 in course.gaps:
 		if absf(hole.x-player.x)>620: continue
 		for gx in [hole.x-4,hole.x+hole.y+4]:
 			place(gx)
-			rect(-4,-2,8,16,INK)
-			rect(-3,-1,6,14,RED)
-			for j in 3: rect(-3,1+4*j,6,2,WHITE)
+			rect(-7,-5,14,22,INK)
+			rect(-4,-3,8,18,YELLOW)
+			for j in 3: rect(-3,1+4*j,6,2,INK)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 		for j in (0 if course.score else 8):
 			var t := j/7.0
@@ -1105,11 +1146,12 @@ func hud():
 
 func overlay():
 	if state==State.PAUSE:
-		panel(67,137)
+		panel(67,156)
 		title(240,86,"PAUSA",YELLOW,3)
 		label(240,128,"SEGUIR" if touch else ("START   SEGUIR" if pad else "ESC / ENTER   SEGUIR"),WHITE,1,1,1)
 		label(240,151,"REINTENTAR" if touch else ("SELECT   REINTENTAR" if pad else "R   REINTENTAR"),BLUE,1,1,1)
 		label(240,175,"MENÚ" if touch else ("B   MENÚ" if pad else "Q   MENÚ"),DIM,1,1,1)
+		label(240,198,audio_hint(),YELLOW,1,1)
 	elif state==State.RESULTS:
 		var won := cpu.finish<0 or player.finish<=cpu.finish
 		panel(28,219)
@@ -1162,6 +1204,7 @@ func _draw():
 	if cover:
 		menu()
 		if state==State.HELP: controls()
+		if mixer: mix_panel()
 		return
 	if course.score:
 		if slipstream>.02: speed_lines()
@@ -1184,3 +1227,4 @@ func _draw():
 		draw_line(p.pos-cam,p.pos-cam-p.vel*.032,p.color,2)
 	hud()
 	overlay()
+	if mixer: mix_panel()

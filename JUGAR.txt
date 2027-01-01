@@ -1,4 +1,4 @@
-JODARACERS   /   TINTA   0.9.0
+JODARACERS   /   FULL CHOLA   0.10.0
 Jodagráfica
 
 Windows de 64 bits
@@ -14,7 +14,10 @@ chmod +x Jodaracers.x86_64
 En el menú
 Usa izquierda o derecha para cambiar de circuito. B cambia el equipo,
 Tab el color y H muestra la ayuda. Baja una vez para ver Exhibición.
-Enter empieza una carrera. M silencia los efectos y la música.
+Enter empieza una carrera. M activa o silencia el sonido.
+F2 o RB abre AUDIO desde el menú o la pausa. Elige canal con arriba o
+abajo y ajusta con izquierda o derecha. R o Y restaura los valores
+iniciales. Esc o B para volver. El volumen se guarda automáticamente.
 Con mando Xbox, usa B para el equipo, Y para el color y X para la ayuda.
 
 PELOTÓN   /   2 a 6 pilotos
@@ -101,7 +104,7 @@ En estas puertas, mantén la rueda pegada a la pista para ganar 400 puntos
 e impulso. Puedes saltar si prefieres seguir un combo.
 Neon Apocalypse suena en 1 y 3. Chroma Velocity suena en 2 y 4.
 
-Nuevos circuitos musicales de Tinta
+Circuitos musicales de Full Chola
 
 5  Dame la cola    Los Chigüires Comestibles. Cinco bifurcaciones.
 6  Off the Rails   Bloques rojos y blancos. Tres bifurcaciones.
@@ -115,8 +118,11 @@ Mantén la misma dirección al entrar en un tornillo que te invierte.
 
 Cuando aparezca la bifurcación, pulsa salto para subir. Sigue sin saltar
 para bajar. Las rutas se cruzan y se unen sin cambiar de carril al azar.
-AIRE y ! avisan de un salto manual. Salta al entrar en la zona amarilla.
-En MUELLE deja la rueda en el piso y encadena trucos al salir disparado.
+HUECO, PÚAS y JARABE anuncian el peligro. Pulsa A o Espacio al ver
+¡SALTA! y entrar en amarillo. En el pulso correcto recibes más puntos.
+FULL CHOLA indica vía libre. En DON'T JUMP! mantén la dirección y deja
+que la rampa te lance. En RESORTE pisa la plataforma de flechas amarillas.
+TRUCOS abre el vuelo libre. YES! confirma el aterrizaje protegido.
 Cruza los arcos sobre la rueda para pintar la cava y activar la estela.
 
 En una carrera limpia, la meta coincide con el remate de la canción.

@@ -3,6 +3,13 @@ extends Node
 const FILES := ["sierra", "fundicion", "sal", "lunar", "cola", "rails"]
 var samples := {}
 var channels: Array[AudioStreamPlayer] = []
+# Sliders are linear gains. The atmosphere always follows the song fader.
+const MIX_DEFAULTS := [100, 30, 55]
+const FADERS := ["music", "ambience", "fx"]
+var mix := MIX_DEFAULTS.duplicate()
+var music_bus := -1
+var bed_bus := -1
+var effects_bus := -1
 var slot := 0
 var music := AudioStreamPlayer.new()
 var muted := false
@@ -22,7 +29,30 @@ var audio_time := 0.
 var peak := false
 var running := false
 
+func audio_bus(id: String) -> int:
+	var i := AudioServer.get_bus_index(id)
+	if i<0:
+		i = AudioServer.bus_count
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(i,id)
+	return i
+
+func gain(i: int, amount: float):
+	AudioServer.set_bus_mute(i,amount<=0.)
+	AudioServer.set_bus_volume_db(i,linear_to_db(maxf(amount,.0001)))
+
+func apply_mix():
+	var level: float = 0. if muted else mix[0]*.01
+	gain(music_bus,level)
+	gain(effects_bus,0. if muted else mix[2]*.004)
+	gain(bed_bus,level*mix[1]*.0015 if music.playing else 0.)
+
 func _ready():
+	music_bus = audio_bus("Canción")
+	bed_bus = audio_bus("Ambiente")
+	effects_bus = audio_bus("Acciones")
+	music.bus = "Canción"
+	apply_mix()
 	# One shared safety ceiling for music, continuous noise and simultaneous impacts.
 	if AudioServer.get_bus_effect_count(0)==0:
 		var limiter := AudioEffectHardLimiter.new()
@@ -30,14 +60,16 @@ func _ready():
 		AudioServer.add_bus_effect(0,limiter)
 	for i in 12:
 		var channel := AudioStreamPlayer.new()
+		channel.bus = "Acciones"
 		add_child(channel)
 		channels.append(channel)
 	add_child(music)
-	music.volume_db = -6
+	music.volume_db = 0
 	for id in FX:
 		samples[id] = load("res://effects/"+id+".wav")
 	for id in ["wind","road","rail"]:
 		var voice := AudioStreamPlayer.new()
+		voice.bus = "Ambiente"
 		voice.stream = load("res://effects/"+id+".wav")
 		voice.volume_db = -80
 		add_child(voice)
@@ -69,11 +101,15 @@ func mix_drive(dt: float, speed: float, grounded: bool, on_rail: bool):
 
 # Update the three continuous voices once per picture, even on physics catch-up.
 func _process(dt: float):
-	if muted or power<=0:
+	if muted or power<=0 or not music.playing or music.stream_paused or mix[0]==0 or mix[1]==0:
 		if running:
 			for voice in layers.values(): voice.stop()
 		running = false
 		return
+	# The peak meter is post-fader. Follow softer passages as well as manual edits.
+	var peak_db := maxf(AudioServer.get_bus_peak_volume_left_db(music_bus,0),AudioServer.get_bus_peak_volume_right_db(music_bus,0))
+	var level := minf(mix[0]*.01,db_to_linear(peak_db)*2.)
+	gain(bed_bus,level*mix[1]*.0015)
 	if not running:
 		for voice in layers.values():
 			voice.volume_db = -80
@@ -91,7 +127,7 @@ func layer(id: String, level: float, pitch: float, dt: float):
 
 func toggle():
 	muted = not muted
-	music.volume_db = -80 if muted else -6
+	apply_mix()
 	if muted:
 		for voice in channels: voice.stop()
 		mix_drive(0,0,false,false)
@@ -115,7 +151,7 @@ func start_music(stream: AudioStream):
 	stream.set("loop",true)
 	music.stream = stream
 	music.play()
-	music.volume_db = -80 if muted else -6
+	apply_mix()
 
 func import_song(path: String, stage: int):
 	var ext := path.get_extension().to_lower()

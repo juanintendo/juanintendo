@@ -96,6 +96,14 @@ func extended(s: float) -> int:
 
 const Score = preload("res://scripts/score.gd")
 var score: Score
+var notes: Array[Vector2] = []
+var ramps: Array[Vector3] = []
+
+func is_lip(x: float) -> bool:
+	for drop in ramps:
+		if drop.y==x: return true
+	return false
+
 var forks: Array[Vector3] = []
 var alternate
 var high := false
@@ -191,6 +199,7 @@ func trace():
 	var section := 0
 	var wave_index := 0
 	var fork_index := 0
+	var drop_index := 0
 	var seam := 0.
 	for x in range(0,int(length)+STEP,STEP):
 		var angle := 0.0
@@ -209,6 +218,15 @@ func trace():
 			var t := (x-wave.x)/wave.y
 			if t>=0 and t<1: angle += wave.z*sin(TAU*t)
 			if t>=1: wave_index += 1
+		if drop_index<ramps.size():
+			var run := ramps[drop_index]
+			var left := run.y-x
+			if left<=0:
+				drop_index += 1
+			elif x>=run.x:
+				# Positive screen Y is downhill. A quarter pipe rounds into an uphill lip.
+				angle = run.z*smoothstep(0,320,x-run.x)
+				angle = lerpf(angle,-.48,1.-smoothstep(70,390,left))
 		var rejoin := false
 		if fork_index<forks.size():
 			var branch := forks[fork_index]
