@@ -1,20 +1,26 @@
-# Jodaracers · Trenza 0.11.0
+# Jodaracers · Cabina 0.12.0
 
 Carreras de cavas EFE y Tío Rico sobre una rueda en Godot 4.7.2. Cada bando conserva su acabado original y ofrece cinco variantes de color. La elección es visual y ambos usan la misma física.
 
-**[Descarga Trenza para Windows y Linux](https://github.com/juanintendo/juanintendo/releases/tag/v0.11.0-trenza)**
+**[Descarga Cabina para Windows y Linux](https://github.com/juanintendo/juanintendo/releases/tag/v0.12.0-cabina)**
 
 ![Los Chigüires Comestibles al ritmo de los sabores](docs/cola.png)
 
-## Cómo jugar Trenza
+## Cómo jugar Cabina
+
+**Cabina Flip** · Haz **↓ ↘ → + X** o **↓ ↙ ← + X** con stick o cruceta. La rueda impulsa la cava, la cava da una vuelta sobre su eje longitudinal y vuelve a encajar. En teclado termina con **H**, o **P** si juegas con WASD. Funciona en suelo, en el aire y sobre el tornillo. Suma 550 puntos al encajar y recarga en 2,4 segundos. X solo conserva el contragiro.
+
+**DON’T JUMP!** · Deja que la rueda pise las flechas de la punta. El turbo de salida te impulsa aunque llegues lento. Tienes unos 1,68 segundos de vuelo en Dame la cola y 1,60 en Off the Rails. Si saltas antes y te quedas corto, hay un riel oculto bajo cada una de las siete rampas que te devuelve a la pista.
+
+**Secreto de Off the Rails** · Cerca de 0:44, déjate caer en el hueco delante de la plataforma amarilla. El primer aterrizaje en la ruta oculta da 900 puntos y un impulso de hasta el 7 % durante 1,22 segundos. Los rieles de rescate de los grandes saltos no dan este premio.
+
+![Cabina Flip sobre el salto de Dame la cola](docs/cabina.png)
 
 **Tirabuzón** · Haz **↓ ↘ → + Y** o **↓ ↙ ← + Y** con el stick o la cruceta. En el teclado usa **V** con las flechas, o **I** con WASD en multijugador. La nevera se inclina y gira al revés de la rueda. Recarga en 3,4 s, independiente de X. Suma 450 puntos en el suelo o el tornillo y 700 en el aire.
 
 **Dirección y saltos** · Puedes mantener la dirección al entrar en un tornillo o cambiar al lado que señale la pista. Sostén la dirección contraria para frenar y retroceder hasta el último hueco. Salta con A o Espacio incluso en el imán y en el techo. Fíjate en cómo se aplasta el caucho al caer y rebota al recuperar su forma.
 
 **Dame la cola** · Cerca de 2:50, salta durante el aviso para elegir la salida izquierda o sigue rodando para tomar la derecha. Los dos rieles se trenzan en vertical y se separan en la cima. Con la misma velocidad se tarda lo mismo en las dos rutas.
-
-**Off the Rails** · En torno a 0:44 busca la plataforma de flechas amarillas. Hay una segunda ruta oculta en ese salto.
 
 Los carteles respiran tres veces y llevan bordes de precaución. Si te equivocas en los circuitos musicales, tienes más margen para saltar tarde, el jarabe dura menos y vuelves a pista con más velocidad. Las marcas de estos dos circuitos se guardan por separado de la versión anterior.
 
@@ -35,7 +41,7 @@ En **Dame la cola** atraviesa el arco sobre la rueda para pintar la cava durante
 
 - **Bifurcación** · Pulsa salto durante el aviso para subir o conserva el contacto con la pista para bajar. Las dos rutas tienen la misma longitud. Pasan una sobre otra y vuelven a unirse. Puedes ver al otro piloto en el cruce en Duelo, Exhibición, pantalla dividida y LAN.
 - **HUECO, PÚAS, JARABE** anuncian el obstáculo. Cuando aparezca **¡SALTA!**, pulsa A o Espacio al entrar en amarillo. Un salto sobre el pulso suma 125 puntos. Si además sales de la marca musical son 500. Prueba las respuestas de coco y fresa cerca de 2:35 en Dame la cola.
-- **FULL CHOLA** te invita a mantener la dirección. En **DON’T JUMP!** conserva el impulso hasta el borde. Saltar antes de la rampa te deja corto. Los **RESORTES** se reconocen por el muelle y la doble flecha amarilla. Písalos sobre la rueda.
+- **FULL CHOLA** te invita a mantener la dirección. En **DON’T JUMP!** conserva el impulso hasta el borde. Puedes enlazar trucos desde el despegue. Los **RESORTES** se reconocen por el muelle y la doble flecha amarilla. Písalos sobre la rueda.
 - **TRUCOS** marca el vuelo de rampa o resorte y **YES!** confirma el aterrizaje. Los movimientos completos puntúan. Los que quedan a medias al aterrizar de estos vuelos no te frenan. Tienes al menos 1,05 segundos de recta segura al caer a máxima velocidad.
 - **MAX+** · Los aceleradores de la canción suben el límite de velocidad por etapas. Mantén la dirección al entrar en un tornillo. Si la sueltas, mira la flecha al salir.
 
@@ -102,6 +108,7 @@ Usa ← y → en el menú para elegir uno de los seis circuitos. En **Duelo CPU*
 | Giro de cava / Z flip | C / V | B / Y |
 | Giro completo de 360° | ↓ | Cruceta ↓ |
 | Contragiro | H | X |
+| Cabina Flip | ↓ ↘ → o ↓ ↙ ← y H | ↓ ↘ → o ↓ ↙ ← y X |
 | Tirabuzón | ↓ ↘ → o ↓ ↙ ← y V | ↓ ↘ → o ↓ ↙ ← y Y |
 | Roll / mesa | F / G | Cruceta ↑ / LB + RB |
 | Pausa / reintentar | Esc / R | Start / View (Select) |
@@ -146,7 +153,7 @@ Las líneas siguen la tangente de la pista y la estela aumenta con la velocidad.
 
 ## Música
 
-Los ejecutables de Trenza incluyen Dame la cola y Off the Rails en los dos nuevos circuitos, Neon Apocalypse – J.B – Mix en Oso Ácido y Sol de Sal, y Chroma Velocity en Pulso Polar y Flíper Lunar. La iluminación responde a la energía de las frecuencias graves. Los MP3 y sus curvas de energía son archivos locales excluidos de Git. Puedes abrir el proyecto sin ellos. Para usar otros temas, arrastra un MP3 u OGG al menú de cada circuito en escritorio. El tema que importes tendrá prioridad.
+Los ejecutables de Cabina incluyen Dame la cola y Off the Rails en los dos nuevos circuitos, Neon Apocalypse – J.B – Mix en Oso Ácido y Sol de Sal, y Chroma Velocity en Pulso Polar y Flíper Lunar. La iluminación responde a la energía de las frecuencias graves. Los MP3 y sus curvas de energía son archivos locales excluidos de Git. Puedes abrir el proyecto sin ellos. Para usar otros temas, arrastra un MP3 u OGG al menú de cada circuito en escritorio. El tema que importes tendrá prioridad.
 
 Para reconstruir la edición con música, coloca los cuatro audios autorizados en `audio/` con los nombres `sierra.mp3`, `fundicion.mp3`, `cola.mp3` y `rails.mp3`. Regenera las curvas antes de exportar con `python3 tools/pulses.py`. Necesitarás FFmpeg y NumPy. También puedes consultar las [propuestas para Suno](audio/SUNO.md).
 
@@ -161,12 +168,14 @@ godot --headless -s tests/flow.gd
 godot --headless -s tests/magnet.gd
 godot --headless -s tests/vertigo.gd
 godot --headless -s tests/trenza.gd
+godot --headless -s tests/cabina.gd
 godot --headless -s tests/concert.gd
 godot --headless -s tests/sabores.gd
 godot --headless -s tests/party.gd
 godot --path .
 ```
 
+- Para regenerar los sprites de Cabina Flip ejecuta `blender -b -t 4 --factory-startup --python-exit-code 1 --python tools/studio.py -- cabin 0` y repite con `cabin 1`. Ejecuta `python3 tools/cabin.py` con Pillow. Cada bando usa 40 poses del chasis y 32 de la cava.
 - `scripts/video.gd` define los planos por tiempo de canción. Las instrucciones se activan según la distancia de cada piloto. `tools/lyrics.py` compone los rótulos con Pillow y DejaVu Sans. `art/sabores.png` y `art/boogie.png` son láminas originales generadas para el juego. `tests/sabores.gd` comprueba la mezcla, las rampas y el espacio al aterrizar.
 - `scripts/score.gd` fija los segundos de referencia y convierte cada pulso en distancia, integrando los cambios de velocidad. `tests/concert.gd` verifica los empalmes, pendientes opuestas, muestras LAN y desvío de todos los pulsos de una pasada limpia por ambas rutas.
 - `scripts/concert.gd` y `scripts/concert.gdshader` componen la escenografía. `tools/press_art.py` genera los bloques y rótulos con Pillow, DejaVu Sans y Noto Sans CJK. Los cuatro retratos de `art/banda.png` forman una lámina original generada para este juego.

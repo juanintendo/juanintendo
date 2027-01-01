@@ -84,7 +84,7 @@ func gap(c: Course):
 	player.x = route.x-unit*2.15
 	video.direct(self,c)
 	check(video.sign_id==24 and video.detail=="HUECO" and video.seconds>2.,"Jump cue, lower route concealed")
-	var ticks := -1
+	var ticks := []
 	for jump_at in [-1,95,130]:
 		var r := Racer.new()
 		r.x = route.x-unit
@@ -98,15 +98,19 @@ func gap(c: Course):
 		var fell := false
 		var reached_top := false
 		var duration := 0
+		var top_speed := unit
 		while r.x<route.y+24 and duration<900:
 			r.tick(DT,c,duration*DT,1.,duration==jump_at,-1)
 			duration+=1
+			top_speed = maxf(r.vx,top_speed)
 			if r.dropping and r.y>c.height(route.x)+180: fell = true
 			if r.upper and r.grounded and c.on_secret(r.x): reached_top = true
 		check(fell==(jump_at<0) and r.secret_seen==fell and reached_top==(jump_at>=0),"Route choice %d"%jump_at)
 		check(r.falls==0 and not r.upper and r.grounded and r.x>=route.y,"Safe merge")
-		if ticks<0: ticks=duration
-		check(duration==ticks,"Equal route duration")
+		ticks.append(duration)
+		var expected := unit*(1.+Racer.SHORTCUT_GAIN if fell else 1.)
+		check(absf(top_speed-expected)<.01 and r.shortcut==0.,"Only original shortcut pays a temporary boost")
+	check(ticks[1]==ticks[2] and ticks[1]-ticks[0] in range(7,11),"Small shortcut advantage")
 	check(c.point(route.y).distance_to(c.line(true).point(route.y))<.2,"Secret seam")
 
 func _init():

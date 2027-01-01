@@ -85,7 +85,8 @@ func exercise():
 		clean.vx=610.
 		clean.blast=.2
 		for i in 42000:
-			var before := clean.vx
+			# The temporary secret boost may decay, never below chart speed.
+			var before := minf(clean.vx,c.score.cap(clean.x)) if c.score else clean.vx
 			clean.tick(DT,c,i*DT,1,false,-1)
 			if clean.vx<before:
 				check(false,"Clean run lost speed at %s %d" % [c.title,clean.x])

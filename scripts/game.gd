@@ -104,7 +104,7 @@ func drop_song(files: PackedStringArray):
 		sound.import_song(files[0],course.stage)
 
 func record_group() -> String:
-	return ("trenza/" if course.score else "vertigo/")+course.title
+	return ("cabina/" if course.score else "vertigo/")+course.title
 
 func begin():
 	state = State.COUNT
@@ -393,7 +393,8 @@ func _physics_process(dt: float):
 			if move>=0: second = move
 			move = 5 if front and back else (1 if back else 0)
 		var raw := int(accel)-int(brake)
-		if motion.sample(dt,raw,down,move==3 or second==3,held_drive):
+		if motion.sample(dt,raw,down,move==3 or second==3,held_drive,special):
+			special = false
 			if move==3: move = -1
 			if second==3: second = -1
 		if motion.turn: trick_input(7)
@@ -415,7 +416,7 @@ func _physics_process(dt: float):
 			throttle = 1.05 - .36*smoothstep(83,154,lead)
 			opponent_throttle = clampf(1.0 + lead*.0025, .76, 1.55)
 		var shoulder := int(front)-int(back) if mode!=Mode.SHOW else 0
-		player.tick(dt,course,track_time,throttle,jump,move,second,shoulder,special,motion.cork if mode!=Mode.SHOW else 0)
+		player.tick(dt,course,track_time,throttle,jump,move,second,shoulder,special,motion.cork if mode!=Mode.SHOW else 0,motion.cabin if mode!=Mode.SHOW else 0)
 		special = false
 		jump = false
 		move = -1

@@ -114,7 +114,9 @@ func follow(dt: float):
 	if course.ceiling(player.x):
 		camera_offset.y = minf(camera_offset.y,207-(foot.y-player.y))
 	else:
-		camera_offset.y = maxf(camera_offset.y,foot.y-player.y+62)
+		# Leave headroom for the detached cooler through the entire launch.
+		var top := 111. if player.big_air or player.cabin>0 else 62.
+		camera_offset.y = maxf(camera_offset.y,foot.y-player.y+top)
 	camera_floor = clampf((foot.y-camera_offset.y+151)*.26,-90,90)
 	cam = foot-camera_offset
 	if player.dropping:
@@ -122,7 +124,7 @@ func follow(dt: float):
 	elif player.magnetic_air:
 		var rider_pos := trail[-1] as Vector2
 		cam.x = clampf(cam.x,rider_pos.x-398,rider_pos.x-82)
-		cam.y = clampf(cam.y,rider_pos.y-201,rider_pos.y-66)
+		cam.y = clampf(cam.y,rider_pos.y-183,rider_pos.y-88)
 	if shake>0:
 		shake -= dt
 		cam += Vector2(randf_range(-2,2),randf_range(-2,2))
@@ -165,6 +167,7 @@ func time_text(t: float) -> String:
 
 var team := 0
 var carts: Array[Sprite2D] = []
+var coolers: Array[Sprite2D] = []
 var sky := ColorRect.new()
 const Concert = preload("res://scripts/concert.gd")
 var concert := Concert.new()
@@ -176,7 +179,7 @@ const TEAMS := ["EFE","TÍO RICO"]
 const FLAVOURS := ["ORIGINAL","MENTA","FRESA","MANGO","UVA","LIMA"]
 
 func load_art():
-	for name in ["hero0","hero1","cart0","cart1","seat0","seat1","bear","pin","fruit","lane0","lane1","city0","city1","gate","saucer","counter0","counter1"]:
+	for name in ["hero0","hero1","cart0","cart1","seat0","seat1","bear","pin","fruit","lane0","lane1","city0","city1","gate","saucer","counter0","counter1","cabin0","cabin1"]:
 		images[name] = load("res://art/%s.png" % name)
 	sky.size = Vector2(480,270)
 	sky.show_behind_parent = true
@@ -202,9 +205,16 @@ func load_art():
 		s.material.shader = preload("res://scripts/gel.gdshader")
 		add_child(s)
 		carts.append(s)
+		var cooler := Sprite2D.new()
+		cooler.use_parent_material = true
+		cooler.hframes = 8
+		cooler.vframes = 9
+		s.add_child(cooler)
+		coolers.append(cooler)
 
 func show_cart(slot: int, pos: Vector2, width: float, angle: float, frame: int, opacity:=1.0):
 	var s := carts[slot]
+	coolers[slot].hide()
 	s.z_index = 1 if slot==focus else 0
 	var side := team if slot==1 else 1-team
 	var big := frame<0
@@ -367,12 +377,13 @@ func controls():
 		["CAVA / Z FLIP","C  /  V","B  /  Y"],
 		["CONTRAGIRO","H","X"],
 		["TIRABUZÓN","1/4 + V","1/4 + Y"],
+		["CABINA FLIP","1/4 + H","1/4 + X"],
 		["ROLL / MESA","F  /  G","ARRIBA / LB+RB"],
 		["GIRO 360","ABAJO","ABAJO"],
 		["PAUSA / REINTENTAR","ESC / R","START / SELECT"]
 	]
 	for i in rows.size():
-		var y := 53+i*12
+		var y := 51+i*11
 		label(95,y,rows[i][0])
 		label(227,y,rows[i][1],YELLOW)
 		label(320,y,rows[i][2],BLUE)
@@ -731,6 +742,9 @@ func road():
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 	for start in course.jets:
 		if absf(start-player.x)>650: continue
+		if course.is_lip(start+152):
+			concert.ignition(self,course,start)
+			continue
 		for j in 10:
 			place(start+j*15)
 			rect(-1,-1,16,14,(Concert.RED[j%4] if course.stage==5 else Concert.PLATES[j%4]) if course.score else Color("17fca5").lerp(AMBER,sunset))
@@ -837,6 +851,44 @@ func spin_trails(spot: Vector2, r: Racer, roll: float):
 		draw_polyline(line,Color(hue,.22*glow),5,true)
 		draw_polyline(line,Color(hue,glow),1.6,true)
 		glint(line[0],4*glow+.2,hue)
+
+func cabin_pose(slot: int,r: Racer,roll: float):
+	# Chassis and cooler use independent Blender poses on the same axis.
+	# Follow the surface normal even when the axle is behind the tube.
+	var s := carts[slot]
+	var cooler := coolers[slot]
+	var side: int = field[slot].team if focus>=0 else (team if slot==1 else 1-team)
+	s.texture = images["cabin"+str(side)]
+	s.hframes = 8
+	s.vframes = 9
+	s.frame = roll_pose(roll) if roll!=0 else 32+posmod(roundi(r.wheel*8./TAU),8)
+	s.scale = Vector2.ONE*CART_SIZE/128.
+	s.material.set_shader_parameter("grid",Vector2(8,9))
+	s.material.set_shader_parameter("width_px",1.9)
+	var u := clampf(1.-r.cabin/Racer.CABIN_TIME,0.,1.)
+	var t := clampf((u-.11)/.73,0.,1.)
+	var arc := 4.*t*(1.-t)
+	var spring := sin(PI*minf(u/.13,1.))+.72*sin(PI*maxf(0.,(u-.84)/.16))
+	var turn := TAU*r.cabin_dir*smoothstep(.03,.97,t)
+	var height := 1.104+1.86*arc-.18*spring
+	s.material.set_shader_parameter("tire",.23*spring if roll==0 else 0.)
+	cooler.texture = s.texture
+	cooler.frame = 40+roll_pose(roll+turn)
+	cooler.flip_h = s.flip_h
+	cooler.position = Vector2(.27*arc*sin(roll),-height*cos(roll))*128./4.42
+	cooler.show_behind_parent = sin(roll)<0
+	cooler.show()
+	var pos := s.position+(cooler.position*s.scale).rotated(s.rotation)
+	if arc>.06:
+		for i in [-1,1]:
+			var color := YELLOW if i==1 else BLUE
+			var start: float = turn+roll+PI*.5*i
+			draw_arc(pos,16.+arc*4.,start,start+1.42*arc,12,INK,3.,true)
+			draw_arc(pos,16.+arc*4.,start,start+1.42*arc,12,color,1.65,true)
+			glint(pos+Vector2.from_angle(start)*20.,arc*4.,color)
+	elif u>.83:
+		for i in [-1,1]:
+			glint(s.position+Vector2(11*i,-4*cos(roll)).rotated(s.rotation),spring*8.,YELLOW)
 
 func rider(r: Racer, other: bool, number: int = -1):
 	var main := course
@@ -967,6 +1019,7 @@ func draw_rider(r: Racer, other: bool, number: int):
 		s.material.set_shader_parameter("tire",clampf(tire,-.16,.27))
 	s.scale *= Vector2(1-deformation,1+deformation)
 	if r.grounded: s.position += course.normal(r.x)*REST*deformation
+	if r.cabin>0: cabin_pose(slot,r,roll)
 	if (other and overlap) or r.fall>0 or spot.y<27 or spot.y>242: return
 	if roll!=0:
 		# Keep the marker in a stable place while the rider circles the rail.
@@ -976,7 +1029,8 @@ func draw_rider(r: Racer, other: bool, number: int):
 			draw_circle(pin,3,BLUE if other else YELLOW)
 		return
 	var pos := spot.round()
-	if absf(sin(r.tilt))>.68 or pos.y<66: pos += Vector2(39,29)
+	if r.cabin>0: pos += Vector2(36,26)
+	elif absf(sin(r.tilt))>.68 or pos.y<66: pos += Vector2(39,29)
 	var y := clampf(pos.y+25 if course.ceiling(r.x) else pos.y-33,34,214)
 	if not other and absf(r.pitch)>.12 and not r.grounded:
 		var sign_x := signf(r.pitch)
@@ -1056,6 +1110,7 @@ func small_hud():
 	label(174,243,action+" CTR" if player.cooldown<=0 else "%.1f"%player.cooldown,BLUE if player.cooldown<=0 else DIM,2,1)
 	var spin_key := "Y" if pad else ("I" if field[focus].device==-2 else "V")
 	label(257,243,spin_key+" TIR" if player.cork_cd<=0 else "%.1f"%player.cork_cd,YELLOW if player.cork_cd<=0 else DIM,2,1)
+	rect(147,260,134*(1.-player.cabin_cd/Racer.CABIN_CD),3,RED)
 	slab(307,236,184,29,INK)
 	var reverse: bool = course.line(player.upper).direction(player.x)<0
 	var cue := "<< IZQUIERDA" if reverse else "DERECHA >>"
@@ -1126,6 +1181,12 @@ func hud():
 				var colors := Concert.RED if course.stage==5 else Concert.PLATES
 				tint = WHITE if posmod(i-int(clock*21),12)<2 else colors[mini(2,i/4)]
 		slab(129+i*8,245,9,13,tint,3)
+	if not touch:
+		slab(129,238,101,14,INK)
+		var button := "X" if pad else ("P" if focus>=0 and field[focus].device==-2 else "H")
+		var caption := "1/4 "+button+" CAB" if player.cabin_cd<=0 else "CAB %.1f S"%player.cabin_cd
+		label(179,242,caption,WHITE if player.cabin_cd<=0 else DIM,1,1)
+		rect(143,259,72*(1.-player.cabin_cd/Racer.CABIN_CD),3,RED)
 	slab(239,237,97,27,INK)
 	var ready := player.cooldown<=0
 	var keycap := "X" if pad else ("P" if focus>=0 and field[focus].device==-2 else "H")

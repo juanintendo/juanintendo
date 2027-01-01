@@ -98,6 +98,12 @@ const Score = preload("res://scripts/score.gd")
 var score: Score
 var notes: Array[Vector2] = []
 var ramps: Array[Vector3] = []
+# The second line carries a catch under each launch gap. Both lines
+# share song distance so the return reaches the next cue at the same beat.
+const UNDER_TIME := 2.60
+const DEPTH := 316.
+func return_end(lip: float) -> float:
+	return lip+snappedf(UNDER_TIME*score.cap(lip),STEP)
 
 func is_lip(x: float) -> bool:
 	for drop in ramps:
@@ -156,6 +162,7 @@ func _init(index: int, upper:=false):
 	if index>=4:
 		score = Score.new(index==5)
 		score.build(self)
+		jets.sort()
 		if not high: alternate = get_script().new(index,true)
 	else: classic(index)
 	trace()
@@ -266,7 +273,7 @@ func trace():
 			elif x>=run.x:
 				# Positive screen Y is downhill. A quarter pipe rounds into an uphill lip.
 				angle = run.z*smoothstep(0,320,x-run.x)
-				angle = lerpf(angle,-.48,1.-smoothstep(70,390,left))
+				angle = lerpf(angle,-.69 if stage==4 else -.60,1.-smoothstep(40,430,left))
 		if on_secret(x): angle = secret_pitch(x)
 		var rejoin := false
 		if fork_index<forks.size():
@@ -292,6 +299,16 @@ func trace():
 		path.append(p)
 		tangents.append(angle)
 		last = angle
+
+	if high:
+		for drop in ramps:
+			var lip := drop.y
+			var start := lip+score.cap(lip)*1.61
+			var end := return_end(lip)
+			for k in range(roundi(lip/STEP),roundi(end/STEP)):
+				var u := clampf((k*STEP-start)/(end-start),0.,1.)
+				path[k].y += DEPTH*(1.-smoothstep(0.,1.,u))
+				tangents[k] = atan(-6.*DEPTH*u*(1.-u)/(end-start))
 
 func direction(x: float) -> int:
 	return -1 if absf(angle_at(x))>PI*.5+.001 else 1
@@ -332,7 +349,7 @@ func roll(x: float) -> float:
 func gap_at(x: float) -> bool:
 	for gap: Vector2 in gaps:
 		if x<gap.x: break
-		if x<gap.x+gap.y: return true
+		if x<gap.x+gap.y: return not (high and is_lip(gap.x))
 	return false
 
 func light_cut(x: float) -> float:

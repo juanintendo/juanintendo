@@ -139,11 +139,55 @@ func chevron(g, pos: Vector2, height: float, color: Color):
 	g.draw_polyline(pts,K,5)
 	g.draw_polyline(pts,color,3)
 
+func ignition(g,c: Course,start: float):
+	# Stamp each tooth along the curve, all the way to the launch point.
+	for j in 13:
+		var x := start+6.+j*12.
+		g.draw_set_transform(c.point(x)-g.cam,c.angle_at(x))
+		var hot := posmod(j-int(beat*9),8)<3
+		g.rect(-7,-3,14,20,K)
+		g.rect(-6,-1,12,16,W if hot else Y)
+		var tooth := PackedVector2Array([Vector2(-4,1),Vector2(3,7),Vector2(-4,13)])
+		g.draw_polyline(tooth,R if red else M,4)
+		g.rect(-6,16,12,3,C if not red else R)
+	g.draw_set_transform_matrix(Transform2D.IDENTITY)
+	var tip: Vector2 = c.point(start+152)-g.cam
+	for i in 3:
+		var p := tip+Vector2(7+i*14,-12-i*13-3*pop)
+		chevron(g,p,8-i,Y)
+
+func underpass(g,c: Course,x: float,lip: float):
+	var lane: Course = c.line(true)
+	var end := c.return_end(lip)
+	var start := maxi(lip+4,floori(x/4)*4-712)
+	var stop := mini(end,floori(x/4)*4+712)
+	draw_linework(g,lane,start,stop,W if red else Y,false)
+	# A tunnel of three moving hoops rises with the rescue rail.
+	for j in 3:
+		var at := lerpf(lip,end,.53+.11*j)
+		if absf(x-at)>480: continue
+		var point := lane.point(at)
+		g.draw_set_transform(point-g.cam,lane.angle_at(at))
+		var radius := 44.+5.*pop
+		g.draw_arc(Vector2.ZERO,radius,-PI,0,36,K,11)
+		g.draw_arc(Vector2.ZERO,radius,-PI,0,36,RED[j] if red else PLATES[j],6)
+		for k in 5:
+			var a := -PI*fposmod(k*.2+beat*.16,1.)
+			g.draw_circle(Vector2.from_angle(a)*radius,2.4,Y)
+	g.draw_set_transform_matrix(Transform2D.IDENTITY)
+
 func road(g, c: Course):
 	var x: float = g.player.x
 	var chosen: Course = c.line(g.player.upper)
 	var plates := RED if red else PLATES
 	var main := R if red else (M if g.player.upper else C)
+	if g.player.return_at>0:
+		chosen = c
+		main = R if red else C
+		for drop in c.ramps:
+			if c.return_end(drop.y)==g.player.return_at:
+				underpass(g,c,x,drop.y)
+				break
 	var lip := c.secret.x
 	if lip>0 and x>lip-712 and x<c.secret.y+712:
 		var other: Course = c.line(not g.player.upper)
@@ -193,9 +237,12 @@ func road(g, c: Course):
 	g.draw_set_transform_matrix(Transform2D.IDENTITY)
 	for h in c.gaps:
 		if x<h.x-640 or x>h.x+h.y+640: continue
-		for i in 19:
-			var t := i/18.
-			var p: Vector2 = c.point(h.x+t*h.y)-g.cam-Vector2(0,10+(205 if c.is_lip(h.x) else (114 if h.y>c.score.cap(h.x)*.75 else 78))*4*t*(1-t))
+		if g.player.return_at>0 and c.is_lip(h.x): continue
+		var launch := c.is_lip(h.x)
+		var span: float = c.score.cap(h.x)*(1.70 if not red else 1.62) if launch else h.y
+		for i in 21:
+			var t := i/20.
+			var p: Vector2 = c.point(h.x+t*span)-g.cam-Vector2(0,10+((274 if not red else 247) if launch else (114 if h.y>c.score.cap(h.x)*.75 else 78))*4*t*(1-t))
 			g.draw_circle(p,4,W)
 			g.draw_circle(p,3.3,K)
 			g.draw_circle(p,2,plates[i%3])

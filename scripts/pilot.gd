@@ -15,8 +15,9 @@ const EVENTS := ["jump","trick","counter","land","crash","boost","jet","slow","s
 const FIELDS := ["x","y","vx","tilt","lean","wheel","grounded","spin","impact","stun",
 	"fall","recovery","shock","rollout","pitch","airtime","idle","phase","extra_phase",
 	"turbo","blast","cooldown","chain_time","finish","message_time","trick","extra",
-	"points","rolls","picked","chain","cherry","spring","twist_index","pulse","last_gate","perfect","upper","ink","fall_duration","runout","big_air","cork","cork_cd","cork_dir","magnetic_air","dropping"]
-const STRIDE := 50
+	"points","rolls","picked","chain","cherry","spring","twist_index","pulse","last_gate","perfect","upper","ink","fall_duration","runout","big_air","cork","cork_cd","cork_dir","magnetic_air","dropping",
+	"cabin","cabin_cd","cabin_dir","shortcut","return_at"]
+const STRIDE := 55
 var r := Racer.new()
 var device := -1 # -1 and -2 are the two keyboard zones.
 var peer := 0
@@ -81,7 +82,7 @@ func simulate(course: Course, dt: float, elapsed: float):
 	if out or r.finish>=0: return
 	var raw := int(bool(held&2))-int(bool(held&1))
 	var correct: int = course.line(r.upper).direction(r.x)
-	if motion.sample(dt,raw,bool((held|edges)&512),bool(edges&64),drive): edges &= ~64
+	if motion.sample(dt,raw,bool((held|edges)&512),bool(edges&64),drive,bool(edges&1024)): edges &= ~(64|1024)
 	raw = motion.steering(raw,correct)
 	var accel := 0.
 	var old := drive
@@ -112,7 +113,7 @@ func simulate(course: Course, dt: float, elapsed: float):
 		if edges&(1<<i):
 			if first<0: first = ACTIONS[i]
 			else: second = ACTIONS[i]
-	r.tick(dt,course,elapsed,accel,jump,first,second,flip,bool(edges&1024),motion.cork)
+	r.tick(dt,course,elapsed,accel,jump,first,second,flip,bool(edges&1024),motion.cork,motion.cabin)
 	edges = 0
 	for event in r.events:
 		var i := EVENTS.find(event)
@@ -132,7 +133,7 @@ func receive(buffer: PackedFloat32Array, index: int, course: Course):
 		var key: String = FIELDS[i]
 		var value := buffer[offset+i]
 		if key=="grounded" or key=="perfect" or key=="upper" or key in ["big_air","magnetic_air","dropping"]: r.set(key,bool(value))
-		elif i>=25 and key not in ["ink","fall_duration","runout","big_air","cork","cork_cd","cork_dir","magnetic_air","dropping"]: r.set(key,int(value))
+		elif i>=25 and key not in ["ink","fall_duration","runout","big_air","cork","cork_cd","cork_dir","magnetic_air","dropping","cabin","cabin_cd","shortcut","return_at"]: r.set(key,int(value))
 		else: r.set(key,value)
 	r.trick = clampi(r.trick,-1,Racer.TRICKS.size()-1)
 	r.extra = clampi(r.extra,-1,Racer.TRICKS.size()-1)
@@ -141,6 +142,7 @@ func receive(buffer: PackedFloat32Array, index: int, course: Course):
 	r.twist_index = clampi(r.twist_index,0,course.twists.size())
 	r.fall_duration = maxf(r.fall_duration,Racer.RETURN_TIME)
 	r.limit = course.score.cap(net_x) if course.score else Racer.BLAST
+	if r.shortcut>0: r.limit *= 1.+Racer.SHORTCUT_GAIN*smoothstep(0.,.40,r.shortcut)
 	r.vx = clampf(r.vx,-Racer.CRUISE,r.limit)
 	course = course.line(r.upper)
 	net_height = buffer[offset+1]-course.height(net_x)

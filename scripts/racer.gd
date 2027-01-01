@@ -14,6 +14,11 @@ const GRAVITY := 874.0
 const CRASH_TIME := .38
 const RETURN_TIME := .52
 
+const CABIN_TIME := .69
+const CABIN_CD := 2.4
+var cabin := 0.
+var cabin_cd := 0.
+var cabin_dir := 1
 const CORK_TIME := .69
 const CORK_CD := 3.4
 var cork := 0.
@@ -22,6 +27,11 @@ var cork_dir := 1
 var magnetic_air := false
 var dropping := false
 var secret_seen := false
+var shortcut := 0.
+const SHORTCUT_TIME := 1.22
+const SHORTCUT_GAIN := .07
+var return_at := 0.
+var launch_lock := false
 var rhythm_hits := 0
 var big_air := false
 var runout := 0.
@@ -128,7 +138,7 @@ func update_pitch(dt: float, direction: int):
 	pitch = move_toward(pitch,aim,dt*(6.8 if direction==0 else 5.3))
 
 func counterspin(locked: bool):
-	if cork>0 or cooldown>0 or stun>0 or shock>0 or fall>0: return
+	if cabin>0 or cork>0 or cooldown>0 or stun>0 or shock>0 or fall>0: return
 	if trick>=2 or extra>=2 or queued>=2: return
 	rollout = 0
 	spin = SPIN_TIME
@@ -140,7 +150,7 @@ func counterspin(locked: bool):
 	signal_event("counter","ÓRBITA +350" if spin_on_rail else "CONTRA +150")
 
 func corkscrew(direction: int):
-	if cork_cd>0 or spin>0 or shock>0 or stun>0 or fall>0: return
+	if cabin>0 or cork_cd>0 or spin>0 or shock>0 or stun>0 or fall>0: return
 	cork_dir = signi(direction)
 	cork = CORK_TIME
 	cork_cd = CORK_CD
@@ -150,7 +160,18 @@ func corkscrew(direction: int):
 	vx = minf(limit,vx+54)
 	signal_event("counter","TIRABUZÓN")
 
+func cabin_flip(direction: int):
+	if cabin_cd>0 or spin>0 or cork>0 or shock>0 or stun>0 or fall>0: return
+	if trick>=2 or extra>=2 or queued>=2: return
+	cabin_dir = signi(direction)
+	cabin = CABIN_TIME
+	cabin_cd = CABIN_CD
+	rollout = 0.
+	signal_event("counter","CABINA FLIP")
+
 func crash():
+	cabin = 0.
+	launch_lock = false
 	cork = 0
 	spin = 0
 	pitch = 0
@@ -186,6 +207,7 @@ func combo_name() -> String:
 	return "DOBLE" if sequence.size() == 2 else "RÁFAGA"
 
 func land():
+	launch_lock = false
 	magnetic_air = false
 	dropping = false
 	if big_air:
@@ -254,7 +276,7 @@ func jam_pilot(track: Course):
 			var span: Vector4 = track.twists[twist_index]
 			var t := (x-span.x)/absf(span.y)
 			if t>.31 and t<.41: counterspin(true)
-	elif trick==-1 and shock<=0 and spin<=0 and y<track.height(x)-5:
+	elif trick==-1 and shock<=0 and spin<=0 and cabin<=0 and y<track.height(x)-5:
 		var id := [0,2,1,7,5,4,3][(gap+trap+cherry+sequence.size())%7] as int
 		var duration: float = DURATIONS[id]+.03
 		if y+vy*duration+.5*GRAVITY*duration*duration<track.height(x+vx*duration)-6:
@@ -313,6 +335,17 @@ func handle_gap(track: Course):
 	var hole: Vector2 = track.gaps[gap]
 	if x<hole.x: return
 	if y>track.height(x)+7 and coyote<=0 and vy>0:
+		if track.is_lip(hole.x):
+			# Commit only once the wheel has actually missed the top surface.
+			# Keep vertical velocity and progress instead of invoking respawn.
+			return_at = track.return_end(hole.x)
+			upper = true
+			dropping = true
+			big_air = true
+			magnetic_air = false
+			launch_lock = false
+			gap += 1
+			return
 		fall_duration = maxf(RETURN_TIME,hole.y/track.score.cap(x)+.26) if track.score else RETURN_TIME
 		big_air = false
 		fall = fall_duration
@@ -430,7 +463,7 @@ func screw(track: Course, jump: bool):
 		clean_roll = true
 
 func request_trick(action: int):
-	if (cork>0 or spin>0) and action>=2: return
+	if (cork>0 or spin>0 or cabin>0) and action>=2: return
 	if action<0 or action>=TRICKS.size() or shock>0 or stun>0: return
 	if trick<0 and queued<0:
 		queued = action
@@ -444,6 +477,10 @@ func request_trick(action: int):
 		queued = action
 
 func junction(track: Course, jump: bool):
+	if return_at>0:
+		if x<return_at: return
+		return_at = 0.
+		upper = false
 	if track.on_secret(x): return
 	if track.secret.x>0 and x<track.secret.x and x>track.secret.x-32: upper = false
 	if track.secret.y>0 and x>=track.secret.y and x<track.secret.y+32: upper = false
@@ -479,7 +516,7 @@ func sync_jump(track: Course, elapsed: float):
 	vx = minf(limit,vx+60.)
 	signal_event("fruit","RITMO +500" if accent else "RITMO +125")
 
-func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool, action: int, second: int = -1, shoulder: int = 0, special: bool = false, spiral: int = 0):
+func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool, action: int, second: int = -1, shoulder: int = 0, special: bool = false, spiral: int = 0, flip: int = 0):
 	events.clear()
 	if finish>=0: return
 	var base := track
@@ -487,11 +524,18 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 		ink = maxf(0,ink-dt)
 		junction(track,jump)
 		track = track.line(upper)
-		limit = track.score.cap(x)
+		shortcut = maxf(0.,shortcut-dt)
+		limit = track.score.cap(x)*(1.+SHORTCUT_GAIN*smoothstep(0.,.40,shortcut))
 	message_time = maxf(0,message_time-dt)
 	spin = maxf(0,spin-dt)
 	cork = maxf(0.,cork-dt)
 	cork_cd = maxf(0.,cork_cd-dt)
+	cabin_cd = maxf(0.,cabin_cd-dt)
+	if cabin>0:
+		cabin = maxf(0.,cabin-dt)
+		if cabin<=0:
+			points += 550
+			signal_event("land","CABINA +550")
 	cooldown = maxf(0,cooldown-dt)
 	update_pitch(dt,shoulder if stun<=0 and fall<=0 else 0)
 	if fall>0:
@@ -518,14 +562,17 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 		if x>=span.x and x<=span.y:
 			if not grounded: magnetic_air = true
 			locked = true
+	if flip: cabin_flip(flip)
 	if spiral: corkscrew(spiral)
+	if ai and show_pilot and (launch_lock or (locked and twist_index%3==0)) and cabin_cd<=0:
+		cabin_flip(1 if gap%2==0 else -1)
 	if ai and show_pilot and cooldown>0 and spin<=0 and cork_cd<=0 and locked:
 		corkscrew(1 if twist_index%2==0 else -1)
 	if special: counterspin(locked)
 	if ai: autopilot(track)
 	if jump: jump_buffer = .115
 	rollout = maxf(0,rollout-dt)
-	if grounded and jump_buffer<=0 and not locked and spin<=0 and action==4 and rollout<=0 and stun<=0:
+	if grounded and jump_buffer<=0 and not locked and spin<=0 and cabin<=0 and action==4 and rollout<=0 and stun<=0:
 		rollout = .36
 		vx = minf(limit,vx+35)
 		signal_event("trick","ROLLOUT")
@@ -535,7 +582,7 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 	if grounded or coyote>0:
 		var on_pad := spring<track.springs.size() and absf(track.springs[spring]-x)<=25
 		if jump_buffer>0 and stun<=0 and not on_pad:
-			if dropping and coyote>0:
+			if dropping and coyote>0 and return_at<=0:
 				# A last-frame jump can still recover the visible platform.
 				upper = true
 				dropping = false
@@ -550,11 +597,12 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 	var target := (MAX_SPEED if turbo>0 else CRUISE)*throttle
 	if ai and not show_pilot: target *= .85 if track.stage==0 else .9
 	if blast>0 and throttle>0: target = maxf(target,JET_SPEED)
+	if launch_lock: target = limit
 	if throttle>0: target = maxf(target,vx)
 	if syrup>0: target = minf(target,122)
 	if stun>0: target = 90
 	if locked and throttle>0: target = maxf(target,334)
-	if throttle<0: target = -CRUISE
+	if throttle<0 and not launch_lock: target = -CRUISE
 	var acceleration := 412.0 if grounded else 172.0
 	if blast>0: acceleration = 1210
 	if throttle<0: acceleration = maxf(1760.,limit*2.35)
@@ -659,23 +707,34 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 				if track.roll(x)!=0 or magnetic_air:
 					if phase<.86: trick = -1
 					if extra_phase<.86: extra = -1
-				var found := dropping and not secret_seen
+				var found := dropping and return_at<=0 and not secret_seen
 				land()
 				if found:
 					secret_seen = true
 					points += 900
-					signal_event("jet","ATAJO +900")
+					shortcut = SHORTCUT_TIME
+					limit = track.score.cap(x)*(1.+SHORTCUT_GAIN)
+					vx = limit
+					blast = SHORTCUT_TIME
+					signal_event("jet","ATAJO +7%")
 				tilt = track.angle_at(x)
-	# Stored momentum is released only by riding over the lip under power.
+	# The takeoff turbo works at any approach speed with the wheel on the lip.
 	if grounded and gap<track.gaps.size() and prev<track.gaps[gap].x and x>=track.gaps[gap].x:
-		if track.is_lip(track.gaps[gap].x) and throttle>0 and vx>=limit*.92:
-			launch(590.,true)
+		if track.is_lip(track.gaps[gap].x):
+			# The final strip also catches a rider who touches down on its
+			# last frame. Preserve its horizontal launch speed to touchdown.
+			vx = limit
+			blast = 1.85
+			launch_lock = true
+			tilt = track.angle_at(track.gaps[gap].x-Course.STEP)
+			launch(686. if track.stage==4 else 651.,true)
 			big_air = true
 			message = "¡DESPEGUE!"
 			message_time = .73
 	if vx<0:
 		# Previously collected gates are one-shot. Backing up never re-arms them.
 		var boundary: float = track.gaps[gap-1].x+track.gaps[gap-1].y if gap>0 else 0.
+		if return_at>0: boundary = track.gaps[gap-1].x+8.
 		if track.on_secret(prev) and not dropping:
 			var edge := track.secret.x+(track.secret.z if upper else Course.CATCH_OFFSET)
 			if prev>=edge: boundary = maxf(boundary,edge)
@@ -683,7 +742,7 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 			x = boundary
 			vx = 0.
 			if grounded: y = track.height(x)
-		if not track.on_secret(x) and fork<track.forks.size() and x<track.forks[fork].x: upper = false
+		if return_at<=0 and not track.on_secret(x) and fork<track.forks.size() and x<track.forks[fork].x: upper = false
 		lean = move_toward(lean,-.48,dt*4.)
 		idle = 0.
 		return
@@ -691,13 +750,13 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 	if fall>0: return
 	surfaces(track)
 	screw(track,jump)
-	idle = idle+dt if grounded and absf(vx)<3 and stun<=0 and spin<=0 and cork<=0 and not locked else 0.0
+	idle = idle+dt if grounded and absf(vx)<3 and stun<=0 and spin<=0 and cork<=0 and cabin<=0 and not locked else 0.0
 	var desired := .78*smoothstep(45,BLAST,vx) if grounded and not locked else -.1
 	if not grounded:
 		desired = -.055+pitch*1.03
 	elif not locked:
 		desired = clampf(desired+pitch*.45,-.58,.82)
-	if spin>0: desired *= .16
+	if spin>0 or cabin>0: desired *= .16
 	if cork>0: desired = .9*sin(PI*cork/CORK_TIME)
 	if idle>0:
 		desired = .12*sin(idle*4.7)

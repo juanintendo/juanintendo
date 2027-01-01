@@ -45,17 +45,32 @@ func go():
 		var total := 0
 		for ramp in course.ramps:
 			check(course.angle_at((ramp.x+ramp.y)/2.)>=deg_to_rad(54.9),"Downhill slope")
-			for mode in 2:
+			check(course.jets.has(int(ramp.y)-152),"Final booster")
+			check(course.angle_at(ramp.y-10)<-.56,"Curved launch lip")
+			for mode in 3:
 				var racer := Racer.new()
-				racer.x = ramp.y-250.
-				racer.vx = course.score.cap(racer.x)
+				racer.x = ramp.y-330.
+				racer.vx = 107. if mode==2 else course.score.cap(racer.x)
 				racer.y = course.height(racer.x)
 				racer.gap = 0
 				while course.gaps[racer.gap].x<ramp.y: racer.gap += 1
-				for i in 300:
-					racer.tick(DT,course,i*DT,1.,mode==1 and i==5,-1)
-					if racer.falls>0 or racer.runout>0: break
-				check(racer.falls==mode,"Jump versus ride at %s"%ramp.y)
+				while course.jets[racer.jet]<racer.x: racer.jet+=1
+				var depth := 0.
+				var hang := 0.
+				var seen := false
+				for i in 720:
+					var coast := mode==2 and racer.x>=ramp.y-85
+					racer.tick(DT,course,i*DT,0. if coast and (racer.x<ramp.y or racer.launch_lock) else 1.,mode==1 and i==3,-1)
+					if racer.launch_lock: hang += DT
+					if racer.return_at>0: seen = true
+					depth = maxf(depth,racer.y-course.height(racer.x))
+					if racer.x>course.return_end(ramp.y)+32: break
+				check(racer.falls==0 and racer.grounded and racer.x>course.return_end(ramp.y) and not racer.upper,"Rejoin after lip %s"%ramp.y)
+				check(not racer.secret_seen and racer.shortcut==0.,"No shortcut reward for a rescue")
+				if mode==1:
+					check(seen and depth>300. and hang==0.,"Missed jump takes lower rail")
+				else:
+					check(not seen and hang>(1.65 if stage==4 else 1.57),"Automatic turbo and long flight")
 		var player := Racer.new()
 		player.ai = true
 		player.show_pilot = true

@@ -85,6 +85,7 @@ func plunge(c,start: float,lip: float,angle: float):
 	var x := at(lip)
 	c.ramps.append(Vector3(at(start),x,deg_to_rad(angle)))
 	c.jets.append(int(at(start+1)))
+	c.jets.append(int(x)-152)
 	c.gaps.append(Vector2(x,snappedf(cap(x)*1.44,4)))
 	c.jets.append(int(at(lip+5)))
 
