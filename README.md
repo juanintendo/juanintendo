@@ -1,12 +1,20 @@
-# Jodaracers · Cabina 0.12.0
+# Jodaracers · Shake 0.13.0
 
 Carreras de cavas EFE y Tío Rico sobre una rueda en Godot 4.7.2. Cada bando conserva su acabado original y ofrece cinco variantes de color. La elección es visual y ambos usan la misma física.
 
-**[Descarga Cabina para Windows y Linux](https://github.com/juanintendo/juanintendo/releases/tag/v0.12.0-cabina)**
+**[Descarga Shake para Windows y Linux](https://github.com/juanintendo/juanintendo/releases/tag/v0.13.0-shake)**
 
 ![Los Chigüires Comestibles al ritmo de los sabores](docs/cola.png)
 
-## Cómo jugar Cabina
+## Cómo jugar Shake
+
+**Shake** · Mueve la palanca izquierda o la cruceta **↓ ↑** en menos de 0,30 s. En teclado mantén pulsado el salto **0,22 s** con Espacio o W. Suelta y vuelve a pulsar para repetir. El salto corto de teclado y el botón A del mando mantienen su función.
+
+La rueda se recoge bajo la cava durante 0,60 s. En imanes, techos, trenzas y tornillos, las flechas azules indican hasta **+16 % de velocidad punta**. Fuera de esas zonas, las flechas naranjas indican **freno**. A plena marcha pierdes un 26 % de velocidad. En los vuelos automáticos de **DON’T JUMP!** el freno se limita al 10 % para que llegues al otro lado.
+
+Prueba un Shake y un mortal en el mismo salto para conseguir **SHAKE MIX**. El Shake por sí solo suma puntos en el aire y deja el turbo para otros trucos. Puedes repetirlo 1,15 s después de activarlo. Para jugar en red, actualicen todos a la misma versión.
+
+![Shake en el techo de Dame la cola](docs/shake.png)
 
 **Cabina Flip** · Haz **↓ ↘ → + X** o **↓ ↙ ← + X** con stick o cruceta. La rueda impulsa la cava, la cava da una vuelta sobre su eje longitudinal y vuelve a encajar. En teclado termina con **H**, o **P** si juegas con WASD. Funciona en suelo, en el aire y sobre el tornillo. Suma 550 puntos al encajar y recarga en 2,4 segundos. X solo conserva el contragiro.
 
@@ -22,7 +30,7 @@ Carreras de cavas EFE y Tío Rico sobre una rueda en Godot 4.7.2. Cada bando con
 
 **Dame la cola** · Cerca de 2:50, salta durante el aviso para elegir la salida izquierda o sigue rodando para tomar la derecha. Los dos rieles se trenzan en vertical y se separan en la cima. Con la misma velocidad se tarda lo mismo en las dos rutas.
 
-Los carteles respiran tres veces y llevan bordes de precaución. Si te equivocas en los circuitos musicales, tienes más margen para saltar tarde, el jarabe dura menos y vuelves a pista con más velocidad. Las marcas de estos dos circuitos se guardan por separado de la versión anterior.
+Los carteles respiran tres veces y llevan bordes de precaución. Si te equivocas en los circuitos musicales, tienes más margen para saltar tarde, el jarabe dura menos y vuelves a pista con más velocidad. Se conservan las marcas de Cabina.
 
 ![Subida vertical](docs/trenza.png)
 
@@ -94,7 +102,7 @@ Deja la rueda apoyada al cruzar el centro de cada paso y ganarás 400 puntos e i
 
 En Windows x64, extrae el ZIP. Ejecuta `Jodaracers.exe` para jugar o `Instalar-Jodaracers.exe` para tenerlo en Inicio. El instalador solo afecta al usuario actual. Los binarios de prueba no tienen firma digital. En Linux, extrae el ZIP y ejecuta `Jodaracers.x86_64`. Si se perdió el permiso, usa `chmod +x Jodaracers.x86_64`. Para la edición HTML usa un navegador reciente con WebGL 2 y DecompressionStream. Si el navegador bloquea los archivos locales, ejecuta `python3 -m http.server 7711 --bind 127.0.0.1` en la carpeta del HTML y ábrelo desde ese servidor.
 
-Usa ← y → en el menú para elegir uno de los seis circuitos. En **Duelo CPU** gana quien cruza antes. En **Crono** corres contra el fantasma de tu mejor tiempo en ese circuito, registrado en Duelo CPU o Crono. Los circuitos 5 y 6 guardan marcas y fantasmas nuevos. Las otras cuatro pistas conservan sus marcas. Las carreras multijugador se puntúan aparte.
+Usa ← y → en el menú para elegir uno de los seis circuitos. En **Duelo CPU** gana quien cruza antes. En **Crono** corres contra el fantasma de tu mejor tiempo en ese circuito, registrado en Duelo CPU o Crono. Los seis circuitos conservan las marcas y fantasmas de Cabina. Las carreras multijugador se puntúan aparte.
 
 | Acción | Teclado | Mando tipo Xbox |
 | --- | --- | --- |
@@ -107,6 +115,7 @@ Usa ← y → en el menú para elegir uno de los seis circuitos. En **Duelo CPU*
 | Mortal adelante / atrás | Z / X | RB / LB |
 | Giro de cava / Z flip | C / V | B / Y |
 | Giro completo de 360° | ↓ | Cruceta ↓ |
+| Shake | Mantén salto | ↓ ↑ con palanca izquierda o cruceta |
 | Contragiro | H | X |
 | Cabina Flip | ↓ ↘ → o ↓ ↙ ← y H | ↓ ↘ → o ↓ ↙ ← y X |
 | Tirabuzón | ↓ ↘ → o ↓ ↙ ← y V | ↓ ↘ → o ↓ ↙ ← y Y |
@@ -153,7 +162,7 @@ Las líneas siguen la tangente de la pista y la estela aumenta con la velocidad.
 
 ## Música
 
-Los ejecutables de Cabina incluyen Dame la cola y Off the Rails en los dos nuevos circuitos, Neon Apocalypse – J.B – Mix en Oso Ácido y Sol de Sal, y Chroma Velocity en Pulso Polar y Flíper Lunar. La iluminación responde a la energía de las frecuencias graves. Los MP3 y sus curvas de energía son archivos locales excluidos de Git. Puedes abrir el proyecto sin ellos. Para usar otros temas, arrastra un MP3 u OGG al menú de cada circuito en escritorio. El tema que importes tendrá prioridad.
+Los ejecutables de Shake incluyen Dame la cola y Off the Rails en los dos nuevos circuitos, Neon Apocalypse – J.B – Mix en Oso Ácido y Sol de Sal, y Chroma Velocity en Pulso Polar y Flíper Lunar. La iluminación responde a la energía de las frecuencias graves. Los MP3 y sus curvas de energía son archivos locales excluidos de Git. Puedes abrir el proyecto sin ellos. Para usar otros temas, arrastra un MP3 u OGG al menú de cada circuito en escritorio. El tema que importes tendrá prioridad.
 
 Para reconstruir la edición con música, coloca los cuatro audios autorizados en `audio/` con los nombres `sierra.mp3`, `fundicion.mp3`, `cola.mp3` y `rails.mp3`. Regenera las curvas antes de exportar con `python3 tools/pulses.py`. Necesitarás FFmpeg y NumPy. También puedes consultar las [propuestas para Suno](audio/SUNO.md).
 
@@ -169,6 +178,7 @@ godot --headless -s tests/magnet.gd
 godot --headless -s tests/vertigo.gd
 godot --headless -s tests/trenza.gd
 godot --headless -s tests/cabina.gd
+godot --headless -s tests/shake.gd
 godot --headless -s tests/concert.gd
 godot --headless -s tests/sabores.gd
 godot --headless -s tests/party.gd

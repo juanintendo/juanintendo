@@ -64,7 +64,8 @@ func go():
 	check(home.phase==Room.Phase.BOARD and home.order.back().r.finish>0,"Six finish")
 	home.rematch()
 	home.close()
-	check(Pilot.STRIDE==Pilot.FIELDS.size()+3,"Packet stride")
+	check(Pilot.STRIDE==Pilot.FIELDS.size()+4,"Packet stride")
+	check(2+4*(3+6*Pilot.STRIDE)+96<=1392,"Six-player packet fits MTU")
 	home.enter()
 	if not home.open_host():
 		check(false,"UDP 28761")
@@ -93,6 +94,15 @@ func go():
 	check(home.pilots[last.me].r.spin>0 and last.pilots[last.me].r.spin>0,"Remote trick")
 	for r in rooms:
 		check(r.pilots[r.me].r.x>80 and absf(r.pilots[r.me].r.x-home.pilots[r.me].r.x)<50,"Remote travel")
+	# Remote pad down, neutral and up must survive the LAN input mask.
+	var remote := last.pilots[last.me]
+	remote.held = Pilot.PAD_INPUT|512
+	await advance(5)
+	remote.held = Pilot.PAD_INPUT
+	await advance(4)
+	remote.held = Pilot.PAD_INPUT|Pilot.STICK_UP
+	await advance(18)
+	check(home.pilots[last.me].r.shake>0 and remote.r.shake>0,"Remote shake")
 	var seat := last.me
 	last.close()
 	await advance(60)

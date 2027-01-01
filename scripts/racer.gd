@@ -14,6 +14,17 @@ const GRAVITY := 874.0
 const CRASH_TIME := .38
 const RETURN_TIME := .52
 
+# Shake is an overlay: no trick slot or rotation is consumed.
+const SHAKE_ID := 8
+const SHAKE_TIME := .60
+const SHAKE_CD := 1.15
+const SHAKE_GAIN := .16
+var shake := 0.
+var shake_cd := 0.
+var shake_field := false
+var shake_brake := 0.
+var shake_counted := false
+
 const CABIN_TIME := .69
 const CABIN_CD := 2.4
 var cabin := 0.
@@ -169,7 +180,31 @@ func cabin_flip(direction: int):
 	rollout = 0.
 	signal_event("counter","CABINA FLIP")
 
+func update_shake(dt: float, pressed: bool, magnetic: bool):
+	shake_cd = maxf(0.,shake_cd-dt)
+	shake = maxf(0.,shake-dt)
+	if pressed and shake_cd<=0 and fall<=0 and stun<=0 and shock<=0:
+		shake = SHAKE_TIME
+		shake_cd = SHAKE_CD
+		shake_counted = false
+		shake_field = false
+		shake_brake = absf(vx)*.74
+		if not magnetic: signal_event("slow","SHAKE FRENO")
+	if shake<=0:
+		shake_field = false
+		return
+	if magnetic and not shake_field:
+		shake_field = true
+		signal_event("jet","SHAKE +16%")
+	if magnetic and shake_field:
+		limit *= 1.+SHAKE_GAIN*smoothstep(0.,.14,shake)
+	if not grounded and not shake_counted:
+		sequence.append(SHAKE_ID)
+		shake_counted = true
+
 func crash():
+	shake = 0.
+	shake_field = false
 	cabin = 0.
 	launch_lock = false
 	cork = 0
@@ -191,6 +226,7 @@ func crash():
 func combo_name() -> String:
 	if sequence.size() < 2:
 		return ""
+	if sequence.has(SHAKE_ID): return "SHAKE MIX"
 	if sequence.has(6): return "CABEZA"
 	if sequence.has(5): return "MESA"
 	if sequence.has(4) and sequence.has(2): return "TURBINA"
@@ -249,8 +285,11 @@ func land():
 	points += earned
 	best_chain = maxi(best_chain, chain)
 	chain_time = 1.45
-	turbo = minf(3.0, turbo + .54*sequence.size() + minf(.4,chain*.05))
-	vx = minf(limit, vx + 44*sequence.size())
+	# Style points count, but an ordinary-air tuck cannot award speed.
+	var powered := sequence.size()-sequence.count(SHAKE_ID)
+	if powered>0:
+		turbo = minf(3.0, turbo + .54*powered + minf(.4,chain*.05))
+		vx = minf(limit, vx + 44*powered)
 	signal_event("boost", "X%d  +%d" % [chain, earned])
 	sequence.clear()
 
@@ -516,10 +555,11 @@ func sync_jump(track: Course, elapsed: float):
 	vx = minf(limit,vx+60.)
 	signal_event("fruit","RITMO +500" if accent else "RITMO +125")
 
-func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool, action: int, second: int = -1, shoulder: int = 0, special: bool = false, spiral: int = 0, flip: int = 0):
+func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool, action: int, second: int = -1, shoulder: int = 0, special: bool = false, spiral: int = 0, flip: int = 0, tuck: bool = false):
 	events.clear()
 	if finish>=0: return
 	var base := track
+	limit = BLAST
 	if track.score:
 		ink = maxf(0,ink-dt)
 		junction(track,jump)
@@ -592,6 +632,8 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 			var lip: bool = gap<track.gaps.size() and track.is_lip(track.gaps[gap].x) and track.gaps[gap].x-x<vx
 			launch(296. if magnetic_air else 305+absf(vx)*.12-(0. if lip else minf(sin(angle)*vx*.28,0)))
 			if track.score: sync_jump(track,elapsed)
+	var magnetic := locked or track.ceiling(x)
+	update_shake(dt,tuck,magnetic)
 	# Drive sets a minimum speed, never an upper limit. Ramps, uphill rails
 	# and the end of a boost all preserve momentum while the throttle is held.
 	var target := (MAX_SPEED if turbo>0 else CRUISE)*throttle
@@ -606,6 +648,15 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 	var acceleration := 412.0 if grounded else 172.0
 	if blast>0: acceleration = 1210
 	if throttle<0: acceleration = maxf(1760.,limit*2.35)
+	if shake>0 and stun<=0 and shock<=0 and syrup<=0:
+		if magnetic and throttle>=0:
+			target = limit
+			acceleration = maxf(acceleration,limit*2.7)
+		elif not shake_field:
+			# The big launch still clears its gap, even with an air brake.
+			var ceiling := maxf(shake_brake,limit*.90 if launch_lock else 0.)
+			target = clampf(target,-ceiling,ceiling)
+			acceleration = maxf(acceleration,limit*1.94)
 	vx = move_toward(vx,clampf(target,-CRUISE,limit),dt*acceleration)
 	if grounded and throttle>0 and stun<=0 and syrup<=0:
 		var dive := maxf(0,sin(angle))
@@ -629,7 +680,7 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 	if track.score and throttle>0 and stun<=0:
 		# Velocity changes on the beat of a gear shift, never on a down-slope.
 		var next := track.score.cap(x)
-		if (prev<88. and x>=88.) or next>limit:
+		if (prev<88. and x>=88.) or next>track.score.cap(prev):
 			limit = next
 			vx = next
 			blast = 1.2
@@ -750,13 +801,13 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 	if fall>0: return
 	surfaces(track)
 	screw(track,jump)
-	idle = idle+dt if grounded and absf(vx)<3 and stun<=0 and spin<=0 and cork<=0 and cabin<=0 and not locked else 0.0
+	idle = idle+dt if grounded and absf(vx)<3 and stun<=0 and spin<=0 and cork<=0 and cabin<=0 and shake<=0 and not locked else 0.0
 	var desired := .78*smoothstep(45,BLAST,vx) if grounded and not locked else -.1
 	if not grounded:
 		desired = -.055+pitch*1.03
 	elif not locked:
 		desired = clampf(desired+pitch*.45,-.58,.82)
-	if spin>0 or cabin>0: desired *= .16
+	if spin>0 or cabin>0 or shake>0: desired *= .16
 	if cork>0: desired = .9*sin(PI*cork/CORK_TIME)
 	if idle>0:
 		desired = .12*sin(idle*4.7)

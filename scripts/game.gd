@@ -21,6 +21,8 @@ var held_drive := 0
 const Motion = preload("res://scripts/motion.gd")
 var motion := Motion.new()
 var down_edge := false
+var pad_up_edge := false
+var pad_down_edge := false
 var steering_grace := 0.
 var special := false
 var front_finger := -1
@@ -52,8 +54,11 @@ func button(code: int, device:=0):
 		party.device = device
 		party.enter()
 		return
+	if state==State.RACE and code==JOY_BUTTON_DPAD_DOWN:
+		pad_down_edge = true
+		return
 	if state==State.RACE and code==JOY_BUTTON_DPAD_UP:
-		key(KEY_F)
+		pad_up_edge = true
 		return
 	if state==State.RACE and code in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
 		var other := JOY_BUTTON_RIGHT_SHOULDER if code==JOY_BUTTON_LEFT_SHOULDER else JOY_BUTTON_LEFT_SHOULDER
@@ -135,6 +140,8 @@ func begin():
 	motion = Motion.new()
 	steering_grace = 0.
 	down_edge = false
+	pad_up_edge = false
+	pad_down_edge = false
 	brake_finger = -1
 	front_finger = -1
 	back_finger = -1
@@ -380,15 +387,25 @@ func _physics_process(dt: float):
 		var brake := brake_finger>=0 or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A)
 		var down := down_edge or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)
 		down_edge = false
+		var held_jump := Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
+		var pad_down := pad_down_edge
+		var pad_up := pad_up_edge
 		var front := front_finger>=0 or Input.is_key_pressed(KEY_Z)
 		var back := back_finger>=0 or Input.is_key_pressed(KEY_X)
 		for device in Input.get_connected_joypads():
 			front = front or Input.is_joy_button_pressed(device,JOY_BUTTON_RIGHT_SHOULDER)
 			back = back or Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_SHOULDER)
-			down = down or Input.is_joy_button_pressed(device,JOY_BUTTON_DPAD_DOWN) or Input.get_joy_axis(device,JOY_AXIS_LEFT_Y)>.42
+			var vertical := Input.get_joy_axis(device,JOY_AXIS_LEFT_Y)
+			pad_down = pad_down or Input.is_joy_button_pressed(device,JOY_BUTTON_DPAD_DOWN) or vertical>.42
+			pad_up = pad_up or Input.is_joy_button_pressed(device,JOY_BUTTON_DPAD_UP) or vertical<-.55
 			var axis := Input.get_joy_axis(device,JOY_AXIS_LEFT_X)
 			accel = accel or axis>.32 or Input.is_joy_button_pressed(device,JOY_BUTTON_DPAD_RIGHT)
 			brake = brake or axis<-.32 or Input.is_joy_button_pressed(device,JOY_BUTTON_DPAD_LEFT)
+		motion.vertical(dt,pad_down,pad_up,held_jump)
+		if pad_up_edge and not motion.swept: trick_input(4)
+		pad_up_edge = false
+		pad_down_edge = false
+		down = down or pad_down
 		if jump and (front or back) and (move<0 or move in [2,3,4,7]):
 			if move>=0: second = move
 			move = 5 if front and back else (1 if back else 0)
@@ -416,7 +433,7 @@ func _physics_process(dt: float):
 			throttle = 1.05 - .36*smoothstep(83,154,lead)
 			opponent_throttle = clampf(1.0 + lead*.0025, .76, 1.55)
 		var shoulder := int(front)-int(back) if mode!=Mode.SHOW else 0
-		player.tick(dt,course,track_time,throttle,jump,move,second,shoulder,special,motion.cork if mode!=Mode.SHOW else 0,motion.cabin if mode!=Mode.SHOW else 0)
+		player.tick(dt,course,track_time,throttle,jump,move,second,shoulder,special,motion.cork if mode!=Mode.SHOW else 0,motion.cabin if mode!=Mode.SHOW else 0,motion.shake and mode!=Mode.SHOW)
 		special = false
 		jump = false
 		move = -1

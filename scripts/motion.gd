@@ -15,10 +15,50 @@ var button_buffer := 0.
 var buffered_x := false
 var cabin := 0
 
+const SWEEP := .30
+const HOLD := .22
+var shake := false
+var swept := false
+var window := 0.
+var jump_time := 0.
+var was_down := false
+var was_up := false
+var delayed_turn := false
+
+# Read the vertical axis separately. Crossing dead centre must not spend
+# the down press on a 360 before the stick has reached the opposite pole.
+func vertical(dt: float, down: bool, up: bool, held_jump: bool):
+	shake = false
+	window = maxf(0.,window-dt)
+	if down and not was_down:
+		window = SWEEP
+		delayed_turn = false
+	swept = up and not was_up and window>0
+	if swept:
+		shake = true
+		window = 0.
+	was_down = down
+	was_up = up
+	if held_jump:
+		if jump_time<HOLD and jump_time+dt>=HOLD: shake = true
+		jump_time += dt
+	else:
+		jump_time = 0.
+
 func sample(dt: float, horizontal: int, down: bool, y: bool, driving: int, x:=false) -> bool:
 	cabin = 0
 	cork = 0
-	turn = false
+	turn = delayed_turn and window<=0
+	if turn: delayed_turn = false
+	if swept:
+		delayed_turn = false
+		turn = false
+		phase = 0
+		button_buffer = 0.
+		buffered = false
+		previous = down
+		coast = .16
+		return false
 	remaining -= dt
 	button_buffer = maxf(0.,button_buffer-dt)
 	coast = maxf(0.,coast-dt)
@@ -46,7 +86,12 @@ func sample(dt: float, horizontal: int, down: bool, y: bool, driving: int, x:=fa
 		turn = buffered
 		buffered = false
 		phase = 0
+	if turn and window>0:
+		delayed_turn = true
+		turn = false
 	if phase==3 and (x or y or button_buffer>0) and (horizontal==side or horizontal==0):
+		window = 0.
+		delayed_turn = false
 		if x or (buffered_x and button_buffer>0): cabin = side
 		else: cork = side
 		button_buffer = 0.

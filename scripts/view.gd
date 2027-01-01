@@ -380,17 +380,18 @@ func controls():
 		["CABINA FLIP","1/4 + H","1/4 + X"],
 		["ROLL / MESA","F  /  G","ARRIBA / LB+RB"],
 		["GIRO 360","ABAJO","ABAJO"],
+		["SHAKE","MANTÉN SALTO","ABAJO ARRIBA"],
 		["PAUSA / REINTENTAR","ESC / R","START / SELECT"]
 	]
 	for i in rows.size():
-		var y := 51+i*11
+		var y := 50+i*10
 		label(95,y,rows[i][0])
 		label(227,y,rows[i][1],YELLOW)
 		label(320,y,rows[i][2],BLUE)
 	rect(93,160,289,1,PURPLE)
 	label(237,170,"TOCA PARA MORTAL. MANTÉN PARA INCLINAR.",WHITE,1,1)
 	label(237,185,"1/4 = ABAJO, DIAGONAL Y LADO. SIRVEN AMBOS.",WHITE,1,1)
-	label(237,200,"EN EL TORNILLO PULSA SALTO EN EL ARO DORADO.",BLUE,1,1)
+	label(237,200,"SHAKE ACELERA EN IMÁN Y TORNILLO. FUERA FRENA.",BLUE,1,1)
 	label(237,214,"MANTÉN LA DIRECCIÓN. SI SUELTAS, SIGUE LA FLECHA.",DIM,1,1)
 	label(237,231,"A  VOLVER" if pad else "ENTER  VOLVER",YELLOW,1,1,1)
 
@@ -852,7 +853,14 @@ func spin_trails(spot: Vector2, r: Racer, roll: float):
 		draw_polyline(line,Color(hue,glow),1.6,true)
 		glint(line[0],4*glow+.2,hue)
 
-func cabin_pose(slot: int,r: Racer,roll: float):
+func shake_depth(time: float) -> float:
+	var u := clampf(1.-time/Racer.SHAKE_TIME,0.,1.)
+	# Small lift, fast tuck, two shudders, then overshoot as the fork opens.
+	var hold := smoothstep(.065,.24,u)*(1.-smoothstep(.68,.92,u))
+	return hold*(.95+.05*sin(u*TAU*4.))-.13*sin(PI*minf(u/.13,1.))-.12*sin(PI*clampf((u-.9)*10.,0.,1.))
+
+func split_pose(slot: int,r: Racer,roll: float):
+
 	# Chassis and cooler use independent Blender poses on the same axis.
 	# Follow the surface normal even when the axle is behind the tube.
 	var s := carts[slot]
@@ -875,7 +883,16 @@ func cabin_pose(slot: int,r: Racer,roll: float):
 	cooler.texture = s.texture
 	cooler.frame = 40+roll_pose(roll+turn)
 	cooler.flip_h = s.flip_h
-	cooler.position = Vector2(.27*arc*sin(roll),-height*cos(roll))*128./4.42
+	# Shrink the chassis about its tyre contact and fold the post under
+	# the lid. Counter-scale the cooler so it keeps its rigid proportions.
+	var fold := shake_depth(r.shake)
+	var size := 1.-.57*fold
+	var anchor := REST if r.grounded else -3.
+	s.position -= Vector2.UP.rotated(s.rotation)*anchor*(1.-size)*cos(roll)
+	s.scale *= size
+	cooler.scale = Vector2.ONE/size
+	height -= .29*fold
+	cooler.position = Vector2(.27*arc*sin(roll),-height*cos(roll))*128./(4.42*size)
 	cooler.show_behind_parent = sin(roll)<0
 	cooler.show()
 	var pos := s.position+(cooler.position*s.scale).rotated(s.rotation)
@@ -886,9 +903,29 @@ func cabin_pose(slot: int,r: Racer,roll: float):
 			draw_arc(pos,16.+arc*4.,start,start+1.42*arc,12,INK,3.,true)
 			draw_arc(pos,16.+arc*4.,start,start+1.42*arc,12,color,1.65,true)
 			glint(pos+Vector2.from_angle(start)*20.,arc*4.,color)
-	elif u>.83:
+	elif r.cabin>0 and u>.83:
 		for i in [-1,1]:
 			glint(s.position+Vector2(11*i,-4*cos(roll)).rotated(s.rotation),spring*8.,YELLOW)
+
+func shake_marks(s: Sprite2D,r: Racer):
+	var u := 1.-r.shake/Racer.SHAKE_TIME
+	var pulse := sin(u*PI)
+	var tone := Color("1fffdf") if r.shake_field else Color("ff4e28")
+	var basis := Transform2D(r.tilt,s.position)
+	for i in 3:
+		var phase := fposmod(u*2.6-i*.24,1.)
+		var x := -(16.+phase*31.) if r.shake_field else 15.+phase*16.
+		var dx := 6. if r.shake_field else -5.
+		var line := PackedVector2Array([basis*Vector2(x,-7),basis*Vector2(x+dx,0),basis*Vector2(x,7)])
+		var glow := pulse*(1.-phase)
+		draw_polyline(line,Color(INK,glow),5.,true)
+		draw_polyline(line,Color(tone,glow),2.6,true)
+	for side in [-1,1]:
+		var y: float = side*(17.+sin(u*TAU*3.)*3.)
+		var a := basis*Vector2(-13,y)
+		var b := basis*Vector2(12,y)
+		draw_line(a,b,Color(INK,pulse),3.)
+		draw_line(a,b,Color(tone,pulse),1.6)
 
 func rider(r: Racer, other: bool, number: int = -1):
 	var main := course
@@ -1019,7 +1056,14 @@ func draw_rider(r: Racer, other: bool, number: int):
 		s.material.set_shader_parameter("tire",clampf(tire,-.16,.27))
 	s.scale *= Vector2(1-deformation,1+deformation)
 	if r.grounded: s.position += course.normal(r.x)*REST*deformation
-	if r.cabin>0: cabin_pose(slot,r,roll)
+	if r.cabin>0 or (r.shake>0 and r.spin<=0 and r.cork<=0 and r.trick<2 and r.extra<2 and r.rollout<=0):
+		split_pose(slot,r,roll)
+	elif r.shake>0:
+		# Preserve the pre-rendered two-axis spins when chained with Shake.
+		var fold := shake_depth(r.shake)
+		s.scale *= Vector2(1.+.11*fold,1.-.34*fold)
+		if r.grounded: s.position -= course.normal(r.x)*REST*.34*fold*cos(roll)
+	if r.shake>0: shake_marks(s,r)
 	if (other and overlap) or r.fall>0 or spot.y<27 or spot.y>242: return
 	if roll!=0:
 		# Keep the marker in a stable place while the rider circles the rail.
@@ -1029,7 +1073,7 @@ func draw_rider(r: Racer, other: bool, number: int):
 			draw_circle(pin,3,BLUE if other else YELLOW)
 		return
 	var pos := spot.round()
-	if r.cabin>0: pos += Vector2(36,26)
+	if r.cabin>0 or r.shake>0: pos += Vector2(36,26)
 	elif absf(sin(r.tilt))>.68 or pos.y<66: pos += Vector2(39,29)
 	var y := clampf(pos.y+25 if course.ceiling(r.x) else pos.y-33,34,214)
 	if not other and absf(r.pitch)>.12 and not r.grounded:
@@ -1167,7 +1211,10 @@ func hud():
 	slab(-10,237,135,27,INK)
 	label(10,244,"%03d" % roundi(absf(player.vx)*.36),YELLOW if top_speed else WHITE,2)
 	label(53,249,"KM/H",DIM)
-	if top_speed:
+	if player.shake>0:
+		slab(83,241,46,19,BLUE if player.shake_field else RED)
+		label(106,246,"+16%" if player.shake_field else "FRENO",INK if player.shake_field else WHITE,1,1)
+	elif top_speed:
 		slab(83,241,45,19,YELLOW)
 		label(105,244,"MAX" if player.vx<=Racer.BLAST else "MAX+",INK,2 if player.vx<=Racer.BLAST else 1,1)
 	else:
@@ -1181,6 +1228,9 @@ func hud():
 				var colors := Concert.RED if course.stage==5 else Concert.PLATES
 				tint = WHITE if posmod(i-int(clock*21),12)<2 else colors[mini(2,i/4)]
 		slab(129+i*8,245,9,13,tint,3)
+	if player.shake_cd>0:
+		rect(14,260,106,2,PURPLE)
+		rect(14,260,106*(1.-player.shake_cd/Racer.SHAKE_CD),2,BLUE if player.shake_field else RED)
 	if not touch:
 		slab(129,238,101,14,INK)
 		var button := "X" if pad else ("P" if focus>=0 and field[focus].device==-2 else "H")

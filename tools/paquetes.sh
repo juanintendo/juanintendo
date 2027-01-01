@@ -5,13 +5,13 @@ dest=build/paquetes
 mkdir -p "$dest"
 # Build fresh archives to avoid retaining older extras or binaries on re-export.
 bundle=$(mktemp -d)
-zip -qj "$bundle/Jodaracers-Cabina-Instalar-Windows-x64.zip" build/Instalar-Jodaracers.exe GODOT-NOTICES.txt JUGAR.txt
-zip -qj "$bundle/Jodaracers-Cabina-Portable-Windows-x64.zip" build/windows/Jodaracers.exe GODOT-NOTICES.txt JUGAR.txt
-zip -qj "$bundle/Jodaracers-Cabina-Linux-x64.zip" build/linux/Jodaracers.x86_64 GODOT-NOTICES.txt JUGAR.txt
+zip -qj "$bundle/Jodaracers-Shake-Instalar-Windows-x64.zip" build/Instalar-Jodaracers.exe GODOT-NOTICES.txt JUGAR.txt
+zip -qj "$bundle/Jodaracers-Shake-Portable-Windows-x64.zip" build/windows/Jodaracers.exe GODOT-NOTICES.txt JUGAR.txt
+zip -qj "$bundle/Jodaracers-Shake-Linux-x64.zip" build/linux/Jodaracers.x86_64 GODOT-NOTICES.txt JUGAR.txt
 for file in "$bundle"/*.zip; do
     unzip -tq "$file"
     mv "$file" "$dest/"
 done
 rmdir "$bundle"
 cd "$dest"
-sha256sum Jodaracers-Cabina-*.zip > SHA256SUMS.txt
+sha256sum Jodaracers-Shake-*.zip > SHA256SUMS.txt

@@ -12,12 +12,20 @@ const PAD := [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_A,
 const ACTIONS := [-1,-1,-1,0,1,2,3,4,5,7,-1]
 const EVENTS := ["jump","trick","counter","land","crash","boost","jet","slow","spring","fruit","return"]
 # Compact host snapshots. No peer can submit game state or a finish time.
-const FIELDS := ["x","y","vx","tilt","lean","wheel","grounded","spin","impact","stun",
+const REALS := ["x","y","vx","tilt","lean","wheel","spin","impact","stun",
 	"fall","recovery","shock","rollout","pitch","airtime","idle","phase","extra_phase",
-	"turbo","blast","cooldown","chain_time","finish","message_time","trick","extra",
-	"points","rolls","picked","chain","cherry","spring","twist_index","pulse","last_gate","perfect","upper","ink","fall_duration","runout","big_air","cork","cork_cd","cork_dir","magnetic_air","dropping",
-	"cabin","cabin_cd","cabin_dir","shortcut","return_at"]
-const STRIDE := 55
+	"turbo","blast","cooldown","chain_time","finish","message_time","ink","fall_duration",
+	"runout","cork","cork_cd","cabin","cabin_cd","shortcut","return_at","shake","shake_cd"]
+const COUNTS := ["trick","extra","points","rolls","picked","chain","cherry","spring",
+	"twist_index","pulse","last_gate","cork_dir","cabin_dir"]
+const FIELDS := REALS+COUNTS
+# One mask keeps even six riders with a full HUD message below ENet's MTU.
+const FLAGS := ["grounded","perfect","upper","big_air","magnetic_air","dropping","shake_field"]
+const STRIDE := 52 # fields + flags, events, out, rank
+# Extra input bits identify the actual remote device at the host.
+const STICK_UP := 2048
+const PAD_INPUT := 4096
+const INPUT_MASK := 8191
 var r := Racer.new()
 var device := -1 # -1 and -2 are the two keyboard zones.
 var peer := 0
@@ -60,7 +68,9 @@ func read_device():
 		for i in 11:
 			if Input.is_key_pressed(KEYS[-1-device][i]): bits |= 1<<i
 	else:
+		bits |= PAD_INPUT
 		var axis := Input.get_joy_axis(device,JOY_AXIS_LEFT_X)
+		if Input.get_joy_axis(device,JOY_AXIS_LEFT_Y)<-.55: bits |= STICK_UP
 		if Input.get_joy_axis(device,JOY_AXIS_LEFT_Y)>.42: bits |= 512
 		if axis<-.32: bits |= 1
 		if axis>.32: bits |= 2
@@ -82,6 +92,9 @@ func simulate(course: Course, dt: float, elapsed: float):
 	if out or r.finish>=0: return
 	var raw := int(bool(held&2))-int(bool(held&1))
 	var correct: int = course.line(r.upper).direction(r.x)
+	var pad := device>=0 or bool(held&PAD_INPUT)
+	motion.vertical(dt,pad and bool((held|edges)&512),pad and bool((held|edges)&(128|STICK_UP)),not pad and bool(held&4))
+	if motion.shake and pad: edges &= ~128
 	if motion.sample(dt,raw,bool((held|edges)&512),bool(edges&64),drive,bool(edges&1024)): edges &= ~(64|1024)
 	raw = motion.steering(raw,correct)
 	var accel := 0.
@@ -113,7 +126,7 @@ func simulate(course: Course, dt: float, elapsed: float):
 		if edges&(1<<i):
 			if first<0: first = ACTIONS[i]
 			else: second = ACTIONS[i]
-	r.tick(dt,course,elapsed,accel,jump,first,second,flip,bool(edges&1024),motion.cork,motion.cabin)
+	r.tick(dt,course,elapsed,accel,jump,first,second,flip,bool(edges&1024),motion.cork,motion.cabin,motion.shake)
 	edges = 0
 	for event in r.events:
 		var i := EVENTS.find(event)
@@ -121,6 +134,10 @@ func simulate(course: Course, dt: float, elapsed: float):
 
 func append_state(buffer: PackedFloat32Array):
 	for key in FIELDS: buffer.append(float(r.get(key)))
+	var flags := 0
+	for i in FLAGS.size():
+		if r.get(FLAGS[i]): flags |= 1<<i
+	buffer.append(flags)
 	buffer.append(events)
 	buffer.append(float(out))
 	buffer.append(rank)
@@ -132,9 +149,11 @@ func receive(buffer: PackedFloat32Array, index: int, course: Course):
 	for i in range(2,FIELDS.size()):
 		var key: String = FIELDS[i]
 		var value := buffer[offset+i]
-		if key=="grounded" or key=="perfect" or key=="upper" or key in ["big_air","magnetic_air","dropping"]: r.set(key,bool(value))
-		elif i>=25 and key not in ["ink","fall_duration","runout","big_air","cork","cork_cd","cork_dir","magnetic_air","dropping","cabin","cabin_cd","shortcut","return_at"]: r.set(key,int(value))
-		else: r.set(key,value)
+		if i<REALS.size(): r.set(key,value)
+		else: r.set(key,int(value))
+	var tail := offset+FIELDS.size()
+	var flags := int(buffer[tail])
+	for i in FLAGS.size(): r.set(FLAGS[i],bool(flags & (1<<i)))
 	r.trick = clampi(r.trick,-1,Racer.TRICKS.size()-1)
 	r.extra = clampi(r.extra,-1,Racer.TRICKS.size()-1)
 	r.spring = clampi(r.spring,0,course.springs.size())
@@ -143,12 +162,13 @@ func receive(buffer: PackedFloat32Array, index: int, course: Course):
 	r.fall_duration = maxf(r.fall_duration,Racer.RETURN_TIME)
 	r.limit = course.score.cap(net_x) if course.score else Racer.BLAST
 	if r.shortcut>0: r.limit *= 1.+Racer.SHORTCUT_GAIN*smoothstep(0.,.40,r.shortcut)
+	if r.shake>0 and r.shake_field: r.limit *= 1.+Racer.SHAKE_GAIN
 	r.vx = clampf(r.vx,-Racer.CRUISE,r.limit)
 	course = course.line(r.upper)
 	net_height = buffer[offset+1]-course.height(net_x)
-	events |= int(buffer[offset+FIELDS.size()])
-	out = bool(buffer[offset+FIELDS.size()+1])
-	rank = clampi(int(buffer[offset+FIELDS.size()+2]),1,6)
+	events |= int(buffer[tail+1])
+	out = bool(buffer[tail+2])
+	rank = clampi(int(buffer[tail+3]),1,6)
 
 func interpolate(course: Course, dt: float):
 	# Smooth along the tube rather than through empty space on a hairpin.

@@ -195,8 +195,8 @@ func request(id: int, data: PackedByteArray):
 		match data[0]:
 			Packet.INPUT:
 				if phase==Phase.RUN and data.size()==6 and data[1]==round_id:
-					p.held = data.decode_u16(2)&2047
-					if count<=0: p.edges |= data.decode_u16(4)&2047
+					p.held = data.decode_u16(2)&Pilot.INPUT_MASK
+					if count<=0: p.edges |= data.decode_u16(4)&Pilot.INPUT_MASK
 			Packet.SKIN:
 				if phase==Phase.LOBBY and data.size()==3:
 					p.team = data[1]%2
