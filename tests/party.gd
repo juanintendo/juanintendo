@@ -48,7 +48,7 @@ func go():
 	var joy := InputEventJoypadButton.new()
 	joy.pressed = true
 	joy.device = 3
-	joy.button_index = JOY_BUTTON_A
+	joy.button_index = JOY_BUTTON_B
 	home.handle(joy)
 	var key := InputEventKey.new()
 	key.pressed = true
@@ -64,7 +64,7 @@ func go():
 	check(home.phase==Room.Phase.BOARD and home.order.back().r.finish>0,"Six finish")
 	home.rematch()
 	home.close()
-	check(Pilot.STRIDE==Pilot.FIELDS.size()+4,"Packet stride")
+	check(Pilot.STRIDE==Pilot.FIELDS.size()+5,"Packet stride")
 	check(2+4*(3+6*Pilot.STRIDE)+96<=1392,"Six-player packet fits MTU")
 	home.enter()
 	if not home.open_host():
@@ -91,7 +91,7 @@ func go():
 	await advance(120)
 	last.pilots[last.me].edges = 1024
 	await advance(24)
-	check(home.pilots[last.me].r.spin>0 and last.pilots[last.me].r.spin>0,"Remote trick")
+	check(home.pilots[last.me].r.cabin>0 and last.pilots[last.me].r.cabin>0,"Remote trick")
 	for r in rooms:
 		check(r.pilots[r.me].r.x>80 and absf(r.pilots[r.me].r.x-home.pilots[r.me].r.x)<50,"Remote travel")
 	# Remote pad down, neutral and up must survive the LAN input mask.

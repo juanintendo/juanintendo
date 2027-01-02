@@ -45,7 +45,7 @@ func simulate(stage: int, style: String) -> float:
 		if "crash" in r.events: crashes+=1
 		if "boost" in r.events: boosts+=1
 		check(not r.grounded or is_equal_approx(r.y,course.height(r.x)),"Below road")
-		check(r.vx>=0 and r.vx<=Racer.BLAST,"Illegal speed")
+		check(r.vx>=0 and r.vx<=r.limit+.001 and r.limit<=Racer.BLAST*1.065+.001,"Exceeded trick speed cap")
 		if r.finish>=0:
 			break
 	check(r.finish>0 and r.x>=course.length, "Unfinished: "+style)

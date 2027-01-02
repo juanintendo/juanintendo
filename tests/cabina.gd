@@ -22,22 +22,20 @@ func gesture(c: Course, direction: int, mode: int):
 	p.held = 1 if c.direction(r.x)<0 else 2
 	p.edges = 4 if mode==1 else 0
 	p.simulate(c,DT,0.)
-	for bits in [512,512|side,side]:
-		p.held = bits
-		if bits==side: p.edges = 1024
-		for i in 5: p.simulate(c,DT,i*DT)
-	check(r.cabin>0 and r.cabin_dir==direction and r.spin<=0 and r.cork<=0,"Quarter circle + X")
-	check(r.cooldown>0 and r.cabin_cd>2 and r.vx>=500,"Independent cooldown and momentum")
+	p.edges = 64
+	for i in 5: p.simulate(c,DT,i*DT)
+	check(r.cabin>0 and r.throw_kind==Racer.Throw.FLIP and r.spin<=0 and r.cork<=0,"Direct Y")
+	check(r.cooldown>0 and r.cabin_cd>.65 and r.vx>=500,"Independent cooldown and momentum")
 	if mode==1: check(not r.grounded,"Air flip")
 	if mode==2: check(c.roll(r.x)!=0 and r.grounded,"Screw flip")
 	var buf := PackedFloat32Array()
 	p.append_state(buf)
 	var remote := Pilot.new(-1,2,1,0)
 	remote.receive(buf,0,c)
-	check(remote.r.cabin_dir==direction and absf(remote.r.cabin-r.cabin)<.001 and buf.size()==Pilot.STRIDE,"LAN animation")
+	check(remote.r.throw_kind==Racer.Throw.FLIP and absf(remote.r.cabin-r.cabin)<.001 and buf.size()==Pilot.STRIDE,"LAN animation")
 	var before := r.points
 	p.held = 1 if c.direction(r.x)<0 else 2
-	for i in 90: p.simulate(c,DT,i*DT)
+	for i in 84: p.simulate(c,DT,i*DT)
 	check(r.cabin==0 and r.points>=before+550 and r.stun<=0,"Reattachment")
 	r.cabin_flip(-direction)
 	check(r.cabin==0,"No repeat during cooldown")
@@ -49,6 +47,6 @@ func _init():
 	var p := Pilot.new(0,1,0,0)
 	p.edges = 1024
 	p.simulate(c,DT,0.)
-	check(p.r.spin>0 and p.r.cabin==0,"Plain X remains counterspin")
+	check(p.r.cabin>0 and p.r.throw_kind==Racer.Throw.POP,"Plain X performs Pop Shove-it")
 	print("Cabina failures ",failures)
 	quit(1 if failures else 0)

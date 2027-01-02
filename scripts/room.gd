@@ -432,7 +432,7 @@ func act(key: int, source: int):
 					pilots[i].device = source
 					if net: device = source
 					break
-		if key==KEY_ESCAPE and source>=0: return # B is the cooler trick.
+		if key==KEY_ESCAPE and source>=0: return # B is the race jump.
 		if paused and (key==KEY_Q or (source>=0 and key==KEY_B)):
 			close()
 		elif key==KEY_ESCAPE or key==KEY_ENTER:

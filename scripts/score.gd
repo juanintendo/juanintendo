@@ -145,7 +145,11 @@ func sabores(c):
 	for b in [326,330,334,338,344]: note(c,b)
 	c.portals.append(int(at(348)))
 	twist(c,350,10,-97,6)
-	split(c,362,376,2.) # vertical braid
+	split(c,362,376,2.)
+	# Six pulses, one crossover per beat. Both rails consume the same
+	# arc length, but the cooler circles its own tube the opposite way.
+	twist(c,363,6,0,4,-1 if c.high else 1)
+	c.helix = Vector2(at(363),at(369))
 	twist(c,378,4,87,2)
 	twist(c,382,6,-102,3,-1)
 	c.springs.append(int(at(390)))

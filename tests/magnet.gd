@@ -23,9 +23,9 @@ func exercise():
 		g.course = Course.new(stage)
 		g.begin()
 		g.state = Game.State.RACE
-		g.button(JOY_BUTTON_A)
-		g.button(JOY_BUTTON_LEFT_SHOULDER)
 		g.button(JOY_BUTTON_B)
+		g.button(JOY_BUTTON_LEFT_SHOULDER)
+		g.button(JOY_BUTTON_A)
 		g._physics_process(DT)
 		check(g.player.trick==1 and g.player.extra==2,"Shoulder and cooler together")
 		for i in 103: g._physics_process(DT)

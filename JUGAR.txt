@@ -1,4 +1,4 @@
-JODARACERS   /   SHAKE   0.13.0
+JODARACERS   /   FREESTYLE   0.14.0
 Jodagráfica
 
 Windows de 64 bits
@@ -17,7 +17,7 @@ Tab el color y H muestra la ayuda. Baja una vez para ver Exhibición.
 Enter empieza una carrera. M activa o silencia el sonido.
 F2 o RB abre AUDIO desde el menú o la pausa. Elige canal con arriba o
 abajo y ajusta con izquierda o derecha. R o Y restaura los valores
-iniciales de Shake (100 / 60 / 75). Esc o B para volver. El volumen se guarda automáticamente.
+iniciales de Freestyle (100 / 60 / 75). Esc o B para volver. El volumen se guarda automáticamente.
 Con mando Xbox, usa B para el equipo, Y para el color y X para la ayuda.
 
 PELOTÓN   /   2 a 6 pilotos
@@ -34,10 +34,10 @@ el circuito. Enter o Start da la salida cuando haya al menos dos.
 Control                   Color / bando     Acelerar / frenar    Saltar
 Teclado con flechas       Tab / B           Derecha / izquierda  Espacio
 Teclado WASD              I / L             D / A                W
-Mando                     Y / X             Stick o cruceta      A
+Mando                     Y / X             Stick o cruceta      B
 
 Trucos WASD en carrera
-J / K mortales, L cava, I Z flip, U roll, O mesa, S giro 360 y P contragiro.
+J / K mortales, L grind, I Cabina Flip, U roll, O mesa, S giro 360 y P Shove-it.
 Para el otro piloto y los mandos usa la tabla de abajo. Algunos teclados
 limitan las pulsaciones simultáneas. Prueba con un mando si te pasa.
 
@@ -62,14 +62,17 @@ Puedes saltar desde cualquier imán. En el techo saltas hacia abajo.
 La cava se balancea en reposo y señala la salida si esperas unos segundos.
 
 Acción                         Mando Xbox          Teclado
-Salto                          A                   Espacio
+Salto                          B                   Espacio
+Grind en imanes y tornillos    Mantén A            Mantén C
+Pop Shove-it / Reverse         X / abajo + X       H / abajo + H
+Cabina Flip / Impossible       Y / abajo + Y       V / abajo + V
+Contragiro / Tirabuzón         A + X / A + Y       C + H / C + V
+Z flip en el aire              X + Y               H + V
+Giro de cava en el aire        A                   C
 Mortal adelante / atrás        RB / LB             Z / X
-Giro de cava                   B                   C
 Giro de todo el carrito        Cruceta abajo       Flecha abajo
 Shake                          Abajo y arriba      Mantén salto
-Contragiro                     X                   H
 Roll / rollout en el piso      Cruceta arriba      F
-Z flip                         Y                   V
 Mesa                           LB + RB             G
 Pausa                          Start               Esc
 Reiniciar en solitario         View / Select       R
@@ -79,35 +82,22 @@ Toca RB o LB en el aire para un mortal. Mantén RB para inclinar la cava
 hacia delante y bajar antes. Mantén LB para levantar la punta y alargar
 el vuelo. Al soltar, el carrito vuelve a centrarse. En teclado usa Z y X.
 
-Shake
-Haz abajo y arriba en menos de 0,30 s con la palanca izquierda o la cruceta.
-Con teclado mantén el salto 0,22 s (Espacio o W). Suelta para repetir.
-La rueda se recoge durante 0,60 s. En imanes, tornillos y trenzas ganas
-hasta un 16 % de velocidad punta. Fuera de esas zonas frenas un 26 % a
-plena marcha. El freno se limita al 10 % tras un despegue automático.
-Combínalo con un mortal en el mismo salto para lograr SHAKE MIX.
-Recarga en 1,15 s desde la activación. En red usen todos la misma versión.
+Freestyle
+Completa trucos para acelerar un 6,5 %. El grind da hasta un 8,5 %.
+Alterna movimientos para cargar la barra. Hay un nitro de 3,2 segundos
+por carrera. Cuando veas NITRO! elige una de estas entradas.
 
-Cabina Flip
-Abajo, diagonal abajo derecha, derecha + X. También funciona a la izquierda.
-Termina con H en teclado o con P si usas WASD. Hazlo en el suelo, el aire
-o un tornillo. La rueda lanza la cava y al volver a encajar ganas 550 puntos.
-Recarga en 2,4 s, independiente del contragiro y del tirabuzón.
++32 %   Abajo, diagonal abajo derecha, derecha + X o Y. Sirve a la izquierda.
++22 %   Shake y enseguida X o Y. El Shake solo combina sin frenar ni gastar.
+En teclado termina con H o V (P o I en WASD). Activa Shake manteniendo
+el salto 0,22 s. El plazo para pulsar el botón tras el Shake es de 0,19 s.
 
-Tirabuzón con stick o cruceta
-Abajo, diagonal abajo derecha, derecha + Y. También funciona a la izquierda.
-En teclado termina con V, o con I si usas WASD en multijugador. Recarga
-en 3,4 s por separado de X. En el suelo o el tornillo suma 450 puntos.
-En el aire da 700. Un toque de Y sin el cuarto de círculo sigue siendo Z flip.
-
-Con X del mando o H en teclado, la cava y la rueda giran en sentidos
-opuestos. El indicador CONTRA cuenta los tres segundos de recarga.
-El contragiro da 150 puntos o 350 en un tornillo. Actívalo justo antes
-del aro dorado para ganar 600 puntos adicionales y acelerar.
+En Crono los nuevos récords reproducen también los trucos. Los antiguos
+conservan su recorrido. En red todos deben jugar la misma versión.
 
 Sigue acelerando al salir del turbo para conservar tu velocidad.
 A 226 km/h verás el indicador MAX y sentirás el golpe de sonido.
-En FLATLAND practica sin trampas. Salta y pulsa LB + B para una hélice.
+En FLATLAND practica sin trampas. Salta y pulsa LB + A para una hélice.
 Aterriza con la rueda hacia la pista. Si vas de cabeza a media vuelta,
 pulsa salto justo antes de tocar el suelo para rebotar.
 En el tornillo azul pulsa salto al cruzar el aro dorado para ganar impulso.
@@ -127,14 +117,16 @@ En estas puertas, mantén la rueda pegada a la pista para ganar 400 puntos
 e impulso. Puedes saltar si prefieres seguir un combo.
 Neon Apocalypse suena en 1 y 3. Chroma Velocity suena en 2 y 4.
 
-Circuitos musicales de Shake
+Circuitos musicales de Freestyle
 
 5  Dame la cola    Los Chigüires Comestibles. Cinco bifurcaciones.
 6  Off the Rails   Bloques rojos y blancos. Tres bifurcaciones.
 
 A los 2:50 en Dame la cola se trenzan dos rieles en vertical. Salta al
 ver DOS VÍAS para salir por la izquierda o sigue rodando para ir a la
-derecha. A la misma velocidad, las dos rutas duran lo mismo.
+derecha. Los tubos se cruzan cinco veces y los carritos dan cuatro vueltas
+en sentidos opuestos. Mantén grind para cargar nitro mientras subes.
+A la misma velocidad, las dos rutas duran lo mismo.
 En Off the Rails hay una ruta secreta cerca de 0:44. Baja por el hueco
 para ganar 900 puntos y hasta un 7 % de velocidad durante 1,22 s.
 En las siete rampas DON'T JUMP! pasa sobre el turbo de la punta. Si
@@ -149,13 +141,13 @@ Mantén la misma dirección al entrar en un tornillo que te invierte.
 
 Cuando aparezca la bifurcación, pulsa salto para subir. Sigue sin saltar
 para bajar. Las rutas se cruzan y se unen sin cambiar de carril al azar.
-HUECO, PÚAS y JARABE anuncian el peligro. Pulsa A o Espacio al ver
+HUECO, PÚAS y JARABE anuncian el peligro. Pulsa B o Espacio al ver
 ¡SALTA! y entrar en amarillo. En el pulso correcto recibes más puntos.
 FULL CHOLA indica vía libre. En DON'T JUMP! mantén la dirección y deja
 que la rampa te lance. En RESORTE pisa la plataforma de flechas amarillas.
 TRUCOS abre el vuelo libre. YES! confirma el aterrizaje protegido.
 Cruza los arcos sobre la rueda para pintar la cava y activar la estela.
 
-En una carrera limpia, la meta coincide con el remate de la canción.
+El tiempo base coincide con el final del tema. Con nitro puedes superarlo.
 Si pierdes velocidad el tema sigue y puede repetirse. Las marcas de
 ritmo están diseñadas para el audio original de cada circuito.

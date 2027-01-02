@@ -113,6 +113,11 @@ func is_lip(x: float) -> bool:
 var forks: Array[Vector3] = []
 var alternate
 var high := false
+var helix := Vector2.ZERO
+
+func on_helix(x: float) -> bool:
+	return helix.y>0 and x>=helix.x and x<helix.y
+
 const PREVIEW := 2.24
 const CATCH_OFFSET := 560.
 var secret := Vector3.ZERO
@@ -128,21 +133,24 @@ func braid(x: float) -> bool:
 # The same arc-length budget drives both lanes. On the wall each sine cycle
 # has zero lateral integral. At the crown the two lobes have equal length
 # and opposite lateral displacement, with different curvature on each line.
-func tower(t: float) -> float:
+func tower(x: float, branch: Vector3) -> float:
 	var vertical := -PI*.5
 	var side := -1. if high else 1.
-	if t<.08: return vertical*smoothstep(0,.08,t)
-	if t<.48:
-		var u := (t-.08)/.4
-		return vertical+side*.57*sin(TAU*3*u)*sin(PI*u)
-	if t<.92:
-		var u := (t-.48)/.44
-		var shape := sin(TAU*u)
-		if not high:
-			# Two noticeably different exits with equal integrated rise.
-			shape = sin(TAU*u*2.)
-		return vertical+side*1.66*shape
-	return vertical*(1.-smoothstep(.92,1.,t))
+	if x<helix.x: return vertical*smoothstep(branch.x,helix.x,x)
+	if x<helix.y:
+		var u := inverse_lerp(helix.x,helix.y,x)
+		var phase := TAU*3.*u
+		# Each half-wave has equal lateral area. Ease into the first
+		# and last lobes from vertical without leaving a sideways drift.
+		var bend := cos(phase)
+		if u<1./12.: bend = sin(2.*phase)
+		if u>11./12.: bend = -sin(2.*phase)
+		return vertical+side*1.06*bend
+	var crown := lerpf(branch.x,branch.y,.92)
+	if x<crown:
+		var u := inverse_lerp(helix.y,crown,x)
+		return vertical+side*1.66*sin(TAU*u*(1. if high else 2.))
+	return vertical*(1.-smoothstep(crown,branch.y,x))
 
 func secret_pitch(x: float) -> float:
 	var span := secret.y-secret.x
@@ -284,7 +292,7 @@ func trace():
 				# Integrate the tangent by distance: two short arcs counter a
 				# double-length centre arc. Its steepest point is the crossover.
 				var a := sin(4*PI*t) if t<.25 else (-sin(2*PI*(t-.25)) if t<.75 else sin(4*PI*(t-.75)))
-				angle = tower(t) if branch.z==2. else a*branch.z*(-1 if high else 1)
+				angle = tower(x,branch) if branch.z==2. else a*branch.z*(-1 if high else 1)
 				if t>=1:
 					rejoin = true
 					fork_index += 1

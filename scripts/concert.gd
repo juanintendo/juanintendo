@@ -46,6 +46,10 @@ func backdrop(g, c: Course):
 	material.set_shader_parameter("height",clampf((c.line(g.player.upper).height(g.player.x)-g.player.y)/75.,0.,1.))
 	var angle: float = c.line(g.player.upper).angle_at(g.player.x)
 	material.set_shader_parameter("slope",smoothstep(.15,.83,angle))
+	var braid := 0.
+	if c.helix.y>0:
+		braid = smoothstep(c.helix.x-300.,c.helix.x,g.player.x)*(1.-smoothstep(c.helix.y,c.helix.y+250.,g.player.x))
+	material.set_shader_parameter("braid",braid)
 	material.set_shader_parameter("wall",smoothstep(.42,.94,absf(sin(angle))))
 	material.set_shader_parameter("age",t-cut[0])
 	material.set_shader_parameter("shot",float(cut[3]))
@@ -107,6 +111,13 @@ func draw_linework(g,c: Course,lo: int,hi: int,color: Color,far: bool):
 				g.draw_circle(Vector2(s+1,7),3,Color(K,.46))
 				g.draw_circle(Vector2(s,6),3,W if collar else R)
 				g.draw_circle(Vector2(s-1,5),1,W)
+		elif c.on_helix(x):
+			# Short oblique seams and a specular stripe in the lane colour.
+			var dx := 4 if c.high else -4
+			g.draw_line(Vector2(-dx,1),Vector2(dx,11),K,4)
+			g.draw_line(Vector2(-dx+2,1),Vector2(dx+2,11),W,2)
+			g.rect(-9,2,7,2,W)
+			continue
 		elif collar:
 			for j in 3: g.rect(-10+j*7,1,6,10,PLATES[j])
 		else:
@@ -114,6 +125,24 @@ func draw_linework(g,c: Course,lo: int,hi: int,color: Color,far: bool):
 			g.rect(-1,1,1,10,W)
 		if far: g.rect(-6,4,12,4,K)
 	g.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+func braid_crossings(g,c: Course,x: float):
+	if c.helix.y<=0 or x<c.helix.x-440 or x>c.helix.y+440: return
+	# Draw the bridge last, independent of which camera is watching.
+	# Each successive crossover swaps which colour passes in front.
+	for i in range(1,6):
+		var mid := lerpf(c.helix.x,c.helix.y,i/6.)
+		if absf(x-mid)>360: continue
+		var rail: Course = c.line(i%2==1)
+		var start := roundi(mid/4.)*4
+		var color := M if rail.high else C
+		draw_linework(g,rail,start-36,start+36,color,false)
+		for edge in [-28,28]:
+			var at: int = start+edge
+			g.draw_set_transform(rail.point(at)-g.cam,rail.angle_at(at))
+			g.rect(-4,-2,8,16,K)
+			g.rect(-2,-1,4,14,Y)
+			g.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func gate(g, c: Course, x: float):
 	g.draw_set_transform(c.point(x)-g.cam,c.angle_at(x))
@@ -228,13 +257,14 @@ func road(g, c: Course):
 	var marks := c.score.markers
 	for i in range(maxi(0,marks.bsearch(x-530)),mini(marks.size(),marks.bsearch(x+565))):
 		var gx: float = marks[i]
-		if missing(chosen,gx): continue
+		if missing(chosen,gx) or c.on_helix(gx): continue
 		g.draw_set_transform(chosen.point(gx)-g.cam,chosen.angle_at(gx))
 		g.rect(-4,-2,8,17,K)
 		g.rect(-2,-1,4,15,Y if i%4==0 else W)
 		if i%4==0:
 			for j in 4: g.rect(-6+j*3,17,3,5+5*pop,plates[j])
 	g.draw_set_transform_matrix(Transform2D.IDENTITY)
+	braid_crossings(g,c,x)
 	for h in c.gaps:
 		if x<h.x-640 or x>h.x+h.y+640: continue
 		if g.player.return_at>0 and c.is_lip(h.x): continue

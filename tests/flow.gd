@@ -80,7 +80,12 @@ func run_test():
 		check(g.saves.load(g.save_path)==OK,"Save unreadable")
 		g.key(KEY_ENTER)
 		check(g.mode==Game.Mode.TRIAL and g.ghost_active and g.ghost.size()>300,"No saved ghost")
-		for i in 360: g._physics_process(DT)
+		check(g.ghost_poses.size()==g.ghost.size()*Game.Replay.SIZE,"Saved replay missing trick poses")
+		var seen := false
+		for i in 360:
+			g._physics_process(DT)
+			if g.ghost_actor.trick==0 and g.ghost_actor.extra==2: seen = true
+		check(seen,"Recorded Hélice not visible in Crono")
 		check(g.ghost_pos.x>1,"Ghost does not move")
 		g.key(KEY_R)
 		check(g.state==S.COUNT and g.player.x==0 and g.track_time==0,"Restart")

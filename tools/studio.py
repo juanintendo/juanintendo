@@ -1,6 +1,6 @@
 """Blender 4.3.2 • clay miniature studio. Run from the project root.
 blender -b -t 4 --factory-startup --python-exit-code 1 --python tools/studio.py -- hero 0
-Modes hero, frames, seat, counter, cabin, model, bear, pin, fruit. Cart index 0 EFE, 1 Tío Rico.
+Modes hero, frames, seat, counter, cabin, shove, model, bear, pin, fruit. Cart index 0 EFE, 1 Tío Rico.
 """
 import bpy as b, sys, os, math as m
 from mathutils import Vector
@@ -235,14 +235,14 @@ def cart():
         render('hero'+str(team),720,36)
         return
     cam((0,-20,0),4.42)
-    if mode=='cabin':
+    if mode in ('cabin','shove'):
         # The cooler rolls around its own long axis. Render its two parts
         # independently so Godot can add the live screw angle to each pose.
         s.render.use_persistent_data=True
         shell_parts=set(body.children)
         chassis=set(pivot.children_recursive)-shell_parts
         for ob in shell_parts: ob.hide_render=True
-        for i in range(40):
+        for i in range(40 if mode=='cabin' else 0):
             pivot.rotation_euler.x=tau*i/32 if i<32 else 0
             wheel.rotation_euler.y=tau*i/8
             render(f'cabin{team}_{i:02}',128,9)
@@ -250,6 +250,14 @@ def cart():
         for ob in shell_parts: ob.hide_render=False
         body.hide_render=False
         body.location.z=-.73*(.51+.36)
+        if mode=='shove':
+            # Turn about the local spindle before rolling around the rail.
+            for row in range(16):
+                pivot.rotation_euler.x=tau*row/16
+                for col in range(16):
+                    body.rotation_euler.z=tau*col/16
+                    render(f'shove{team}_{row*16+col:03}',128,6)
+            return
         for i in range(32):
             pivot.rotation_euler.x=tau*i/32
             render(f'cabin{team}_{40+i:02}',128,12)
@@ -323,7 +331,7 @@ def cart():
                 area.spaces.active.overlay.show_overlays=False
                 area.spaces.active.shading.color_type='MATERIAL'
         b.ops.wm.save_as_mainfile(filepath=str(out/('Tio-Rico.blend' if team else 'EFE.blend')),compress=True)
-if mode in ('hero','frames','seat','model','counter','cabin'): cart()
+if mode in ('hero','frames','seat','model','counter','cabin','shove'): cart()
 
 # Cast candy and chromed props. Fuse each handful of soft forms into one mould.
 def melt(parts,voxel=.04,iters=7):

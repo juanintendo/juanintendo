@@ -2,12 +2,12 @@ extends RefCounted
 
 const Racer = preload("res://scripts/racer.gd")
 const Course = preload("res://scripts/course.gd")
-# Left, right, jump, front, back, cooler, Z, roll, table, spin, counter.
+# Left, right, jump, front, back, grind, vertical, roll, table, spin, horizontal.
 const KEYS := [
 	[KEY_LEFT,KEY_RIGHT,KEY_SPACE,KEY_Z,KEY_X,KEY_C,KEY_V,KEY_F,KEY_G,KEY_DOWN,KEY_H],
 	[KEY_A,KEY_D,KEY_W,KEY_J,KEY_K,KEY_L,KEY_I,KEY_U,KEY_O,KEY_S,KEY_P]]
-const PAD := [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_A,
-	JOY_BUTTON_RIGHT_SHOULDER,JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_B,JOY_BUTTON_Y,
+const PAD := [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_B,
+	JOY_BUTTON_RIGHT_SHOULDER,JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_A,JOY_BUTTON_Y,
 	JOY_BUTTON_DPAD_UP,-1,JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_X]
 const ACTIONS := [-1,-1,-1,0,1,2,3,4,5,7,-1]
 const EVENTS := ["jump","trick","counter","land","crash","boost","jet","slow","spring","fruit","return"]
@@ -20,8 +20,8 @@ const COUNTS := ["trick","extra","points","rolls","picked","chain","cherry","spr
 	"twist_index","pulse","last_gate","cork_dir","cabin_dir"]
 const FIELDS := REALS+COUNTS
 # One mask keeps even six riders with a full HUD message below ENet's MTU.
-const FLAGS := ["grounded","perfect","upper","big_air","magnetic_air","dropping","shake_field"]
-const STRIDE := 52 # fields + flags, events, out, rank
+const FLAGS := ["grounded","perfect","upper","big_air","magnetic_air","dropping","grinding","spent","full_power"]
+const STRIDE := 53 # fields + flags, boost timers, events, out, rank
 # Extra input bits identify the actual remote device at the host.
 const STICK_UP := 2048
 const PAD_INPUT := 4096
@@ -95,7 +95,10 @@ func simulate(course: Course, dt: float, elapsed: float):
 	var pad := device>=0 or bool(held&PAD_INPUT)
 	motion.vertical(dt,pad and bool((held|edges)&512),pad and bool((held|edges)&(128|STICK_UP)),not pad and bool(held&4))
 	if motion.shake and pad: edges &= ~128
-	if motion.sample(dt,raw,bool((held|edges)&512),bool(edges&64),drive,bool(edges&1024)): edges &= ~(64|1024)
+	var grind := bool((held|edges)&32)
+	motion.sample(dt,raw,bool((held|edges)&512),bool(edges&64),drive,bool(edges&1024),grind,r.charge>=100)
+	if edges&(64|1024): edges &= ~32
+	if not motion.z_flip: edges &= ~64
 	raw = motion.steering(raw,correct)
 	var accel := 0.
 	var old := drive
@@ -126,7 +129,7 @@ func simulate(course: Course, dt: float, elapsed: float):
 		if edges&(1<<i):
 			if first<0: first = ACTIONS[i]
 			else: second = ACTIONS[i]
-	r.tick(dt,course,elapsed,accel,jump,first,second,flip,bool(edges&1024),motion.cork,motion.cabin,motion.shake)
+	r.tick(dt,course,elapsed,accel,jump,first,second,flip,motion.counter,motion.cork,0,motion.shake,motion.board,grind,motion.power)
 	edges = 0
 	for event in r.events:
 		var i := EVENTS.find(event)
@@ -137,7 +140,9 @@ func append_state(buffer: PackedFloat32Array):
 	var flags := 0
 	for i in FLAGS.size():
 		if r.get(FLAGS[i]): flags |= 1<<i
-	buffer.append(flags)
+	# Keep packed integers within the exact 24-bit range of a float.
+	buffer.append(flags | (r.charge<<9) | (r.throw_kind<<16))
+	buffer.append(roundi(r.nitro*120.) | (roundi(r.heat*120.)<<9))
 	buffer.append(events)
 	buffer.append(float(out))
 	buffer.append(rank)
@@ -154,6 +159,12 @@ func receive(buffer: PackedFloat32Array, index: int, course: Course):
 	var tail := offset+FIELDS.size()
 	var flags := int(buffer[tail])
 	for i in FLAGS.size(): r.set(FLAGS[i],bool(flags & (1<<i)))
+	r.charge = mini(100,(flags>>9)&127)
+	r.throw_kind = (flags>>16)&3
+	tail += 1
+	var timers := int(buffer[tail])
+	r.nitro = float(timers&511)/120.
+	r.heat = float((timers>>9)&255)/120.
 	r.trick = clampi(r.trick,-1,Racer.TRICKS.size()-1)
 	r.extra = clampi(r.extra,-1,Racer.TRICKS.size()-1)
 	r.spring = clampi(r.spring,0,course.springs.size())
@@ -162,7 +173,7 @@ func receive(buffer: PackedFloat32Array, index: int, course: Course):
 	r.fall_duration = maxf(r.fall_duration,Racer.RETURN_TIME)
 	r.limit = course.score.cap(net_x) if course.score else Racer.BLAST
 	if r.shortcut>0: r.limit *= 1.+Racer.SHORTCUT_GAIN*smoothstep(0.,.40,r.shortcut)
-	if r.shake>0 and r.shake_field: r.limit *= 1.+Racer.SHAKE_GAIN
+	r.limit *= r.gain()
 	r.vx = clampf(r.vx,-Racer.CRUISE,r.limit)
 	course = course.line(r.upper)
 	net_height = buffer[offset+1]-course.height(net_x)

@@ -10,6 +10,9 @@ const BUTTONS := {
 	JOY_BUTTON_DPAD_UP: KEY_UP, JOY_BUTTON_DPAD_DOWN: KEY_DOWN,
 }
 var saves := ConfigFile.new()
+const Replay = preload("res://scripts/replay.gd")
+var poses := PackedByteArray()
+var ghost_poses := PackedByteArray()
 var ghost := PackedVector2Array()
 var run := PackedVector2Array()
 var lines := PackedByteArray()
@@ -53,6 +56,9 @@ func button(code: int, device:=0):
 	if state==State.MENU and code==JOY_BUTTON_BACK:
 		party.device = device
 		party.enter()
+		return
+	if state==State.RACE and code in [JOY_BUTTON_A,JOY_BUTTON_B]:
+		key(KEY_SPACE if code==JOY_BUTTON_B else KEY_C)
 		return
 	if state==State.RACE and code==JOY_BUTTON_DPAD_DOWN:
 		pad_down_edge = true
@@ -150,6 +156,10 @@ func begin():
 	ghost = saves.get_value(record_group(),"ghost",PackedVector2Array())
 	ghost_active = mode == Mode.TRIAL and not ghost.is_empty()
 	ghost_pos = Vector2.ZERO
+	ghost_actor = Racer.new()
+	poses = PackedByteArray()
+	Replay.write(poses,player)
+	ghost_poses = saves.get_value(record_group(),"poses14",PackedByteArray())
 	run = PackedVector2Array([Vector2.ZERO])
 	lines = PackedByteArray([0])
 	ghost_lines = saves.get_value(record_group(),"routes",PackedByteArray())
@@ -167,6 +177,7 @@ func finish():
 		saves.set_value(record_group(),"best",record)
 		saves.set_value(record_group(),"ghost",run)
 		saves.set_value(record_group(),"routes",lines)
+		saves.set_value(record_group(),"poses14",poses)
 		saves.save(save_path)
 
 func pause():
@@ -387,12 +398,14 @@ func _physics_process(dt: float):
 		var brake := brake_finger>=0 or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A)
 		var down := down_edge or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)
 		down_edge = false
+		var grind := Input.is_key_pressed(KEY_C)
 		var held_jump := Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
 		var pad_down := pad_down_edge
 		var pad_up := pad_up_edge
 		var front := front_finger>=0 or Input.is_key_pressed(KEY_Z)
 		var back := back_finger>=0 or Input.is_key_pressed(KEY_X)
 		for device in Input.get_connected_joypads():
+			grind = grind or Input.is_joy_button_pressed(device,JOY_BUTTON_A)
 			front = front or Input.is_joy_button_pressed(device,JOY_BUTTON_RIGHT_SHOULDER)
 			back = back or Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_SHOULDER)
 			var vertical := Input.get_joy_axis(device,JOY_AXIS_LEFT_Y)
@@ -410,10 +423,10 @@ func _physics_process(dt: float):
 			if move>=0: second = move
 			move = 5 if front and back else (1 if back else 0)
 		var raw := int(accel)-int(brake)
-		if motion.sample(dt,raw,down,move==3 or second==3,held_drive,special):
-			special = false
-			if move==3: move = -1
-			if second==3: second = -1
+		var held_grind := grind or move==2 or second==2
+		motion.sample(dt,raw,down,move==3 or second==3,held_drive,special,held_grind,player.charge>=100)
+		if (move==3 and not motion.z_flip) or (move==2 and (special or motion.cork!=0)): move = -1
+		if (second==3 and not motion.z_flip) or (second==2 and (special or motion.cork!=0)): second = -1
 		if motion.turn: trick_input(7)
 		var prev := held_drive
 		var throttle := drive(motion.steering(raw,course.line(player.upper).direction(player.x)))
@@ -433,7 +446,10 @@ func _physics_process(dt: float):
 			throttle = 1.05 - .36*smoothstep(83,154,lead)
 			opponent_throttle = clampf(1.0 + lead*.0025, .76, 1.55)
 		var shoulder := int(front)-int(back) if mode!=Mode.SHOW else 0
-		player.tick(dt,course,track_time,throttle,jump,move,second,shoulder,special,motion.cork if mode!=Mode.SHOW else 0,motion.cabin if mode!=Mode.SHOW else 0,motion.shake and mode!=Mode.SHOW)
+		if mode==Mode.SHOW:
+			player.tick(dt,course,track_time,throttle,false,-1)
+		else:
+			player.tick(dt,course,track_time,throttle,jump,move,second,shoulder,motion.counter,motion.cork,0,motion.shake,motion.board,held_grind,motion.power)
 		special = false
 		jump = false
 		move = -1
@@ -446,11 +462,20 @@ func _physics_process(dt: float):
 		if mode!=Mode.SHOW and frame>=run.size() and run.size()<12000:
 			run.append(Vector2(player.x,player.y))
 			lines.append(int(player.upper))
+			Replay.write(poses,player)
 		if ghost_active:
 			var idx := int(frame)
 			if idx+1<ghost.size():
 				ghost_upper = idx<ghost_lines.size() and ghost_lines[idx]!=0
 				ghost_pos = ghost[idx].lerp(ghost[idx+1],frame-idx)
+				ghost_actor.x = ghost_pos.x
+				ghost_actor.y = ghost_pos.y
+				ghost_actor.upper = ghost_upper
+				if not Replay.read(ghost_poses,idx,ghost_actor):
+					var lane: Course = course.line(ghost_upper)
+					ghost_actor.grounded = absf(ghost_actor.y-lane.height(ghost_actor.x))<1
+					ghost_actor.tilt = lane.angle_at(ghost_actor.x)
+					ghost_actor.wheel = ghost_actor.x/9.3
 			else:
 				ghost_active = false
 		update_fx(dt)

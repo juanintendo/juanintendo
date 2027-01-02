@@ -18,15 +18,28 @@ const RETURN_TIME := .52
 const SHAKE_ID := 8
 const SHAKE_TIME := .60
 const SHAKE_CD := 1.15
-const SHAKE_GAIN := .16
 var shake := 0.
 var shake_cd := 0.
-var shake_field := false
-var shake_brake := 0.
 var shake_counted := false
 
+# The normal, reverse and end-over-end throws share the sprung fork.
+enum Throw { FLIP, POP, REVERSE, IMPOSSIBLE }
+var throw_kind := Throw.FLIP
+var next_throw := -1
+var throw_buffer := 0.
+var grinding := false
+var grind_time := 0.
+var charge := 0
+var spent := false
+var nitro := 0.
+var full_power := false
+var heat := 0.
+const NITRO_TIME := 3.2
+const HEAT_TIME := 1.15
+var last_style := -1
+
 const CABIN_TIME := .69
-const CABIN_CD := 2.4
+const CABIN_CD := .78
 var cabin := 0.
 var cabin_cd := 0.
 var cabin_dir := 1
@@ -158,6 +171,7 @@ func counterspin(locked: bool):
 	points += 350 if spin_on_rail else 150
 	vx = minf(limit,vx+(72 if spin_on_rail else 32))
 	turbo = maxf(turbo,.85)
+	reward(15,9)
 	signal_event("counter","ÓRBITA +350" if spin_on_rail else "CONTRA +150")
 
 func corkscrew(direction: int):
@@ -169,42 +183,74 @@ func corkscrew(direction: int):
 	points += 450 if grounded else 700
 	turbo = maxf(turbo,.85)
 	vx = minf(limit,vx+54)
+	reward(14,11)
 	signal_event("counter","TIRABUZÓN")
 
-func cabin_flip(direction: int):
+func cabin_flip(direction: int, kind := Throw.FLIP):
 	if cabin_cd>0 or spin>0 or cork>0 or shock>0 or stun>0 or fall>0: return
 	if trick>=2 or extra>=2 or queued>=2: return
+	throw_kind = kind
 	cabin_dir = signi(direction)
 	cabin = CABIN_TIME
 	cabin_cd = CABIN_CD
 	rollout = 0.
-	signal_event("counter","CABINA FLIP")
+	signal_event("counter",["CABINA FLIP","POP SHOVE-IT","REVERSE","IMPOSSIBLE"][kind])
 
-func update_shake(dt: float, pressed: bool, magnetic: bool):
+func reward(id: int, amount: int):
+	# A repeated move pays less than switching tricks. The boost can exceed
+	# the musical cruise speed, including when a rider is already at MAX.
+	if ai: return
+	if not spent:
+		charge = mini(100,charge+(amount if id!=last_style else maxi(1,amount/2)))
+	last_style = id
+	heat = HEAT_TIME
+	turbo = maxf(turbo,.85)
+
+func gain() -> float:
+	var extra_speed := .065*smoothstep(0.,.32,heat)
+	if grinding: extra_speed = maxf(extra_speed,.085)
+	if nitro>0: extra_speed = maxf(extra_speed,(.32 if full_power else .22)*smoothstep(0.,.4,nitro))
+	return 1.+extra_speed
+
+func freestyle(dt: float, pressed: bool, magnetic: bool, grind: bool, power: int):
+	var active := fall<=0 and stun<=0 and shock<=0 and syrup<=0
 	shake_cd = maxf(0.,shake_cd-dt)
 	shake = maxf(0.,shake-dt)
-	if pressed and shake_cd<=0 and fall<=0 and stun<=0 and shock<=0:
+	heat = maxf(0.,heat-dt)
+	nitro = maxf(0.,nitro-dt)
+	if pressed and shake_cd<=0 and active:
 		shake = SHAKE_TIME
 		shake_cd = SHAKE_CD
 		shake_counted = false
-		shake_field = false
-		shake_brake = absf(vx)*.74
-		if not magnetic: signal_event("slow","SHAKE FRENO")
-	if shake<=0:
-		shake_field = false
-		return
-	if magnetic and not shake_field:
-		shake_field = true
-		signal_event("jet","SHAKE +16%")
-	if magnetic and shake_field:
-		limit *= 1.+SHAKE_GAIN*smoothstep(0.,.14,shake)
-	if not grounded and not shake_counted:
+		signal_event("trick","SHAKE")
+	if shake>0 and not grounded and not shake_counted:
 		sequence.append(SHAKE_ID)
 		shake_counted = true
+	grinding = active and grind and grounded and magnetic and vx>80.
+	if grinding:
+		if grind_time==0.: signal_event("counter","GRIND")
+		grind_time += dt
+		if grind_time>=.45:
+			grind_time -= .45
+			points += 175
+			reward(16,6)
+	else:
+		grind_time = 0.
+	if active and power>0 and charge>=100 and not spent:
+		spent = true
+		charge = 0
+		nitro = NITRO_TIME
+		full_power = power==2
+		signal_event("jet","NITRO +32%" if full_power else "NITRO +22%")
+	limit *= gain()
 
 func crash():
+	throw_buffer = 0.
 	shake = 0.
-	shake_field = false
+	grinding = false
+	grind_time = 0.
+	heat = 0.
+	nitro = 0.
 	cabin = 0.
 	launch_lock = false
 	cork = 0
@@ -288,6 +334,8 @@ func land():
 	# Style points count, but an ordinary-air tuck cannot award speed.
 	var powered := sequence.size()-sequence.count(SHAKE_ID)
 	if powered>0:
+		for id in sequence:
+			if id!=SHAKE_ID: reward(id,9)
 		turbo = minf(3.0, turbo + .54*powered + minf(.4,chain*.05))
 		vx = minf(limit, vx + 44*powered)
 	signal_event("boost", "X%d  +%d" % [chain, earned])
@@ -481,7 +529,10 @@ func screw(track: Course, jump: bool):
 	var span: Vector4 = track.twists[twist_index]
 	var t := (x-span.x)/absf(span.y)
 	if t<0: return
-	clean_roll = clean_roll and grounded and stun<=0
+	# A rider may still be landing the jump that chose the left fork.
+	# Keep that entry eligible, but a jump inside the screw breaks the ride.
+	var boarding := not grounded and t<.24 and track.on_helix(x) and x-vx*airtime<span.x
+	clean_roll = clean_roll and (grounded or boarding) and stun<=0
 	# Jumping on the centre collar adds a second thrust.
 	if absf(t-.5)<.087 and (jump or ai or spin>0) and pulse!=twist_index and (grounded or (jump and magnetic_air)):
 		pulse = twist_index
@@ -555,7 +606,7 @@ func sync_jump(track: Course, elapsed: float):
 	vx = minf(limit,vx+60.)
 	signal_event("fruit","RITMO +500" if accent else "RITMO +125")
 
-func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool, action: int, second: int = -1, shoulder: int = 0, special: bool = false, spiral: int = 0, flip: int = 0, tuck: bool = false):
+func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool, action: int, second: int = -1, shoulder: int = 0, special: bool = false, spiral: int = 0, flip: int = 0, tuck: bool = false, board: int = -1, grind := false, power := 0):
 	events.clear()
 	if finish>=0: return
 	var base := track
@@ -575,7 +626,8 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 		cabin = maxf(0.,cabin-dt)
 		if cabin<=0:
 			points += 550
-			signal_event("land","CABINA +550")
+			reward(10+throw_kind,12 if grinding or not grounded else 7)
+			signal_event("land",["CABINA","SHOVE-IT","REVERSE","IMPOSSIBLE"][throw_kind]+" +550")
 	cooldown = maxf(0,cooldown-dt)
 	update_pitch(dt,shoulder if stun<=0 and fall<=0 else 0)
 	if fall>0:
@@ -602,7 +654,15 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 		if x>=span.x and x<=span.y:
 			if not grounded: magnetic_air = true
 			locked = true
-	if flip: cabin_flip(flip)
+	# Catch slightly early presses as the cooler snaps back onto the fork.
+	throw_buffer = maxf(0.,throw_buffer-dt)
+	if board>=0:
+		next_throw = board
+		throw_buffer = .17
+	if throw_buffer>0 and cabin_cd<=0 and spin<=0 and cork<=0:
+		cabin_flip(-1 if next_throw==Throw.REVERSE else 1,next_throw)
+		if cabin>0: throw_buffer = 0.
+	elif flip: cabin_flip(flip)
 	if spiral: corkscrew(spiral)
 	if ai and show_pilot and (launch_lock or (locked and twist_index%3==0)) and cabin_cd<=0:
 		cabin_flip(1 if gap%2==0 else -1)
@@ -633,7 +693,7 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 			launch(296. if magnetic_air else 305+absf(vx)*.12-(0. if lip else minf(sin(angle)*vx*.28,0)))
 			if track.score: sync_jump(track,elapsed)
 	var magnetic := locked or track.ceiling(x)
-	update_shake(dt,tuck,magnetic)
+	freestyle(dt,tuck,magnetic,grind,power)
 	# Drive sets a minimum speed, never an upper limit. Ramps, uphill rails
 	# and the end of a boost all preserve momentum while the throttle is held.
 	var target := (MAX_SPEED if turbo>0 else CRUISE)*throttle
@@ -648,15 +708,10 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 	var acceleration := 412.0 if grounded else 172.0
 	if blast>0: acceleration = 1210
 	if throttle<0: acceleration = maxf(1760.,limit*2.35)
-	if shake>0 and stun<=0 and shock<=0 and syrup<=0:
-		if magnetic and throttle>=0:
+	if (nitro>0 or grinding or heat>0) and throttle>=0 and stun<=0 and shock<=0 and syrup<=0:
+		if throttle>0 or grinding or nitro>0:
 			target = limit
 			acceleration = maxf(acceleration,limit*2.7)
-		elif not shake_field:
-			# The big launch still clears its gap, even with an air brake.
-			var ceiling := maxf(shake_brake,limit*.90 if launch_lock else 0.)
-			target = clampf(target,-ceiling,ceiling)
-			acceleration = maxf(acceleration,limit*1.94)
 	vx = move_toward(vx,clampf(target,-CRUISE,limit),dt*acceleration)
 	if grounded and throttle>0 and stun<=0 and syrup<=0:
 		var dive := maxf(0,sin(angle))
@@ -681,8 +736,8 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 		# Velocity changes on the beat of a gear shift, never on a down-slope.
 		var next := track.score.cap(x)
 		if (prev<88. and x>=88.) or next>track.score.cap(prev):
-			limit = next
-			vx = next
+			limit = next*gain()
+			vx = limit
 			blast = 1.2
 			signal_event("jet","¡FULL MECHA!")
 	wheel = fmod(wheel+vx*dt/9.3,TAU)
@@ -764,7 +819,7 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 					secret_seen = true
 					points += 900
 					shortcut = SHORTCUT_TIME
-					limit = track.score.cap(x)*(1.+SHORTCUT_GAIN)
+					limit = track.score.cap(x)*(1.+SHORTCUT_GAIN)*gain()
 					vx = limit
 					blast = SHORTCUT_TIME
 					signal_event("jet","ATAJO +7%")
@@ -807,6 +862,7 @@ func tick(dt: float, track: Course, elapsed: float, throttle: float, jump: bool,
 		desired = -.055+pitch*1.03
 	elif not locked:
 		desired = clampf(desired+pitch*.45,-.58,.82)
+	if grinding: desired = .42
 	if spin>0 or cabin>0 or shake>0: desired *= .16
 	if cork>0: desired = .9*sin(PI*cork/CORK_TIME)
 	if idle>0:

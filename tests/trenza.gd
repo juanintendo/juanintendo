@@ -30,15 +30,12 @@ func controls(c: Course):
 		p.r.x = 300
 		p.r.vx = 500
 		p.r.cooldown = 2.
-		p.held = 2
-		p.simulate(c,DT,0.)
-		for bits in [512,512|side,side]:
-			p.held = bits
-			for i in 7: p.simulate(c,DT,i*DT)
+		p.drive = direction
+		p.held = side|32
 		p.edges = 64
 		p.simulate(c,DT,.2)
-		check(p.r.cork>0 and p.r.cork_dir==direction and p.r.cooldown>0,"Quarter circle while X is cooling")
-		check(p.r.vx>=500 and p.r.trick<0,"Quarter circle preserves momentum")
+		check(p.r.cork>0 and p.r.cork_dir==direction and p.r.cooldown>0,"Grind + Y with counterspin cooling")
+		check(p.r.vx>=500 and p.r.trick<0,"Tirabuzón preserves momentum")
 		var buf := PackedFloat32Array()
 		p.append_state(buf)
 		var client := Pilot.new(0,2,1,0)
@@ -113,7 +110,50 @@ func gap(c: Course):
 	check(ticks[1]==ticks[2] and ticks[1]-ticks[0] in range(7,11),"Small shortcut advantage")
 	check(c.point(route.y).distance_to(c.line(true).point(route.y))<.2,"Secret seam")
 
+func double_screw(c: Course):
+	var alt: Course = c.line(true)
+	var fork := c.forks[3]
+	var a := c.helix.x
+	var b := c.helix.y
+	var crossings := 0
+	var side := 0
+	var widest := 0.
+	for i in range(1,240):
+		var x := lerpf(a,b,i/240.)
+		var d := c.point(x)-alt.point(x)
+		var next := signi(roundi(d.x))
+		if next*side<0: crossings+=1
+		if next: side = next
+		widest = maxf(widest,absf(d.x))
+		check(absf(d.y)<.2,"Vertical sync")
+		check(c.roll(x)>0 and is_equal_approx(c.roll(x),-alt.roll(x)),"Opposite spin")
+	check(crossings==5 and widest>120 and widest<260,"Visible double helix")
+	check(c.point(fork.y).distance_to(alt.point(fork.y))<.2,"Rejoin")
+	var times := []
+	for high in [false,true]:
+		var rider := Racer.new()
+		rider.x = a-42
+		rider.upper = high
+		rider.y = c.line(high).height(rider.x)
+		rider.vx = c.score.cap(a)
+		rider.fork = 3
+		while c.twists[rider.twist_index].x<a: rider.twist_index+=1
+		rider.trap = c.traps.size()
+		rider.gap = c.gaps.size()
+		rider.jet = c.jets.size()
+		rider.spring = c.springs.size()
+		rider.portal = c.portals.size()
+		var ticks := 0
+		while rider.x<fork.y+6 and ticks<1200:
+			rider.tick(DT,c,ticks*DT,1.,false,-1)
+			ticks+=1
+		check(rider.rolls==1 and not rider.upper and rider.falls==0 and ticks<1200,"Complete tower")
+		times.append(ticks)
+	check(times[0]==times[1],"Same crossing time")
+	print("Crossings ",crossings," widest ",widest," ticks ",times)
+
 func _init():
+	double_screw(Course.new(4))
 	controls(Course.new(4))
 	gap(Course.new(5))
 	print("Trenza failures ",failures)

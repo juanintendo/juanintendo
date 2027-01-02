@@ -15,6 +15,7 @@ uniform float shot;
 uniform float sign_id;
 uniform float approach;
 uniform float wall;
+uniform float braid;
 uniform float beat;
 uniform float section;
 uniform float head;
@@ -370,6 +371,10 @@ void fragment(){
 		float d=p.x+.32*p.y-edge;
 		if(abs(d)<18.) col=red?R:(d<0.?C:M);
 		if(abs(d)<6.) col=red?K:Y;
+	}
+	if(braid>0.){
+		float strip=1.-smoothstep(108.,204.,abs(p.x-240.));
+		col=mix(col,W,braid*strip*.65);
 	}
 	if(sign_id>=0.) col=direction_card(p,col,sign_id,approach,pop);
 	float noise=fract(sin(dot(floor(p*2.),vec2(117.12,53.79)))*32768.);
