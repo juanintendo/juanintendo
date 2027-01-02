@@ -249,8 +249,8 @@ vec3 kinetic(vec2 p,vec3 bg,float id,float elapsed,float pop){
 	vec2 row=vec2(0.,id);
 	float fg;
 	if(stud){
-		fg=texture(blocks,(u+row)/vec2(1.,36.)).r*inside(u);
-		float shadow=texture(blocks,(u-offset+row)/vec2(1.,36.)).r*inside(u-offset);
+		fg=texture(blocks,(u+row)/vec2(1.,42.)).r*inside(u);
+		float shadow=texture(blocks,(u-offset+row)/vec2(1.,42.)).r*inside(u-offset);
 		bg=mix(bg,R,step(.49,shadow));
 		vec2 dotUV=fract(p/size)-.5;
 		vec3 ink=K+vec3(.19)*step(length(dotUV),.33)*(.75-dotUV.x-dotUV.y);
@@ -266,11 +266,11 @@ vec3 kinetic(vec2 p,vec3 bg,float id,float elapsed,float pop){
 	return mix(bg,K,fg);
 }
 float lettering(vec2 u,float id){
-	return inside(u)*texture(blocks,(u+vec2(0.,id))/vec2(1.,36.)).r;
+	return inside(u)*texture(blocks,(u+vec2(0.,id))/vec2(1.,42.)).r;
 }
 vec3 direction_card(vec2 p,vec3 video,float id,float elapsed,float pop){
 	// Cut to a full-frame title for stunts. Keep vocal answers in shot.
-	bool vocal=lyric>=0. && (id==24. || id>=32. || id==28. || id==29.);
+	bool vocal=lyric>=0. && (id==24. || (id>=32. && id<=34.) || id==28. || id==29.);
 	bool flying=id==27. || id==35.;
 	float open=smoothstep(0.,.085,elapsed+.021);
 	float phase3=elapsed*3.;
@@ -278,8 +278,10 @@ vec3 direction_card(vec2 p,vec3 video,float id,float elapsed,float pop){
 	pop=.35*pop+.95*pulse;
 	vec2 center=vocal?vec2(338.,185.):vec2(240.,flying?186.:81.);
 	vec2 size=vocal?vec2(187.,36.):vec2(305.,54.);
+	if(red && id==31.) center=vec2(239.,68.);
 	if(!vocal && (id==26. || id==30.)) size.x=368.;
-	if(id==29.) size.x=178.;
+	if(id==29.) size.x=vocal?204.:300.;
+	if(id>=36. || id==27.) size=vec2(342.,45.);
 	if(id==35.) size.x*=.57;
 	if(id==26. || id==30.){
 		center.x+=87.*slope;

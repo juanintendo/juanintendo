@@ -22,7 +22,7 @@ func _init(red: bool):
 	end_time = chart[-1].y
 	# After 78 ticks at 412 px/s², the first boost strip catches the wheel.
 	speeds = [Vector2(88.,628.)]
-	for change in ([Vector2(8,740),Vector2(64,840),Vector2(176,925),Vector2(320,1040)] if fast else [Vector2(96,676),Vector2(352,724),Vector2(544,800)]):
+	for change in ([Vector2(8,740),Vector2(64,840),Vector2(176,925),Vector2(320,1040),Vector2(388,1380)] if fast else [Vector2(96,676),Vector2(352,724),Vector2(544,800)]):
 		speeds.append(Vector2(at(change.x),change.y))
 	for beat in range(int(chart[-1].x)+1):
 		markers.append(at(beat))
@@ -214,7 +214,7 @@ func build(c):
 		match bar:
 			"intro":
 				c.portals.append(int(at(4)))
-				wave(c,5,4,-.79)
+				wave(c,4,6,1.05)
 				twist(c,10,5,92,3)
 			"fork":
 				# Both paths have equal arc length and cross at the same beat.
@@ -237,13 +237,19 @@ func build(c):
 				wave(c,b+8,7,-.94)
 				c.portals.append(int(at(b+15)))
 			"steps":
-				switchback(c,b+1,b+15)
+				parallel(c,b+1,b+15)
 			"break","dance":
 				c.rests.append(Vector2(at(b+1),at(b+8)))
 				for j in [2,6,10,14]: c.fruit.append(int(at(b+j)))
 				c.portals.append(int(at(b+8)))
+				wave(c,b+8,7,1.14)
 				c.jets.append(int(at(b+12)))
 			"weave","mirror":
+				if i==7:
+					# Long plunge, a banked climb, then room to set up for the ceiling.
+					wave(c,b+1,9,1.24)
+					twist(c,b+10,5,-78,3,-1)
+					continue
 				var a := 1.32 if bar=="weave" else -.95
 				wave(c,b+1,4,a)
 				twist(c,b+5,5,side*90,3,side)
@@ -254,24 +260,21 @@ func build(c):
 				c.springs.append(int(at(b+5)))
 				wave(c,b+13,3,-.54)
 
-func switchback(c, first: int, last: int):
-	# A broken upper rail over a continuous return, open in both directions.
+func parallel(c, first: int, last: int):
+	# A fixed pair of rails. The upper cart rides beneath its rail.
 	c.forks.append(Vector3(at(first),at(last),3.))
-	for beat in [first+4,last-4]:
-		c.windows.append(Vector2(at(beat),at(beat)+snappedf(cap(at(beat))*.25,4)))
+	c.pairs.append(Vector2(at(first),at(last)))
 
 func orbit(c):
-	wave(c,288,5,.82)
-	wave(c,293,6,-1.03)
-	wave(c,299,5,.76)
-	switchback(c,304,350)
-	c.helix = Vector2(at(313),at(341))
-	twist(c,313,28,0,13,-1 if c.high else 1)
+	wave(c,288,8,1.22)
+	wave(c,296,7,-.85)
+	parallel(c,304,350)
 	for b in [305,320,342,350]: c.jets.append(int(at(b)))
 	# Last gear is 1040 px/s. Twenty pulses are very nearly six seconds.
 	var lip := at(368)
 	c.orbit = Vector3(at(351),lip,lip+cap(lip)*6.)
-	c.rests.append(Vector2(c.orbit.z,at(394)))
-	twist(c,394,4,36,2)
-	twist(c,398,4,-36,2,-1)
-	c.jets.append(int(at(403)))
+	# The tangent comes from the descent. The screw adds only axial roll.
+	twist(c,352,16,0,6)
+	c.booster = Vector2(at(388),at(398))
+	c.rests.append(Vector2(c.orbit.z,c.booster.y-480.))
+	c.jets.append(int(c.booster.x))

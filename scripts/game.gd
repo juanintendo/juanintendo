@@ -67,15 +67,6 @@ func button(code: int, device:=0):
 	if state==State.RACE and code==JOY_BUTTON_DPAD_UP:
 		pad_up_edge = true
 		return
-	if state==State.RACE and code in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
-		var other := JOY_BUTTON_RIGHT_SHOULDER if code==JOY_BUTTON_LEFT_SHOULDER else JOY_BUTTON_LEFT_SHOULDER
-		if Input.is_joy_button_pressed(device,other):
-			if player.trick in [0,1] and player.phase<.27:
-				player.trick = 5
-			else:
-				move = 5
-				second = -1
-			return
 	if state in [State.MENU,State.HELP]:
 		if code==JOY_BUTTON_X:
 			key(KEY_Z)
@@ -116,7 +107,7 @@ func drop_song(files: PackedStringArray):
 		sound.import_song(files[0],course.stage)
 
 func record_group() -> String:
-	if course.stage==5: return "orbit/"+course.title
+	if course.stage==5: return "chola/"+course.title
 	return ("cabina/" if course.score else "vertigo/")+course.title
 
 func begin():
@@ -132,6 +123,7 @@ func begin():
 	player = Racer.new()
 	cpu = Racer.new()
 	cpu.ai = true
+	cpu.top_lane = false
 	if course.score and mode==Mode.SHOW:
 		cpu.x = -28.
 		cpu.show_partner = true
@@ -392,11 +384,14 @@ func _physics_process(dt: float):
 		player.vx = move_toward(player.vx,0,dt*620)
 		player.x += dt*player.vx*.57
 		player.wheel = fmod(player.wheel+dt*player.vx/9.3,TAU)
-		player.y = move_toward(player.y,course.height(player.x),dt*470)
+		if course.final_air(player.x):
+			player.vy += Racer.GRAVITY*dt
+			player.y = minf(course.height(player.x),player.y+player.vy*dt)
+		else: player.y = move_toward(player.y,course.height(player.x),dt*470)
 		player.tilt = move_toward(player.tilt,0,dt*5)
 		player.lean = move_toward(player.lean,0,dt*2)
 		player.trick = -1
-		player.grounded = true
+		player.grounded = player.y>=course.height(player.x)
 		player.message_time = 0
 		if coast<=0: state = State.RESULTS
 	elif state==State.RACE:
@@ -451,7 +446,7 @@ func _physics_process(dt: float):
 			var lead := player.x-cpu.x
 			throttle = 1.05 - .36*smoothstep(83,154,lead)
 			opponent_throttle = clampf(1.0 + lead*.0025, .76, 1.55)
-		var shoulder := int(front)-int(back) if mode!=Mode.SHOW else 0
+		var shoulder := Racer.BOTH if front and back else int(front)-int(back)
 		if mode==Mode.SHOW:
 			player.tick(dt,course,track_time,throttle,false,-1)
 		else:

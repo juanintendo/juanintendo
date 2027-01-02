@@ -1,4 +1,4 @@
-# Los Cremosos · Despegue 0.16.0
+# Los Cremosos · Chola 0.17.0
 
 Diente, el heladero de El Cafetal, siempre andaba bien calzado. Ahora juega con sus Air Force, su joystick y un diente de oro.
 
@@ -6,7 +6,7 @@ Diente, el heladero de El Cafetal, siempre andaba bien calzado. Ahora juega con 
 
 Carreras de cavas EFE y Tío Rico sobre una rueda en Godot 4.7.2. Cada bando conserva su acabado original y ofrece cinco variantes de color. La elección es visual y ambos usan la misma física.
 
-**[Descarga Los Cremosos para Windows y Linux](https://github.com/juanintendo/juanintendo/releases/tag/v0.16.0-despegue)**
+**[Descarga Los Cremosos para Windows y Linux](https://github.com/juanintendo/juanintendo/releases/tag/v0.17.0-chola)**
 
 ![Los Chigüires Comestibles al ritmo de los sabores](docs/cola.png)
 
@@ -14,15 +14,25 @@ Carreras de cavas EFE y Tío Rico sobre una rueda en Godot 4.7.2. Cada bando con
 
 La versión de escritorio sigue usando la carpeta de datos de Jodaracers para conservar las marcas, los fantasmas y la música personalizada.
 
-## Despegue
+## Chola en Off the Rails
 
-**Off the Rails** tiene cuatro bifurcaciones y cuatro huecos para cambiar de vía. Salta justo antes de las flechas amarillas para subir. Si sigues rodando por el hueco, la vía baja te recoge. Los tubos se trenzan en horizontal durante 28 pulsos. Aquí no hay púas ni jarabe.
+En los dos tramos de doble vía, la pista reparte a los pilotos automáticamente. **J1, J3 y J5** corren de cabeza por el techo. **J2, J4 y J6** van derechos por el piso. Si lees **¡NO SUELTES!**, mantén la dirección que llevabas al entrar. La ruta secreta de 0:44 sigue ahí.
 
-Después de la última unión, mantén **B** cuesta abajo. Cuando llegue el despegue, tienes **seis segundos** para combinar trucos. El contador lateral muestra el tiempo de vuelo. Suelta el grind antes de tocar la recta. Dos tornillos más y llegaste.
+![J1 de cabeza y J2 sobre la vía inferior](docs/paralelas.png)
 
-![Despegue en Off the Rails](docs/orbita.png)
+**¡Púyalo que va en bajada!** Mantén B en las pendientes y los tornillos, incluso al subir. El descenso final remata con seis vueltas y alcanza **666 km/h** en grind. Mira el contador turquesa durante los seis segundos de vuelo. Al tocar tierra, el turbo te lleva hasta otra rampa. Tienes unos 2,4 segundos para encadenar tres trucos y cruzar la meta volando.
 
-La nueva geometría usa su propio récord y fantasma de Off the Rails. Las marcas anteriores quedan guardadas por separado.
+![Primer vuelo y contador turquesa en Off the Rails](docs/orbita.png)
+
+El nuevo trazado de Off the Rails guarda su récord y fantasma por separado. Los demás circuitos conservan sus marcas.
+
+## Domina el eje libre
+
+Salta y mantén **RB**. Una décima de segundo después añade **LB** sin soltar RB. Invierte el orden para girar hacia atrás. Mantén ambos para girar rápido, deja uno para afinar el ángulo o suelta los dos para detener el giro con un poco de inercia. Si pulsas ambos de entrada, haces Mesa.
+
+- **Rueda abajo** suma 100 puntos.
+- **De cabeza** suma 250. En un salto normal sobre piso llano, deja la rueda desplegada y cae sobre la cava para dar tres saltitos. Pierdes algo de velocidad y el último te devuelve a la rueda.
+- **Chucuto** pierde el bono. Si caes de lado, el golpe te frena.
 
 ## Cómo jugar
 
@@ -36,8 +46,12 @@ La nueva geometría usa su propio récord y fantasma de Off the Rails. Las marca
 | Cabina Flip / Impossible | Y / ↓ + Y | V / ↓ + V | I / S + I |
 | Contragiro / Tirabuzón | B + X / B + Y | C + H / C + V | L + P / L + I |
 | 360 Flip / repetir para 720 | X + Y | H + V | P + I |
+| Eje libre en el aire | Mantén RB y añade LB | Z y luego X | J y luego K |
+| Tirabuzón en grind | B + RB | C + Z | L + J |
+| Eje en grind | B + LB | C + X | L + K |
+| Tornado en grind | B + RB + LB | C + Z + X | L + J + K |
 
-**Un nitro por carrera**. Los trucos completados suben el límite de velocidad un 6,5 % durante un breve impulso. En tornillos y techos el grind da un 8,5 % de velocidad adicional. En bajadas pronunciadas alcanza un 78 % extra. Alterna movimientos para llenar la barra más rápido. Cuando aparezca **NITRO!**, elige una de estas dos entradas.
+**Un nitro por carrera**. Los trucos completados suben el límite de velocidad un 6,5 % durante un breve impulso. En tornillos y dobles vías el grind da un 68 % de velocidad adicional. En bajadas pronunciadas alcanza un 78 % extra. Alterna movimientos para llenar la barra más rápido. Cuando aparezca **NITRO!**, elige una de estas dos entradas.
 
 - **Potencia máxima, +32 %**. Empieza en ↓, pasa por ↘ y termina en → con X o Y. También sirve ↓ ↙ ←. En teclado termina con H o V, o con P o I en WASD.
 - **Atajo, +22 %**. Haz ↓ ↑ con el mando, o mantén salto 0,22 s en teclado. Remata el Shake con uno de los mismos botones en 0,19 s. El Shake por sí solo sirve para combinar y conserva tanto la velocidad como la carga.
@@ -54,7 +68,7 @@ Prueba un Shake y un mortal en el mismo salto para conseguir **SHAKE MIX**. El S
 
 ![Shake en el techo de Dame la cola](docs/shake.png)
 
-**DON’T JUMP!** · Deja que la rueda pise las flechas de la punta. El turbo de salida te impulsa aunque llegues lento. Tienes unos 1,68 segundos de vuelo en Dame la cola y 1,60 en Off the Rails. Si saltas antes y te quedas corto, hay un riel oculto bajo cada una de las siete rampas que te devuelve a la pista.
+**¡NO SALTES!** · Deja que la rueda pise las flechas de la punta. El turbo de salida te impulsa aunque llegues lento. Tienes unos 1,68 segundos de vuelo en Dame la cola y 1,60 en Off the Rails. Si saltas antes y te quedas corto, hay un riel oculto bajo cada una de las siete rampas que te devuelve a la pista.
 
 **Secreto de Off the Rails** · Cerca de 0:44, déjate caer en el hueco delante de la plataforma amarilla. El primer aterrizaje en la ruta oculta da 900 puntos y un impulso de hasta el 7 % durante 1,22 segundos. Los rieles de rescate de los grandes saltos no dan este premio.
 
@@ -75,16 +89,16 @@ Desde Oso Ácido, pulsa **← dos veces** para Dame la cola o **← una vez** pa
 | Circuito | Tiempo base | Máxima base | Cruces | Tornillos | Saltos sobre huecos |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Dame la cola | 4:41,31 | 288 km/h | 5 | 27 | 33 |
-| Off the Rails | 2:03,47 | 374 km/h | 4 | 20 | 2 rampas, 4 cambios de vía y ruta oculta |
+| Off the Rails | 2:03,47 | 497 km/h | 4 | 18 | 2 desvíos, 2 dobles vías automáticas y ruta oculta |
 
 En **Dame la cola** atraviesa el arco sobre la rueda para pintar la cava durante seis segundos. La banda toca entre discos y separaciones de color. En **Off the Rails** los músicos, cohetes y paletas están animados cuadro a cuadro sobre una retícula de bloques.
 
 ![Tipografía de bloques en Off the Rails](docs/rails.png)
 
 - **Bifurcación** · Pulsa salto durante el aviso para subir o conserva el contacto con la pista para bajar. Las dos rutas tienen la misma longitud. Pasan una sobre otra y vuelven a unirse. Puedes ver al otro piloto en el cruce en Duelo, Exhibición, pantalla dividida y LAN.
-- **HUECO, PÚAS, JARABE** anuncian el obstáculo. Cuando aparezca **¡SALTA!**, pulsa A o Espacio al entrar en amarillo. Un salto sobre el pulso suma 125 puntos. Si además sales de la marca musical son 500. Prueba las respuestas de coco y fresa cerca de 2:35 en Dame la cola.
-- **FULL CHOLA** te invita a mantener la dirección. En **DON’T JUMP!** conserva el impulso hasta el borde. Puedes enlazar trucos desde el despegue. Los **RESORTES** se reconocen por el muelle y la doble flecha amarilla. Písalos sobre la rueda.
-- **TRUCOS** marca el vuelo de rampa o resorte y **YES!** confirma el aterrizaje. Los movimientos completos puntúan. Los que quedan a medias al aterrizar de estos vuelos no te frenan. Tienes al menos 1,05 segundos de recta segura al caer a máxima velocidad.
+- **HUECO, PÚAS, JARABE** anuncian el obstáculo. Cuando aparezca **¡BRINCA!**, pulsa A o Espacio al entrar en amarillo. Un salto sobre el pulso suma 125 puntos. Si además sales de la marca musical son 500. Prueba las respuestas de coco y fresa cerca de 2:35 en Dame la cola.
+- **¡DALE CHOLA!** te invita a mantener la dirección. En **¡NO SALTES!** conserva el impulso hasta el borde. Puedes enlazar trucos desde el despegue. Los **RESORTES** se reconocen por el muelle y la doble flecha amarilla. Písalos sobre la rueda.
+- **¡LÚCETE, PANA!** marca el vuelo de rampa o resorte y **¡FINO!** confirma el aterrizaje. Los movimientos completos puntúan. Los que quedan a medias al aterrizar de estos vuelos no te frenan. Tienes al menos 1,05 segundos de recta segura al caer a máxima velocidad.
 - **MAX+** · Los aceleradores de la canción suben el límite de velocidad por etapas. Mantén la dirección al entrar en un tornillo. Si la sueltas, mira la flecha al salir.
 
 ![Rutas que se cruzan en Dame la cola](docs/cruce.png)
@@ -136,7 +150,7 @@ Deja la rueda apoyada al cruzar el centro de cada paso y ganarás 400 puntos e i
 
 En Windows x64, extrae el ZIP. Ejecuta `Los-Cremosos.exe` para jugar o `Instalar-Los-Cremosos.exe` para tenerlo en Inicio. El instalador solo afecta al usuario actual. Los binarios de prueba no tienen firma digital. En Linux, extrae el ZIP y ejecuta `Los-Cremosos.x86_64`. Si se perdió el permiso, usa `chmod +x Los-Cremosos.x86_64`. Para la edición HTML usa un navegador reciente con WebGL 2 y DecompressionStream. Si el navegador bloquea los archivos locales, ejecuta `python3 -m http.server 7711 --bind 127.0.0.1` en la carpeta del HTML y ábrelo desde ese servidor.
 
-Usa ← y → en el menú para elegir uno de los seis circuitos. En **Duelo CPU** gana quien cruza antes. En **Crono** corres contra el fantasma de tu mejor tiempo en ese circuito, registrado en Duelo CPU o Crono. Los seis circuitos conservan las marcas y fantasmas anteriores. Las carreras multijugador se puntúan aparte.
+Usa ← y → en el menú para elegir uno de los seis circuitos. En **Duelo CPU** gana quien cruza antes. En **Crono** corres contra el fantasma de tu mejor tiempo en ese circuito, registrado en Duelo CPU o Crono. Las carreras multijugador se puntúan aparte.
 
 | Acción | Teclado | Mando tipo Xbox |
 | --- | --- | --- |
@@ -160,7 +174,7 @@ En pantalla táctil, toca los selectores y Jugar. La aceleración es automática
 
 ## El contragiro
 
-Pulsa **B + X** en el mando o **C + H** en teclado para que la cava gire sobre el tubo con la rueda recogida. Cuesta tres segundos de recarga y dura 0,58 s. Durante un grind, **CONTRA** se vuelve azul cuando está listo. Da 150 puntos en pista normal o 350 si lo inicias en un tornillo. Cruza el aro dorado durante el giro para activar **Vórtice**, sumar 600 puntos y acelerar. También puedes combinarlo con un mortal.
+Pulsa **B + X** en el mando o **C + H** en teclado para que la cava gire sobre el tubo con la rueda recogida. Cuesta tres segundos de recarga y dura 0,58 s. Da 150 puntos en pista normal o 350 si lo inicias en un tornillo. Cruza el aro dorado durante el giro para activar **Vórtice**, sumar 600 puntos y acelerar. También puedes combinarlo con un mortal.
 
 ![Contragiro en una recta](docs/contragiro.webp)
 
@@ -214,6 +228,8 @@ godot --headless -s tests/shake.gd
 godot --headless -s tests/freestyle.gd
 godot --headless -s tests/concert.gd
 godot --headless -s tests/sabores.gd
+godot --headless -s tests/orbit.gd
+godot --headless -s tests/chola.gd
 godot --headless -s tests/party.gd
 godot --path .
 ```

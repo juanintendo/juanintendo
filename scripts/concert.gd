@@ -50,11 +50,7 @@ func backdrop(g, c: Course):
 	material.set_shader_parameter("mission",mission)
 	direct(g,c)
 	if mission>=-5. and mission<6.1: sign_id = -1
-	for w in c.windows:
-		if w.x>g.player.x and w.x-g.player.x<maxf(280.,g.player.vx)*1.45:
-			sign_id = 28
-			seconds = (w.x-g.player.x)/maxf(280.,g.player.vx)
-			window = 1.45
+	if c.pair_at(g.player.x).y>0.: sign_id = -1
 	material.set_shader_parameter("height",clampf((c.line(g.player.upper).height(g.player.x)-g.player.y)/75.,0.,1.))
 	var angle: float = c.line(g.player.upper).angle_at(g.player.x)
 	material.set_shader_parameter("slope",smoothstep(.15,.83,angle))
@@ -95,7 +91,7 @@ func backdrop(g, c: Course):
 	pop = .55*exp(-fposmod(beat,1.)*7.)+.45*g.sound.kick()
 
 func missing(c: Course,x: float) -> bool:
-	if c.in_flight(x) or (c.high and c.opening(x)): return true
+	if c.in_flight(x) or (c.final_air(x) and x<c.length-36.): return true
 	if c.on_secret(x):
 		return x<c.secret.x+(c.secret.z if c.high else Course.CATCH_OFFSET)
 	return c.gap_at(x)
@@ -118,7 +114,7 @@ func draw_linework(g,c: Course,lo: int,hi: int,color: Color,far: bool):
 		var point: Vector2 = c.point(x)-g.cam
 		g.draw_set_transform(point,c.angle_at(x))
 		var collar := c.roll(x)!=0
-		if red and c.on_helix(x):
+		if red and c.pair_at(x).y>0:
 			g.rect(-12,1,24,10,W if c.high else R)
 			g.draw_line(Vector2(-6,1),Vector2(6,11),K,4)
 			g.rect(-9,2,7,2,R if c.high else W)
@@ -258,7 +254,7 @@ func road(g, c: Course):
 		var lo := maxi(f.x,floori(x/4)*4-712)
 		var hi := mini(f.y,floori(x/4)*4+712)
 		draw_linework(g,alt,lo,hi,W if red else (C if g.player.upper else M),true)
-		if absf(x-f.x)<550 and x<f.x+50:
+		if f.z!=3. and absf(x-f.x)<550 and x<f.x+50:
 			var start: Vector2 = c.point(f.x)-g.cam
 			g.slab(start.x-48,start.y-91,96,19,K)
 			g.label(start.x,start.y-85,"SALTA IZQ." if f.z==2 else "SALTO / ALTA",W,1,1)
@@ -267,12 +263,18 @@ func road(g, c: Course):
 			var p: Vector2 = c.point(f.y)-g.cam
 			g.draw_arc(p,40,0,TAU,32,W,7)
 			g.draw_arc(p,40,0,TAU,32,K,3)
-	for opening in c.windows:
-		if absf(x-opening.x)>600.: continue
-		var point: Vector2 = c.line(true).point(opening.x)-g.cam
-		g.rect(point.x-15.,point.y,15.,13.,K)
-		g.rect(point.x-12.,point.y+2.,10.,8.,Y)
-		for i in 3: chevron(g,point+Vector2(12.+i*18.,-7.-sin(PI*i*.5)*9.-pop*4.),5.,Y)
+	if c.booster.y>0.:
+		if absf(x-c.booster.y)<720.: ignition(g,c,c.booster.y-152.)
+		# Teal teeth show that the entire runway will carry the rider.
+		for k in range(maxi(0,floori((x-c.booster.x-530.)/56.)),ceili((x-c.booster.x+530.)/56.)):
+			var at := c.booster.x+56.*k
+			if at>=c.booster.y-152.: break
+			g.draw_set_transform(c.point(at)-g.cam,c.angle_at(at))
+			g.rect(-9,-1,22,14,K)
+			for j in 2:
+				var p := Vector2(-7+9*j,0)
+				g.draw_polyline(PackedVector2Array([p,p+Vector2(7,6),p+Vector2(0,12)]),Color("00ffdb") if j==0 else W,3)
+		g.draw_set_transform_matrix(Transform2D.IDENTITY)
 	for gx in c.portals:
 		if absf(x-gx)<580: gate(g,c,gx)
 	draw_linework(g,chosen,floori(x/4)*4-696,floori(x/4)*4+728,main,false)
@@ -330,7 +332,7 @@ func direct(g,c: Course):
 	for gx in c.springs:
 		if gx>x and gx-x<v*seconds:
 			sign_id = 25
-			detail = "RESORTE  /  SIGUE RODANDO"
+			detail = "¡DEJA QUE TE LANCE, PANA!"
 			seconds = (gx-x)/v
 			break
 	for h in c.gaps:
@@ -340,7 +342,7 @@ func direct(g,c: Course):
 			if dx<v*seconds:
 				seconds = dx/v
 				sign_id = 26
-				detail = "NO SALTES  /  MANTÉN >"
+				detail = "¡PÚYALO QUE VA EN BAJADA!"
 		elif dx<v*seconds and h.y<c.score.cap(h.x)*.75:
 			seconds = dx/v
 			sign_id = 24
@@ -357,7 +359,10 @@ func direct(g,c: Course):
 		if not c.on_secret(x) and x<f.x and f.x-x<v*seconds:
 			sign_id = 28
 			seconds = (f.x-x)/v
-			detail = "SALTA IZQ / SIGUE DER" if f.z==2 else "SALTA ARRIBA / SIGUE ABAJO"
+			detail = "BRINCA IZQ / SIGUE DER" if f.z==2 else "BRINCA ARRIBA / SIGUE ABAJO"
+			if f.z==3.:
+				sign_id = 41
+				detail = "¡DOS VÍAS, TÚ DALE!"
 	flight = g.player.big_air and not g.player.grounded and g.player.fall<=0
 	# Fit three pulses between successive decisions, even in a short combo.
 	if sign_id>=0:
@@ -380,14 +385,14 @@ func direct(g,c: Course):
 	elif sign_id<0:
 		for drop in c.ramps:
 			if x>drop.x and x<drop.y and g.player.grounded and x-drop.x<v*PREVIEW:
-				sign_id = 30
+				sign_id = 39
 				seconds = PREVIEW-(x-drop.x)/v
 				detail = "¡A FONDO!"
 		for span in c.twists:
 			if 0<span.x-x and span.x-x<v*PREVIEW and absf(span.z)==180:
 				sign_id = 29
 				seconds = (span.x-x)/v
-				detail = "MANTÉN LA DIRECCIÓN"
+				detail = "¡NO SUELTES LA CHOLA!"
 				break
 		for jet in c.jets:
 			if jet>88 and 0.<x-jet and x-jet<v*PREVIEW and sign_id<0 and g.player.grounded and not c.roll(x):
@@ -403,16 +408,31 @@ func direct(g,c: Course):
 				if x<absi(danger) and absi(danger)-x<2.1*v: sign_id = -1
 			for f in c.forks:
 				if x<f.x and f.x-x<2.1*v: sign_id = -1
+		if sign_id==30:
+			sign_id = [30,36,37,38][phase%4]
 		if x>c.length-PREVIEW*v and x<c.length:
 			sign_id = 31
 			seconds = (c.length-x)/v
 			detail = "¡A FONDO!"
 
+	if c.ignition(x):
+		sign_id = 40 if not c.final_air(x) else 31
+		seconds = maxf(0.,((c.length if c.final_air(x) else c.booster.y)-x)/v)
+		window = 3.1
+	elif sign_id<0 or sign_id in [30,36,37,38]:
+		for wave in c.waves:
+			if wave.x>x+v: break
+			if wave.z>0 and wave.x-x<v and x<wave.x+wave.y*.32:
+				sign_id = 39
+				window = 1.+wave.y*.32/v
+				seconds = (wave.x+wave.y*.32-x)/v
+				break
+
 func cue(g,_c: Course):
 	if mission>=-5. and mission<6.:
 		var countdown := mission<0.
 		var left := -mission if countdown else 6.-mission
-		var accent := W if countdown else Y
+		var accent := W if countdown else Color("00ffdb")
 		var width := 112. if countdown else 96.
 		var anchor := 81. if countdown else 400.
 		g.slab(anchor-width*.5-3,63,width+6,75,W,5)
@@ -424,21 +444,36 @@ func cue(g,_c: Course):
 		else:
 			g.title(anchor,87,"%04.1f"%left,accent,3)
 			for i in 12:
-				g.rect(anchor-36+i*6,117,4,8,Y if left*2>i else Color("423946"))
+				g.rect(anchor-36+i*6,117,4,8,accent if left*2>i else Color("423946"))
 			if mission<1.3:
 				g.slab(134,40,208,34,K,8)
-				g.title(238,46,"BLAST OFF!",W,3)
+				g.title(238,46,"¡A VOLAR!",W,3)
+		if countdown and left>2.:
+			g.slab(102,209,276,19,K)
+			g.label(240,215,"¡PÚYALO QUE VA EN BAJADA!",Color("00ffdb"),1,1,2)
+		elif not countdown and left>1. and left<4.8:
+			g.slab(122,201,236,23,K)
+			g.label(240,209,"¡LÚCETE CON LOS TRUCOS, MI PANA!",Color("00ffdb"),1,1,1)
 		return
-	for w in _c.windows:
-		if w.x>g.player.x and w.x-g.player.x<maxf(280.,g.player.vx)*1.45:
-			g.slab(132,219,216,15,K)
-			g.label(240,223,"SALTA ARRIBA / CAE ABAJO",Y,1,1)
-			return
+	if _c.final_air(g.player.x) and g.player.finish<0:
+		var time_left: float = maxf(0.,_c.length-g.player.x)/_c.score.cap(g.player.x)
+		g.slab(341,83,118,43,K)
+		g.label(400,89,"PA' LA META",W,1,1,1)
+		g.title(400,102,"%.2f"%time_left,Color("00ffdb"),2)
+		return
+	if _c.pair_at(g.player.x).y>0.:
+		var pair := _c.pair_at(g.player.x)
+		if _c.pair_mix(g.player.x)>.95 and g.player.x<pair.x+g.player.vx*2.7:
+			g.slab(178,124,251,20,K)
+			g.label(303,131,"¡LÚCETE CON LOS TRUCOS, MI PANA!",Color("00ffdb"),1,1,1)
+		return
 	if sign_id<0: return
 	var y := 181 if g.touch else 225
-	if sign_id in [30,31,27,35]: return
+	if sign_id in [30,31,35,36,37,38,40]: return
+	if sign_id==27: detail = "¡HAZ TRUCOS AHORA, MI PANA!"
+	if sign_id==39: detail = "¡PÚYALO QUE VA EN BAJADA!"
 	if sign_id!=24:
-		g.slab(148,y-4,184,15,K)
+		g.slab(133,y-4,214,15,K)
 		g.label(240,y,detail,Y if sign_id in [25,26] else W,1,1)
 		return
 	# The moving note meets the gold bracket 210 ms before the edge.

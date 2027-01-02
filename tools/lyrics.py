@@ -23,8 +23,9 @@ atlas.save(Path(__file__).resolve().parents[1]/"art"/"voces.png")
 signs = ["YEAH!", "RED BRICK", "WALL", "COOL", "HEART", "TRAIN", "STATIC", "MY MIND",
          "TONIGHT", "WRONG", "RIGHT", "RUN", "DON’T LOOK", "BACK", "OFF THE", "RAILS",
          "TRACK", "BLACK", "WHITE", "NEON", "NO TIME", "TEN", "YOUNG", "SOLO",
-         "¡SALTA!", "RESORTE", "DON’T JUMP!", "TRUCOS", "DOS VÍAS", "GIRO", "FULL CHOLA", "META",
-         "HUECO", "PÚAS", "JARABE", "YES!"]
+         "¡BRINCA!", "¡RESORTE!", "¡NO SALTES!", "¡LÚCETE, PANA!", "DOS VÍAS", "¡NO SUELTES!", "¡DALE CHOLA!", "¡PA’ LA META!",
+         "¡HUECO!", "¡PÚAS!", "¡JARABE!", "¡FINO!", "¡PÚYALO!", "¡DALE CANDELA!", "¡PISA ESA CHOLA!",
+         "¡VA EN BAJADA!", "¡A VOLAR!", "¡PÉGATE!"]
 blocks = Image.new("L", (w,h*len(signs)))
 for i, call in enumerate(signs):
     font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",138)

@@ -114,15 +114,14 @@ func simulate(course: Course, dt: float, elapsed: float):
 		grace -= dt
 		accel = 1.
 		drive = old
-	var flip := int(bool(held&8))-int(bool(held&16))
+	var flip := Racer.BOTH if (held&24)==24 else int(bool(held&8))-int(bool(held&16))
 	var first := -1
 	var second := -1
 	var jump := bool(edges&4)
 	if jump: edges |= held&24
 	if ((held|edges)&24)==24 and (edges&24)!=0:
 		edges &= ~24
-		if r.trick in [0,1] and r.phase<.27: r.trick = 5
-		else: first = 5
+		first = 5
 	if motion.turn: first = 7
 	for i in range(3,9):
 		if edges&(1<<i):
@@ -140,7 +139,8 @@ func append_state(buffer: PackedFloat32Array):
 	for i in FLAGS.size():
 		if r.get(FLAGS[i]): flags |= 1<<i
 	# Keep packed integers within the exact 24-bit range of a float.
-	buffer.append(flags | (r.charge<<9) | (r.throw_kind<<16))
+	var stamp := Racer.LANDINGS.find(r.landing) if r.landing_time>0 else 0
+	buffer.append(flags | (r.charge<<9) | (r.throw_kind<<16) | (stamp<<20))
 	buffer.append(roundi(r.nitro*120.) | (roundi(r.heat*120.)<<9) | (roundi(r.fold*127.)<<17))
 	buffer.append(events)
 	buffer.append(float(out))
@@ -159,7 +159,9 @@ func receive(buffer: PackedFloat32Array, index: int, course: Course):
 	var flags := int(buffer[tail])
 	for i in FLAGS.size(): r.set(FLAGS[i],bool(flags & (1<<i)))
 	r.charge = mini(100,(flags>>9)&127)
-	r.throw_kind = mini(Racer.Throw.TRE720,(flags>>16)&7)
+	r.landing = Racer.LANDINGS[(flags>>20)&3]
+	r.landing_time = 1. if r.landing else 0.
+	r.throw_kind = mini(Racer.Throw.FUSION,(flags>>16)&15)
 	tail += 1
 	var timers := int(buffer[tail])
 	r.nitro = float(timers&511)/120.
@@ -174,6 +176,8 @@ func receive(buffer: PackedFloat32Array, index: int, course: Course):
 	r.limit = course.score.cap(net_x) if course.score else Racer.BLAST
 	if r.shortcut>0: r.limit *= 1.+Racer.SHORTCUT_GAIN*smoothstep(0.,.40,r.shortcut)
 	r.limit *= r.gain()
+	# The host already integrated the grade and magnetic boost.
+	if r.grinding or r.big_air: r.limit = maxf(r.limit,course.score.cap(net_x)*1.78 if course.score else Racer.BLAST*1.78)
 	r.vx = clampf(r.vx,-Racer.CRUISE,r.limit)
 	course = course.line(r.upper)
 	net_height = buffer[offset+1]-course.height(net_x)

@@ -115,31 +115,35 @@ var alternate
 var high := false
 var helix := Vector2.ZERO
 var orbit := Vector3.ZERO
-var windows: Array[Vector2] = []
+var pairs: Array[Vector2] = []
+var booster := Vector2.ZERO
+
+func pair_at(x: float) -> Vector2:
+	for pair in pairs:
+		if x>=pair.x and x<pair.y: return pair
+	return Vector2.ZERO
+
+func pair_mix(x: float) -> float:
+	var pair := pair_at(x)
+	if pair.y==0.: return 0.
+	return smoothstep(0.,640.,minf(x-pair.x,pair.y-x))
+
+func ignition(x: float) -> bool:
+	return booster.x>0 and x>=booster.x
+
+func final_air(x: float) -> bool:
+	return booster.y>0 and x>=booster.y
 
 func in_flight(x: float) -> bool:
 	return orbit.z>0 and x>=orbit.y and x<orbit.z
 
-func opening(x: float) -> bool:
-	for w in windows:
-		if x>=w.x and x<w.y: return true
-	return false
-
-func weave(x: float, branch: Vector3) -> float:
+func parallel_angle(x: float, branch: Vector3) -> float:
+	# Two symmetric eases integrate to the same horizontal distance, with
+	# 174 px between lanes and a level tangent through the central run.
+	var d := minf(x-branch.x,branch.y-x)
+	if d>=340.: return 0.
 	var side := -1. if high else 1.
-	if on_helix(x):
-		# Three full periods with zero net displacement. Cross at each half
-		# period, with both rails horizontal at entry and exit.
-		var phase := TAU*3.*inverse_lerp(helix.x,helix.y,x)
-		return side*.093*(cos(phase)-cos(3.*phase))
-	var begin := branch.x
-	var end := branch.y
-	if helix.x>begin and helix.y<end:
-		if x<helix.x: end = helix.x
-		else: begin = helix.y
-	var d := minf(x-begin,end-x)
-	if d>=272.: return 0.
-	return side*(1. if x-begin<end-x else -1.)*.125*sin(PI*d/272.)
+	return side*(1. if x-branch.x<branch.y-x else -1.)*.41*sin(PI*d/340.)
 
 func on_helix(x: float) -> bool:
 	return helix.y>0 and x>=helix.x and x<helix.y
@@ -311,6 +315,8 @@ func trace():
 		if orbit.y>0 and x>=orbit.x and x<orbit.y:
 			var descent := 1.43*smoothstep(0.,510.,x-orbit.x)
 			angle = lerpf(-1.22,descent,smoothstep(35.,710.,orbit.y-x))
+		if ignition(x) and x<booster.y:
+			angle = -.51*smoothstep(0.,470.,x-booster.y+470.)
 		if on_secret(x): angle = secret_pitch(x)
 		var rejoin := false
 		if fork_index<forks.size():
@@ -322,7 +328,7 @@ func trace():
 				# double-length centre arc. Its steepest point is the crossover.
 				var a := sin(4*PI*t) if t<.25 else (-sin(2*PI*(t-.25)) if t<.75 else sin(4*PI*(t-.75)))
 				angle = tower(x,branch) if branch.z==2. else a*branch.z*(-1 if high else 1)
-				if branch.z==3.: angle = weave(x,branch)
+				if branch.z==3.: angle = parallel_angle(x,branch)
 				if t>=1:
 					rejoin = true
 					fork_index += 1
@@ -377,6 +383,9 @@ func height(x: float) -> float:
 	return point(x).y
 
 func roll(x: float) -> float:
+	if high and not pairs.is_empty():
+		var pair := pair_at(x)
+		if pair.y>0.: return PI*smoothstep(315.,755.,minf(x-pair.x,pair.y-x))
 	for span: Vector4 in twists:
 		if x<span.x: break
 		if x<span.x+absf(span.y):

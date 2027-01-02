@@ -51,7 +51,7 @@ func run_test():
 				check(absf(delta.dot(normal)-radius*cos(theta))<tolerance,"Wheel detached from cylinder")
 				if i==0 or i==128: check(theta==0,"Upright on entry and exit")
 			if stage==5 and twist.z==0.:
-				check(g.course.on_helix(start) and absf(g.course.height(start)-g.course.height(start+distance))<.2,"Horizontal helix")
+				check(start>=g.course.orbit.x and start+distance==g.course.orbit.y and absf(g.course.height(start)-g.course.height(start+distance))>4000.,"Descent screw")
 			else: check(absf(g.course.height(start)-g.course.height(start+distance))>310,"No vertical climb")
 		check(wall,"Missing vertical wall")
 		g.touch=true
@@ -81,7 +81,7 @@ func run_test():
 		Input.flush_buffered_events()
 		g.touch = true
 		for i in 65: g._physics_process(DT)
-		check(g.player.points==300 and g.player.style=="HÉLICE","Queue and land")
+		check(g.player.points==400 and g.player.style=="HÉLICE","Queue and land")
 		for i in 45000:
 			g._physics_process(DT)
 			if g.state==S.RESULTS: break

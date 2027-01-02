@@ -19,7 +19,7 @@ func _init():
 			for x in ([f.x,f.y] if f.z in [2.,3.] else [f.x,mid,f.y]):
 				check(c.point(x).distance_to(upper.point(x))<.2,"Seam %s"%x)
 			if f.z==3.:
-				check(c.height(f.x+410)>upper.height(f.x+410)+40,"Switching platforms")
+				check(c.height(f.x+410)>upper.height(f.x+410)+166,"Opposing platforms")
 			elif f.z==2:
 				var top := lerpf(f.x,f.y,.55)
 				check(c.direction(top)==1 and upper.direction(top)==-1,"Opposite exits")
@@ -48,6 +48,7 @@ func _init():
 			check(client.r.upper and absf(client.r.y-local.r.y)<.2 and client.r.ink==4 and client.r.vx==local.r.vx,"LAN branch")
 		for mode in 3:
 			var r := Racer.new()
+			r.top_lane = mode!=1
 			r.ai = mode==0
 			r.show_pilot = r.ai
 			var start := 0

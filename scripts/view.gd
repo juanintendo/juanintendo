@@ -117,11 +117,12 @@ func follow(dt: float):
 		camera_offset.y = maxf(camera_offset.y,foot.y-player.y+top)
 	camera_floor = clampf((foot.y-camera_offset.y+151)*.26,-90,90)
 	cam = foot-camera_offset
-	if course.in_flight(player.x):
+	if course.in_flight(player.x) or (course.final_air(player.x) and not player.grounded):
 		cam.y = player.y-151.
 		camera_offset.y = foot.y-cam.y
-	if course.stage==5 and course.on_helix(player.x):
-		cam.y = lerpf(cam.y,course.point(course.helix.x).y-149.,smoothstep(0.,260.,minf(player.x-course.helix.x,course.helix.y-player.x)))
+	var pair := course.pair_at(player.x)
+	if pair.y>0.:
+		cam.y = lerpf(cam.y,course.point(pair.x).y-128.,course.pair_mix(player.x))
 	if course.stage==4 and course.helix.y>0:
 		# Both routes share the same centre during the double screw. Do not
 		# whip the camera sideways as the riders exchange sides.
@@ -134,7 +135,7 @@ func follow(dt: float):
 			cam = cam.lerp(Vector2(course.point(course.helix.x).x-240.,foot.y-centre),u)
 	if player.dropping:
 		cam.y = player.y-144
-	elif player.magnetic_air:
+	elif player.magnetic_air and pair.y==0.:
 		var rider_pos := trail[-1] as Vector2
 		cam.x = clampf(cam.x,rider_pos.x-398,rider_pos.x-82)
 		cam.y = clampf(cam.y,rider_pos.y-183,rider_pos.y-88)
@@ -421,8 +422,8 @@ func controls():
 		["REVERSE","ABAJO + H","ABAJO + X"],
 		["IMPOSSIBLE","ABAJO + V","ABAJO + Y"],
 		["CONTRA / TIRABUZÓN","C + H / V","B + X / Y"],
-		["ROLL / MESA","F / G","ARRIBA / LB+RB"],
-		["GIRO 360","ABAJO","ABAJO"],
+		["EJE EN AIRE","Z Y LUEGO X","RB LUEGO LB"],
+		["GRIND / TORNADO","C + X + Z","B + LB + RB"],
 		["SHAKE","MANTÉN SALTO","ABAJO ARRIBA"],
 		["PAUSA / REINTENTAR","ESC / R","START / SELECT"]
 	]
@@ -782,7 +783,7 @@ func road():
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 	for start in course.jets:
 		if absf(start-player.x)>650: continue
-		if course.is_lip(start+152):
+		if course.is_lip(start+152) or (course.booster.x>0 and start==course.booster.x):
 			concert.ignition(self,course,start)
 			continue
 		for j in 10:
@@ -923,7 +924,17 @@ func split_pose(slot: int,r: Racer,roll: float):
 	cooler.texture = s.texture
 	cooler.rotation = 0.
 	var shift := 0.
-	if r.cabin>0 and r.throw_kind>=Racer.Throw.TRE360:
+	if r.cabin>0 and r.throw_kind>=Racer.Throw.AXIS:
+		# Independent bank and yaw use all 16 x 16 mesh poses.
+		var bank_turn := turn if r.throw_kind!=Racer.Throw.AXIS else 0.
+		var yaw := turn if r.throw_kind!=Racer.Throw.BARREL else -turn
+		if r.throw_kind==Racer.Throw.FUSION: yaw *= 2.
+		var bank := posmod(roundi((roll+bank_turn)*16./TAU),16)
+		cooler.frame = 72+bank*16+posmod(roundi(yaw*16./TAU),16)
+		height += .67*arc if r.throw_kind==Racer.Throw.FUSION else -.31*arc
+		shift = .50*sin(yaw)
+		cooler.rotation = -.55*sin(turn) if r.throw_kind!=Racer.Throw.AXIS else 0.
+	elif r.cabin>0 and r.throw_kind>=Racer.Throw.TRE360:
 		var bank := posmod(roundi((roll+turn)*16./TAU),16)
 		cooler.frame = 72+bank*16+posmod(roundi(turn*16./TAU),16)
 		height += .67*arc
@@ -1073,6 +1084,13 @@ func draw_rider(r: Racer, other: bool, number: int):
 		var action := r.trick if channel==0 else r.extra
 		if channel==1: t = smoothstep(0,1,r.extra_phase)
 		match action:
+			Racer.FREE:
+				angle += TAU*r.phase
+				frame = 40+posmod(roundi(48.*r.phase),24)
+			Racer.BUNNY:
+				angle += PI*(1.+smoothstep(.72,.985,r.phase))
+				var hit := sin(PI*clampf(r.impact/.13,0.,1.))
+				spot -= course.normal(r.x)*(2.+hit*2.)
 			0: angle += TAU*t
 			1: angle -= TAU*t
 			2: frame = 80+posmod(roundi(t*24),24)
@@ -1213,7 +1231,17 @@ func draw_rider(r: Racer, other: bool, number: int):
 		draw_arc(mark,10,-1.24,1.24,18,INK,4)
 		draw_arc(mark,10,minf(0.,r.pitch*1.2),maxf(0.,r.pitch*1.2),18,YELLOW if sign_x>0 else BLUE,2)
 		draw_circle(mark+Vector2.from_angle(r.pitch*1.2)*10,2,WHITE)
-	if not other and r.trick!=-1:
+	if not other and r.trick==Racer.FREE:
+		var miss := absf(fposmod(r.phase+.25,.5)-.25)
+		var good := miss<=Racer.CLEAN
+		slab(pos.x-39,y,78,13,INK,3)
+		label(pos.x,y+3,"CAVA" if absf(r.phase-.5)<=Racer.CLEAN else ("RUEDA" if good else "EJE LIBRE"),BLUE if good else YELLOW,1,1)
+		# The three cyan notches are wheel, lid, wheel. The cursor is
+		# the live orientation of the axle, including release momentum.
+		rect(pos.x-36,y+12,72,5,INK)
+		for j in 3: rect(pos.x-33+j*29,y+13,8,2,BLUE)
+		rect(pos.x-30+58.*r.phase,y+11,3,6,WHITE if good else RED)
+	elif not other and r.trick!=-1:
 		var caption: String = Racer.TRICKS[r.trick]
 		if r.extra>=0: caption += "+"+Racer.TRICKS[r.extra]
 		var w := caption.length()*6+14
@@ -1236,7 +1264,7 @@ func warning():
 	for hole: Vector2 in course.gaps:
 		var dx := hole.x-player.x
 		if dx>=0 and dx<nearest:
-			caption = "MEGASALTO" if hole.y>250 else "SALTA   /   VACÍO"
+			caption = "¡A VOLAR, PANA!" if hole.y>250 else "SALTA   /   VACÍO"
 			nearest = dx
 			if hole.y>250: col = YELLOW
 	for trap in course.traps:
@@ -1251,7 +1279,7 @@ func warning():
 			var span: Vector4 = course.twists[player.twist_index]
 			var t := (player.x-span.x)/absf(span.y)
 			if t>.15 and t<.58 and player.pulse!=player.twist_index and mode!=Mode.SHOW:
-				caption = "SALTO EN EL ARO"
+				caption = "¡BRINCA EN EL ARO!"
 				col = YELLOW if t>.413 else BLUE
 	if caption and compact:
 		slab(144,197,192,28,INK)
@@ -1334,10 +1362,13 @@ func small_hud():
 		if track_time<.65: start_signal()
 		elif player.message_time>0:
 			slab(288,37,202,25,INK)
-			title(388,43,player.message,YELLOW)
+			label(388,46,player.message,YELLOW,1 if player.message.length()>15 else 2,1)
 		warning()
 
 func hud():
+	if player.landing_time>0:
+		slab(9,37,122,16,INK)
+		label(70,42,player.landing,YELLOW if player.landing=="CHUCUTO" else BLUE,1,1,1)
 	if compact:
 		small_hud()
 		return
@@ -1389,12 +1420,16 @@ func hud():
 	nitro_meter(128,237,112)
 	slab(241,237,98,28,INK)
 	var keys := ["X","Y"] if pad else (["P","I"] if focus>=0 and field[focus].device==-2 else ["H","V"])
-	if player.cabin>0 and player.throw_kind>=Racer.Throw.TRE360:
+	if player.cabin>0 and player.throw_kind>=Racer.Throw.AXIS:
+		label(290,240,Racer.THROWS[player.throw_kind],YELLOW,1,1)
+		label(290,251,"¡DALE CANDELA!",BLUE,1,1)
+	elif player.cabin>0 and player.throw_kind>=Racer.Throw.TRE360:
 		label(290,240,"720 FLIP" if player.throw_kind==Racer.Throw.TRE720 else "360 FLIP",YELLOW,1,1)
 		label(290,251,"¡DOBLE!" if player.throw_kind==Racer.Throw.TRE720 else keys[0]+"+"+keys[1]+"  720",WHITE,1,1)
 	elif player.grinding:
-		label(290,240,keys[0]+" CONTRA",BLUE if player.cooldown<=0 else DIM,1,1)
-		label(290,251,keys[1]+" TIRAB.",YELLOW if player.cork_cd<=0 else DIM,1,1)
+		var lr := "L+R" if pad else ("K+J" if focus>=0 and field[focus].device==-2 else "X+Z")
+		label(290,240,lr+" TORNADO",BLUE,1,1)
+		label(290,251,keys[0]+"+"+keys[1]+" FLIP",YELLOW,1,1)
 	else:
 		label(290,240,keys[0]+" SHOVE-IT",BLUE,1,1)
 		label(290,251,keys[1]+" CABINA",WHITE,1,1)
@@ -1414,7 +1449,7 @@ func hud():
 			label(396,52,"SIN MANOS!",YELLOW,1,1,3)
 		elif player.message.length()>12:
 			label(396,47,player.message,YELLOW,1,1,1)
-		else: title(396,44,player.message,RED if player.message=="¡GOLPE!" else YELLOW)
+		else: title(396,44,player.message,RED if player.message=="¡QUÉ ROLLO!" else YELLOW)
 		if player.style or player.perfect:
 			var combo := "REBOTE +250" if player.perfect else player.style
 			slab(377,63,94,15,NAVY)

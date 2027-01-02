@@ -255,7 +255,9 @@ func start():
 	timer = 0
 	paused = false
 	phase = Phase.RUN
-	for p in pilots: p.reset()
+	for i in pilots.size():
+		pilots[i].reset()
+		pilots[i].r.top_lane = i%2==0
 	rank_all()
 	if not testing:
 		if not net and pilots.size()>4: g.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR

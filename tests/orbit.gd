@@ -34,31 +34,28 @@ func start(c: Course, x: float) -> Pilot:
 func _init():
 	var c := Course.new(5)
 	print("Rock forks ",c.forks.size()," screw count ",c.twists.size())
-	check(c.traps.is_empty() and c.windows.size()>=4,"Open chart")
-	for w in c.windows:
-		for high in [false,true]:
-			var p := start(c,w.x-40.)
-			p.r.upper = high
-			p.r.y = c.line(high).height(p.r.x)
-			advance(p,c,2,77)
-			check(not p.r.upper and p.r.grounded and p.r.falls==0,"Catch below")
-			p = start(c,w.x-.31*c.score.cap(w.x))
-			p.r.upper = high
-			p.r.y = c.line(high).height(p.r.x)
-			advance(p,c,6,47)
-			check(p.r.upper and p.r.falls==0,"Jump to top")
-			p = start(c,w.x-24.)
-			p.r.upper = high
-			p.r.y = c.line(high).height(p.r.x)
-			advance(p,c,6,40)
-			check(p.r.upper,"Late transfer")
-	var flat := start(c,c.orbit.z+12.)
+	check(c.traps.is_empty() and c.pairs.size()==2,"Two automatic pairs")
+	for pair in c.pairs:
+		var low := start(c,pair.x-180.)
+		var high := start(c,pair.x-180.)
+		low.r.top_lane = false
+		for i in 2000:
+			advance(low,c,2)
+			advance(high,c,2)
+			var x := low.r.x
+			if x>=pair.y+40.: break
+			if x>=pair.x+755 and x<pair.y-755:
+				check(high.r.upper and not low.r.upper,"Fixed assignment")
+				check(c.alternate.roll(x)==PI and c.roll(x)==0.,"Opposing rails")
+				check(low.r.y-high.r.y>166 and absf(high.r.x-x)<.01,"Clearance and equal pace")
+		check(not low.r.upper and not high.r.upper and low.r.x>=pair.y,"Rejoin")
+	var flat := start(c,c.score.at(241))
 	advance(flat,c,34,120)
 	check(flat.r.vx<170 and flat.r.fold>.99,"Flat grind friction")
 	advance(flat,c,2,28)
 	check(flat.r.fold==0. and flat.r.vx>170,"Unfold and accelerate")
 	for keys in [2,34,6,38]:
-		var p := start(c,c.orbit.z+12.)
+		var p := start(c,c.score.at(241))
 		advance(p,c,keys|1024,5)
 		advance(p,c,keys|64)
 		check(p.r.throw_kind==Racer.Throw.TRE360 and p.r.cabin>0,"Staggered 360")
@@ -88,6 +85,16 @@ func _init():
 		print("Flight ",air*DT," peak ",peak*.36)
 		check(absi(air-720)<=1 and p.r.grounded and p.r.falls==0,"Six second safe flight")
 		if grind: check(peak>1700 and p.r.no_hands,"Grind power and air trick")
+	for inputs in [0,1,2,34,38]:
+		var p := start(c,c.booster.x+8.)
+		p.r.vx = 0.
+		var flight := 0.
+		for i in 860:
+			if p.r.finish>=0: break
+			advance(p,c,inputs)
+			if c.final_air(p.r.x): flight+=DT
+		check(p.r.finish>=0 and not p.r.grounded and p.r.falls==0 and p.r.y<c.height(c.length)-50.,"Flying finish")
+		check(flight>2.32 and flight<2.48,"Room for three tricks")
 	var funk := Course.new(4)
 	for ramp in funk.ramps:
 		var p := start(funk,ramp.x+100.)
