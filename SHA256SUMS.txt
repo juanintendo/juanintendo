@@ -1,3 +1,3 @@
-82babb8a4948dfdc2f1e9e3fe3c1bad4ae2eb101c077f1a64664d1acf3cb465f  Los-Cremosos-Instalar-Windows-x64.zip
-cbe6a5444f1cd1a516bade684a91f6917f789d9232f05c5783a0dd596ef5cefb  Los-Cremosos-Linux-x64.zip
-505b086a7b0316d810c6bb896ee2d146283f4545d6fa2039176898104d9b2ac3  Los-Cremosos-Portable-Windows-x64.zip
+003d295d9fe015b64a24700f696c78f99b3ede6f03e2c9f997ff0706bc521be6  Los-Cremosos-Instalar-Windows-x64.zip
+c084e4bef80e17d311237ff4ef35e661baa16875b4ac0dd4125bb85cb4960c02  Los-Cremosos-Linux-x64.zip
+6a14104541631eb7a565f66881b452e69e6b6ed4ebdd4275a22e85a2049f2524  Los-Cremosos-Portable-Windows-x64.zip
