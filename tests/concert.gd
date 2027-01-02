@@ -16,9 +16,11 @@ func _init():
 		for f in c.forks:
 			var upper: Course = c.line(true)
 			var mid := (f.x+f.y)/2.
-			for x in ([f.x,f.y] if f.z==2 else [f.x,mid,f.y]):
+			for x in ([f.x,f.y] if f.z in [2.,3.] else [f.x,mid,f.y]):
 				check(c.point(x).distance_to(upper.point(x))<.2,"Seam %s"%x)
-			if f.z==2:
+			if f.z==3.:
+				check(c.height(f.x+410)>upper.height(f.x+410)+40,"Switching platforms")
+			elif f.z==2:
 				var top := lerpf(f.x,f.y,.55)
 				check(c.direction(top)==1 and upper.direction(top)==-1,"Opposite exits")
 				var crossings := 0

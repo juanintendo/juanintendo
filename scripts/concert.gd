@@ -21,6 +21,7 @@ var seconds := 0.
 var window := PREVIEW
 var detail := ""
 var flight := false
+var mission := -10.
 
 func _init():
 	material.shader = preload("res://scripts/concert.gdshader")
@@ -42,7 +43,18 @@ func backdrop(g, c: Course):
 	if not red and cut[2]<0 and cut[3]==1: head = phase%4
 	var text := [0,1,2,4,3,8,13,5,12,9][phase%10] as int
 	if red: text = [10,6,3,5,7,0,4,11][phase%8]
+	mission = -10.
+	if red:
+		var x: float = g.player.x
+		mission = (x-c.orbit.y)/1040. if x>=c.orbit.y else 5.*(x-c.orbit.y)/(c.orbit.y-c.orbit.x)
+	material.set_shader_parameter("mission",mission)
 	direct(g,c)
+	if mission>=-5. and mission<6.1: sign_id = -1
+	for w in c.windows:
+		if w.x>g.player.x and w.x-g.player.x<maxf(280.,g.player.vx)*1.45:
+			sign_id = 28
+			seconds = (w.x-g.player.x)/maxf(280.,g.player.vx)
+			window = 1.45
 	material.set_shader_parameter("height",clampf((c.line(g.player.upper).height(g.player.x)-g.player.y)/75.,0.,1.))
 	var angle: float = c.line(g.player.upper).angle_at(g.player.x)
 	material.set_shader_parameter("slope",smoothstep(.15,.83,angle))
@@ -83,6 +95,7 @@ func backdrop(g, c: Course):
 	pop = .55*exp(-fposmod(beat,1.)*7.)+.45*g.sound.kick()
 
 func missing(c: Course,x: float) -> bool:
+	if c.in_flight(x) or (c.high and c.opening(x)): return true
 	if c.on_secret(x):
 		return x<c.secret.x+(c.secret.z if c.high else Course.CATCH_OFFSET)
 	return c.gap_at(x)
@@ -105,7 +118,11 @@ func draw_linework(g,c: Course,lo: int,hi: int,color: Color,far: bool):
 		var point: Vector2 = c.point(x)-g.cam
 		g.draw_set_transform(point,c.angle_at(x))
 		var collar := c.roll(x)!=0
-		if red:
+		if red and c.on_helix(x):
+			g.rect(-12,1,24,10,W if c.high else R)
+			g.draw_line(Vector2(-6,1),Vector2(6,11),K,4)
+			g.rect(-9,2,7,2,R if c.high else W)
+		elif red:
 			g.rect(-11,1,22,10,R if posmod(x,48)==0 else W)
 			for s in [-6,5]:
 				g.draw_circle(Vector2(s+1,7),3,Color(K,.46))
@@ -135,7 +152,7 @@ func braid_crossings(g,c: Course,x: float):
 		if absf(x-mid)>360: continue
 		var rail: Course = c.line(i%2==1)
 		var start := roundi(mid/4.)*4
-		var color := M if rail.high else C
+		var color := (W if rail.high else R) if red else (M if rail.high else C)
 		draw_linework(g,rail,start-36,start+36,color,false)
 		for edge in [-28,28]:
 			var at: int = start+edge
@@ -246,10 +263,16 @@ func road(g, c: Course):
 			g.slab(start.x-48,start.y-91,96,19,K)
 			g.label(start.x,start.y-85,"SALTA IZQ." if f.z==2 else "SALTO / ALTA",W,1,1)
 			for i in 3: chevron(g,start-Vector2(0,27+i*14),8,M if not red else R)
-		if absf(x-f.y)<530:
+		if absf(x-f.y)<530 and f.z!=3.:
 			var p: Vector2 = c.point(f.y)-g.cam
 			g.draw_arc(p,40,0,TAU,32,W,7)
 			g.draw_arc(p,40,0,TAU,32,K,3)
+	for opening in c.windows:
+		if absf(x-opening.x)>600.: continue
+		var point: Vector2 = c.line(true).point(opening.x)-g.cam
+		g.rect(point.x-15.,point.y,15.,13.,K)
+		g.rect(point.x-12.,point.y+2.,10.,8.,Y)
+		for i in 3: chevron(g,point+Vector2(12.+i*18.,-7.-sin(PI*i*.5)*9.-pop*4.),5.,Y)
 	for gx in c.portals:
 		if absf(x-gx)<580: gate(g,c,gx)
 	draw_linework(g,chosen,floori(x/4)*4-696,floori(x/4)*4+728,main,false)
@@ -386,6 +409,31 @@ func direct(g,c: Course):
 			detail = "¡A FONDO!"
 
 func cue(g,_c: Course):
+	if mission>=-5. and mission<6.:
+		var countdown := mission<0.
+		var left := -mission if countdown else 6.-mission
+		var accent := W if countdown else Y
+		var width := 112. if countdown else 96.
+		var anchor := 81. if countdown else 400.
+		g.slab(anchor-width*.5-3,63,width+6,75,W,5)
+		g.slab(anchor-width*.5,65,width,71,K,5)
+		g.label(anchor,72,"DESPEGUE" if countdown else "AIR TIME",accent,1,1,2)
+		if countdown:
+			g.title(anchor,84,str(ceili(left)),W,5)
+			g.label(anchor,124,"GRIND  /  "+("B" if g.pad else ("L" if g.focus>=0 and g.field[g.focus].device==-2 else "C")),W,1,1)
+		else:
+			g.title(anchor,87,"%04.1f"%left,accent,3)
+			for i in 12:
+				g.rect(anchor-36+i*6,117,4,8,Y if left*2>i else Color("423946"))
+			if mission<1.3:
+				g.slab(134,40,208,34,K,8)
+				g.title(238,46,"BLAST OFF!",W,3)
+		return
+	for w in _c.windows:
+		if w.x>g.player.x and w.x-g.player.x<maxf(280.,g.player.vx)*1.45:
+			g.slab(132,219,216,15,K)
+			g.label(240,223,"SALTA ARRIBA / CAE ABAJO",Y,1,1)
+			return
 	if sign_id<0: return
 	var y := 181 if g.touch else 225
 	if sign_id in [30,31,27,35]: return

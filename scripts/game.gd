@@ -29,6 +29,7 @@ var pad_down_edge := false
 var steering_grace := 0.
 var special := false
 var front_finger := -1
+var grind_finger := -1
 var back_finger := -1
 
 func drive(raw: int) -> float:
@@ -58,7 +59,7 @@ func button(code: int, device:=0):
 		party.enter()
 		return
 	if state==State.RACE and code in [JOY_BUTTON_A,JOY_BUTTON_B]:
-		key(KEY_SPACE if code==JOY_BUTTON_B else KEY_C)
+		key(KEY_SPACE if code==JOY_BUTTON_A else KEY_C)
 		return
 	if state==State.RACE and code==JOY_BUTTON_DPAD_DOWN:
 		pad_down_edge = true
@@ -115,6 +116,7 @@ func drop_song(files: PackedStringArray):
 		sound.import_song(files[0],course.stage)
 
 func record_group() -> String:
+	if course.stage==5: return "orbit/"+course.title
 	return ("cabina/" if course.score else "vertigo/")+course.title
 
 func begin():
@@ -124,7 +126,6 @@ func begin():
 	camera_floor = 0
 	shake = 0
 	slipstream = 0.
-	sonic_ring = 0.
 	top_speed = false
 	camera_offset = Vector2(150,151)
 	cam = -camera_offset
@@ -151,6 +152,7 @@ func begin():
 	brake_finger = -1
 	front_finger = -1
 	back_finger = -1
+	grind_finger = -1
 	special = false
 	record = saves.get_value(record_group(),"best",0.0)
 	ghost = saves.get_value(record_group(),"ghost",PackedVector2Array())
@@ -186,6 +188,7 @@ func pause():
 	brake_finger = -1
 	front_finger = -1
 	back_finger = -1
+	grind_finger = -1
 	special = false
 
 func _notification(what: int):
@@ -330,6 +333,7 @@ func pointer(at: Vector2, finger: int):
 				else:
 					if slot==2: front_finger = finger
 					if slot==3: back_finger = finger
+					if slot==4: grind_finger = finger
 					trick_input(7 if slot==8 else slot-2)
 
 func _input(e: InputEvent):
@@ -352,12 +356,14 @@ func _input(e: InputEvent):
 			if e.index==brake_finger: brake_finger = -1
 			if e.index==front_finger: front_finger = -1
 			if e.index==back_finger: back_finger = -1
+			if e.index==grind_finger: grind_finger = -1
 	elif e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT and e.device != InputEvent.DEVICE_ID_EMULATION:
 		if e.pressed: pointer(to_local(e.position),0)
 		else:
 			if brake_finger==0: brake_finger = -1
 			if front_finger==0: front_finger = -1
 			if back_finger==0: back_finger = -1
+			if grind_finger==0: grind_finger = -1
 
 func _physics_process(dt: float):
 	if party.phase!=Room.Phase.OFF:
@@ -398,14 +404,14 @@ func _physics_process(dt: float):
 		var brake := brake_finger>=0 or Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A)
 		var down := down_edge or Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S)
 		down_edge = false
-		var grind := Input.is_key_pressed(KEY_C)
+		var grind := grind_finger>=0 or Input.is_key_pressed(KEY_C)
 		var held_jump := Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
 		var pad_down := pad_down_edge
 		var pad_up := pad_up_edge
 		var front := front_finger>=0 or Input.is_key_pressed(KEY_Z)
 		var back := back_finger>=0 or Input.is_key_pressed(KEY_X)
 		for device in Input.get_connected_joypads():
-			grind = grind or Input.is_joy_button_pressed(device,JOY_BUTTON_A)
+			grind = grind or Input.is_joy_button_pressed(device,JOY_BUTTON_B)
 			front = front or Input.is_joy_button_pressed(device,JOY_BUTTON_RIGHT_SHOULDER)
 			back = back or Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_SHOULDER)
 			var vertical := Input.get_joy_axis(device,JOY_AXIS_LEFT_Y)
@@ -425,8 +431,8 @@ func _physics_process(dt: float):
 		var raw := int(accel)-int(brake)
 		var held_grind := grind or move==2 or second==2
 		motion.sample(dt,raw,down,move==3 or second==3,held_drive,special,held_grind,player.charge>=100)
-		if (move==3 and not motion.z_flip) or (move==2 and (special or motion.cork!=0)): move = -1
-		if (second==3 and not motion.z_flip) or (second==2 and (special or motion.cork!=0)): second = -1
+		if move in [2,3]: move = -1
+		if second in [2,3]: second = -1
 		if motion.turn: trick_input(7)
 		var prev := held_drive
 		var throttle := drive(motion.steering(raw,course.line(player.upper).direction(player.x)))

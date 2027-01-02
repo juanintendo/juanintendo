@@ -85,7 +85,7 @@ func go():
 					for hazard in course.traps:
 						check(absf(absi(hazard)-pos)>24.,"No landing hazard")
 			if player.finish>=0: break
-		check(total==course.ramps.size()+course.springs.size(),"All launches")
+		check(total==course.ramps.size()+course.springs.size()+int(stage==5),"All launches")
 		check(player.rhythm_hits>=course.notes.size(),"Scored jumps")
 		print(course.title, " landings ",total," on beat ",player.rhythm_hits)
 	await create_timer(.45).timeout

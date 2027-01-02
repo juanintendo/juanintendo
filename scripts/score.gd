@@ -205,14 +205,11 @@ func build(c):
 			# Shared lip, upper platform, concealed catch below.
 			c.secret = Vector3(at(b+2),at(b+15),snappedf(unit*.265,4.))
 			continue
-		if i==19:
-			for offset in [3,9,13]: note(c,b+offset)
-			continue
+		if i==18:
+			orbit(c)
+			break
 		if i==17:
 			roof(c,b+1,b+15,4,-1)
-			continue
-		if i==21:
-			for j in 3: twist(c,b+1+j*5,4,98 if j!=1 else -95,2)
 			continue
 		match bar:
 			"intro":
@@ -226,7 +223,7 @@ func build(c):
 			"slide","dive":
 				twist(c,b+1,6,104 if bar=="dive" else -86,4,side)
 				twist(c,b+7,5,-91 if bar=="dive" else 98,3,-side)
-				c.traps.append(-int(at(b+14)))
+				wave(c,b+12,4,.85)
 			"roof","turn":
 				var direction := -180 if bar=="roof" else 180
 				twist(c,b+1,5,direction,3)
@@ -234,18 +231,13 @@ func build(c):
 				c.jets.append(int(at(b+7)))
 			"flight":
 				c.springs.append(int(at(b+1)))
-				c.gaps.append(Vector2(at(b+1)+80,snappedf(.86*unit,4)))
+
 				c.fruit.append(int(at(b+4)))
 				c.jets.append(int(at(b+7)))
-				note(c,b+12)
+				wave(c,b+8,7,-.94)
 				c.portals.append(int(at(b+15)))
 			"steps":
-				for j in 3:
-					var v := int(at(b+3+j*5))
-					if j==1:
-						c.gaps.append(Vector2(v,snappedf(unit*.48,4)))
-					else: c.traps.append(v if j==0 else -v)
-					c.fruit.append(v+int(.22*unit))
+				switchback(c,b+1,b+15)
 			"break","dance":
 				c.rests.append(Vector2(at(b+1),at(b+8)))
 				for j in [2,6,10,14]: c.fruit.append(int(at(b+j)))
@@ -260,12 +252,26 @@ func build(c):
 			"skates":
 				wave(c,b+1,4,-1.16)
 				c.springs.append(int(at(b+5)))
-				c.gaps.append(Vector2(at(b+5)+88,snappedf(.80*unit,4)))
-				wave(c,b+14,2,-.44)
-			"finale":
-				c.portals.append(int(at(b+2)))
-				twist(c,b+4,6,92,4)
-				c.jets.append(int(at(b+11)))
-				c.springs.append(int(at(b+13)))
-				c.gaps.append(Vector2(at(b+13)+80,snappedf(.9*unit,4)))
-				c.fruit.append(int(at(b+15)))
+				wave(c,b+13,3,-.54)
+
+func switchback(c, first: int, last: int):
+	# A broken upper rail over a continuous return, open in both directions.
+	c.forks.append(Vector3(at(first),at(last),3.))
+	for beat in [first+4,last-4]:
+		c.windows.append(Vector2(at(beat),at(beat)+snappedf(cap(at(beat))*.25,4)))
+
+func orbit(c):
+	wave(c,288,5,.82)
+	wave(c,293,6,-1.03)
+	wave(c,299,5,.76)
+	switchback(c,304,350)
+	c.helix = Vector2(at(313),at(341))
+	twist(c,313,28,0,13,-1 if c.high else 1)
+	for b in [305,320,342,350]: c.jets.append(int(at(b)))
+	# Last gear is 1040 px/s. Twenty pulses are very nearly six seconds.
+	var lip := at(368)
+	c.orbit = Vector3(at(351),lip,lip+cap(lip)*6.)
+	c.rests.append(Vector2(c.orbit.z,at(394)))
+	twist(c,394,4,36,2)
+	twist(c,398,4,-36,2,-1)
+	c.jets.append(int(at(403)))

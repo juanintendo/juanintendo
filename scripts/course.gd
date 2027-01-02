@@ -114,6 +114,32 @@ var forks: Array[Vector3] = []
 var alternate
 var high := false
 var helix := Vector2.ZERO
+var orbit := Vector3.ZERO
+var windows: Array[Vector2] = []
+
+func in_flight(x: float) -> bool:
+	return orbit.z>0 and x>=orbit.y and x<orbit.z
+
+func opening(x: float) -> bool:
+	for w in windows:
+		if x>=w.x and x<w.y: return true
+	return false
+
+func weave(x: float, branch: Vector3) -> float:
+	var side := -1. if high else 1.
+	if on_helix(x):
+		# Three full periods with zero net displacement. Cross at each half
+		# period, with both rails horizontal at entry and exit.
+		var phase := TAU*3.*inverse_lerp(helix.x,helix.y,x)
+		return side*.093*(cos(phase)-cos(3.*phase))
+	var begin := branch.x
+	var end := branch.y
+	if helix.x>begin and helix.y<end:
+		if x<helix.x: end = helix.x
+		else: begin = helix.y
+	var d := minf(x-begin,end-x)
+	if d>=272.: return 0.
+	return side*(1. if x-begin<end-x else -1.)*.125*sin(PI*d/272.)
 
 func on_helix(x: float) -> bool:
 	return helix.y>0 and x>=helix.x and x<helix.y
@@ -282,6 +308,9 @@ func trace():
 				# Positive screen Y is downhill. A quarter pipe rounds into an uphill lip.
 				angle = run.z*smoothstep(0,320,x-run.x)
 				angle = lerpf(angle,-.69 if stage==4 else -.60,1.-smoothstep(40,430,left))
+		if orbit.y>0 and x>=orbit.x and x<orbit.y:
+			var descent := 1.43*smoothstep(0.,510.,x-orbit.x)
+			angle = lerpf(-1.22,descent,smoothstep(35.,710.,orbit.y-x))
 		if on_secret(x): angle = secret_pitch(x)
 		var rejoin := false
 		if fork_index<forks.size():
@@ -293,6 +322,7 @@ func trace():
 				# double-length centre arc. Its steepest point is the crossover.
 				var a := sin(4*PI*t) if t<.25 else (-sin(2*PI*(t-.25)) if t<.75 else sin(4*PI*(t-.75)))
 				angle = tower(x,branch) if branch.z==2. else a*branch.z*(-1 if high else 1)
+				if branch.z==3.: angle = weave(x,branch)
 				if t>=1:
 					rejoin = true
 					fork_index += 1

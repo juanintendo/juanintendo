@@ -21,13 +21,13 @@ func exercise():
 	g.set_physics_process(false)
 	g.begin()
 	g.state = Game.State.RACE
-	g.button(JOY_BUTTON_A)
+	g.button(JOY_BUTTON_B)
 	g.button(JOY_BUTTON_X)
 	g._physics_process(DT)
-	check(g.player.spin>0 and g.player.rollout==0,"A+X activates counterspin")
+	check(g.player.spin>0 and g.player.rollout==0,"B+X activates counterspin")
 	for i in 100: g._physics_process(DT)
 	var score := g.player.points
-	g.button(JOY_BUTTON_A)
+	g.button(JOY_BUTTON_B)
 	g.button(JOY_BUTTON_X)
 	g._physics_process(DT)
 	check(g.player.spin==0 and g.player.cooldown>0 and g.player.points==score,"Cooldown bypass")

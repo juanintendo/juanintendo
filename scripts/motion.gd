@@ -12,7 +12,8 @@ var was_down := false
 var was_up := false
 var turn := false
 var board := -1
-var z_flip := false
+var chord_time := 0.
+var chord_key := 0
 var counter := false
 var cork := 0
 var power := 0
@@ -40,7 +41,7 @@ func vertical(dt: float, down: bool, up: bool, held_jump: bool):
 # A held driving direction + down must not accidentally spend the only nitro.
 func sample(dt: float, horizontal: int, down: bool, y: bool, driving: int, x: bool, grind: bool, ready: bool):
 	board = -1
-	z_flip = false
+	chord_time = maxf(0.,chord_time-dt)
 	counter = false
 	cork = 0
 	power = 0
@@ -75,12 +76,18 @@ func sample(dt: float, horizontal: int, down: bool, y: bool, driving: int, x: bo
 		coast = .16
 	if shake and ready: quick = .19
 	if x or y:
-		if ready and phase==3 and horizontal in [side,0]:
+		# Accept two separate button edges even across a network input tick.
+		var key := 1 if x else 2
+		var together := (x and y) or (chord_time>0 and key!=chord_key)
+		chord_time = 0. if together else .085
+		chord_key = key
+		if together:
+			board = Racer.Throw.TRE360
+		elif ready and phase==3 and horizontal in [side,0]:
 			power = 2
 		elif ready and quick>0:
 			power = 1
-		elif x and y:
-			z_flip = true
+		if power or together: chord_time = 0.
 		elif down:
 			board = Racer.Throw.REVERSE if x else Racer.Throw.IMPOSSIBLE
 		elif grind:

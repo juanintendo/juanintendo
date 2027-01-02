@@ -50,7 +50,9 @@ func run_test():
 				check(absf(delta.cross(normal))<tolerance,"Drift along the tangent")
 				check(absf(delta.dot(normal)-radius*cos(theta))<tolerance,"Wheel detached from cylinder")
 				if i==0 or i==128: check(theta==0,"Upright on entry and exit")
-			check(absf(g.course.height(start)-g.course.height(start+distance))>310,"No vertical climb")
+			if stage==5 and twist.z==0.:
+				check(g.course.on_helix(start) and absf(g.course.height(start)-g.course.height(start+distance))<.2,"Horizontal helix")
+			else: check(absf(g.course.height(start)-g.course.height(start+distance))>310,"No vertical climb")
 		check(wall,"Missing vertical wall")
 		g.touch=true
 		g.key(KEY_ENTER)
@@ -66,8 +68,19 @@ func run_test():
 		g.key(KEY_Z)
 		g._physics_process(DT)
 		check(not g.player.grounded and g.player.trick==0,"Jump + trick")
-		g.key(KEY_C)
-		for i in 95: g._physics_process(DT)
+		var grind := InputEventKey.new()
+		grind.keycode = KEY_C
+		grind.pressed = true
+		Input.parse_input_event(grind)
+		Input.flush_buffered_events()
+		g.touch = true
+		for i in 30: g._physics_process(DT)
+		var release := InputEventKey.new()
+		release.keycode = KEY_C
+		Input.parse_input_event(release)
+		Input.flush_buffered_events()
+		g.touch = true
+		for i in 65: g._physics_process(DT)
 		check(g.player.points==300 and g.player.style=="HÉLICE","Queue and land")
 		for i in 45000:
 			g._physics_process(DT)
@@ -84,7 +97,7 @@ func run_test():
 		var seen := false
 		for i in 360:
 			g._physics_process(DT)
-			if g.ghost_actor.trick==0 and g.ghost_actor.extra==2: seen = true
+			if g.ghost_actor.trick==0 and g.ghost_actor.grinding: seen = true
 		check(seen,"Recorded Hélice not visible in Crono")
 		check(g.ghost_pos.x>1,"Ghost does not move")
 		g.key(KEY_R)

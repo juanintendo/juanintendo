@@ -49,7 +49,6 @@ var focus := -1
 var compact := false
 var limit_time := -1.
 var slipstream := 0.
-var sonic_ring := 0.
 var top_speed := false
 
 func fx(id: String):
@@ -75,8 +74,6 @@ func update_fx(dt: float):
 func follow(dt: float):
 	var speed := player.vx/Racer.BLAST if player.finish<0 else 0.
 	slipstream = lerpf(slipstream,smoothstep(.55,1.,speed),1.-exp(-dt*13.))
-	if speed>=.999 and not top_speed: sonic_ring = .36
-	sonic_ring = maxf(0.,sonic_ring-dt)
 	top_speed = speed>=.999
 	for i in range(particles.size()-1,-1,-1):
 		var p := particles[i]
@@ -120,7 +117,12 @@ func follow(dt: float):
 		camera_offset.y = maxf(camera_offset.y,foot.y-player.y+top)
 	camera_floor = clampf((foot.y-camera_offset.y+151)*.26,-90,90)
 	cam = foot-camera_offset
-	if course.helix.y>0:
+	if course.in_flight(player.x):
+		cam.y = player.y-151.
+		camera_offset.y = foot.y-cam.y
+	if course.stage==5 and course.on_helix(player.x):
+		cam.y = lerpf(cam.y,course.point(course.helix.x).y-149.,smoothstep(0.,260.,minf(player.x-course.helix.x,course.helix.y-player.x)))
+	if course.stage==4 and course.helix.y>0:
 		# Both routes share the same centre during the double screw. Do not
 		# whip the camera sideways as the riders exchange sides.
 		var u := smoothstep(course.helix.x-180.,course.helix.x,player.x)*(1.-smoothstep(course.helix.y,course.helix.y+120.,player.x))
@@ -412,13 +414,13 @@ func controls():
 	title(240,35,"CONTROLES",YELLOW)
 	var rows := [
 		["ACELERAR","<  O  >","CRUCETA"],
-		["SALTAR / GRIND","ESPACIO / C","B / A"],
+		["SALTAR / GRIND","ESPACIO / C","A / B"],
 		["FRONT / BACK","Z / X","RB / LB"],
 		["POP SHOVE-IT","H","X"],
 		["CABINA FLIP","V","Y"],
 		["REVERSE","ABAJO + H","ABAJO + X"],
 		["IMPOSSIBLE","ABAJO + V","ABAJO + Y"],
-		["CONTRA / TIRABUZÓN","C + H / V","A + X / Y"],
+		["CONTRA / TIRABUZÓN","C + H / V","B + X / Y"],
 		["ROLL / MESA","F / G","ARRIBA / LB+RB"],
 		["GIRO 360","ABAJO","ABAJO"],
 		["SHAKE","MANTÉN SALTO","ABAJO ARRIBA"],
@@ -430,7 +432,7 @@ func controls():
 		label(227,y,rows[i][1],YELLOW)
 		label(320,y,rows[i][2],BLUE)
 	rect(93,173,289,1,PURPLE)
-	label(237,179,"EN EL AIRE    Z FLIP   "+("X + Y" if pad else "H + V"),WHITE,1,1)
+	label(237,179,"360 FLIP / REPITE PARA 720   "+("X + Y" if pad else "H + V"),WHITE,1,1)
 	label(237,191,"NITRO   UNA VEZ POR CARRERA",YELLOW,1,1)
 	var buttons := "X O Y" if pad else "H O V"
 	label(237,203,"+32%   ABAJO, DIAGONAL, LADO + "+buttons,BLUE,1,1)
@@ -663,11 +665,6 @@ func speed_lines():
 		for i in 10:
 			var x := fposmod(i*54.-clock*292,540.)-54.
 			slab(x,y,51,3,(Concert.RED if course.stage==5 else Concert.PLATES)[i%4] if course.score else [BLUE.lerp(AMBER,sunset),YELLOW,RED][i%3],4)
-	if sonic_ring>0:
-		var u := 1.-sonic_ring/.36
-		for j in 2:
-			draw_arc(center-tangent*u*42.,22.+(99.+j*19.)*u,0,TAU,54,Color(WHITE if j==0 else BLUE,1.-u),3.-u*2.)
-
 const CART_SIZE := 45.0
 const REST := CART_SIZE*1.55/4.42
 const HALF := 6.0
@@ -915,7 +912,8 @@ func split_pose(slot: int,r: Racer,roll: float):
 	s.scale = Vector2.ONE*CART_SIZE/128.
 	s.material.set_shader_parameter("grid",Vector2(16,21))
 	s.material.set_shader_parameter("width_px",1.9)
-	var u := clampf(1.-r.cabin/Racer.CABIN_TIME,0.,1.)
+	var cycle := r.cabin-Racer.CABIN_TIME if r.cabin>Racer.CABIN_TIME else r.cabin
+	var u := clampf(1.-cycle/Racer.CABIN_TIME,0.,1.)
 	var t := clampf((u-.11)/.73,0.,1.)
 	var arc := 4.*t*(1.-t)
 	var spring := sin(PI*minf(u/.13,1.))+.72*sin(PI*maxf(0.,(u-.84)/.16))
@@ -925,7 +923,19 @@ func split_pose(slot: int,r: Racer,roll: float):
 	cooler.texture = s.texture
 	cooler.rotation = 0.
 	var shift := 0.
-	if r.cabin>0 and r.throw_kind in [Racer.Throw.POP,Racer.Throw.REVERSE]:
+	if r.cabin>0 and r.throw_kind>=Racer.Throw.TRE360:
+		var bank := posmod(roundi((roll+turn)*16./TAU),16)
+		cooler.frame = 72+bank*16+posmod(roundi(turn*16./TAU),16)
+		height += .67*arc
+		shift = .55*sin(turn)
+		cooler.rotation = -.31*sin(turn)
+	elif r.fold>0 and (r.spin>0 or r.cork>0):
+		var progress := 1.-(r.spin/Racer.SPIN_TIME if r.spin>0 else r.cork/Racer.CORK_TIME)
+		var orbit := smoothstep(.04,.96,progress)
+		var bank := posmod(roundi((roll/TAU+orbit*float(r.cork>0))*16.),16)
+		cooler.frame = 72+bank*16+posmod(roundi(orbit*16.),16)
+		height += 1.15*sin(PI*progress)
+	elif r.cabin>0 and r.throw_kind in [Racer.Throw.POP,Racer.Throw.REVERSE]:
 		var bank := posmod(roundi(roll*16./TAU),16)
 		cooler.frame = 72+bank*16+posmod(roundi(turn*16./TAU),16)
 		height = 1.104+1.04*arc-.18*spring
@@ -942,11 +952,17 @@ func split_pose(slot: int,r: Racer,roll: float):
 	# Shrink the chassis about its tyre contact and fold the post under
 	# the lid. Counter-scale the cooler so it keeps its rigid proportions.
 	var fold := shake_depth(r.shake)
-	var size := 1.-.57*fold
+	var compression := smoothstep(.04,.92,r.fold)
+	var size := (1.-.57*fold)*(1.-.87*compression)
+	# The final row of the split atlas has eight transparent cells.
+	if r.fold>.79: s.frame = 335
 	var anchor := REST if r.grounded else -3.
+	if r.fold>0.:
+		anchor = lerpf(anchor,20. if r.grounded else 8.,compression)
 	s.position -= Vector2.UP.rotated(s.rotation)*anchor*(1.-size)*cos(roll)
 	s.scale *= size
-	cooler.scale = Vector2.ONE/size
+	var rebound := .16*sin(r.fold*PI*2.)*sin(r.fold*PI)
+	cooler.scale = Vector2(1.-rebound,1.+rebound)/size
 	height -= .29*fold
 	cooler.position = Vector2(shift+.27*arc*sin(roll),-height*cos(roll))*128./(4.42*size)
 	cooler.show_behind_parent = sin(roll)<0
@@ -956,8 +972,6 @@ func split_pose(slot: int,r: Racer,roll: float):
 		for i in [-1,1]:
 			var color := YELLOW if i==1 else BLUE
 			var start: float = turn+roll+PI*.5*i
-			draw_arc(pos,16.+arc*4.,start,start+1.42*arc,12,INK,3.,true)
-			draw_arc(pos,16.+arc*4.,start,start+1.42*arc,12,color,1.65,true)
 			glint(pos+Vector2.from_angle(start)*20.,arc*4.,color)
 	elif r.cabin>0 and u>.83:
 		for i in [-1,1]:
@@ -987,22 +1001,20 @@ func shake_marks(s: Sprite2D,r: Racer):
 # follows the roll, and stops at the lip instead of painting over a void.
 func fire_trail(r: Racer,spot: Vector2,roll: float):
 	if r.vx<250 or r.fall>0 or r.stun>0: return
-	var hot := r.nitro>0
-	var force := 1. if hot else (.76 if r.grinding or r.heat>0 else .44*smoothstep(480.,620.,r.vx))
+	var hot := r.nitro>0 or (r.grinding and r.grounded and r.vx>r.limit*.92)
+	var force := 1.22 if hot else (.64 if r.grinding or r.heat>0 else .44*smoothstep(480.,620.,r.vx))
 	if force<.05: return
 	var palette := [RED,BLUE,AMBER,Color("9470ff"),BLUE,Color("ff201d")]
 	var outer: Color = palette[course.stage]
 	var inner := RED if course.stage==4 else (WHITE if course.stage==5 else YELLOW)
+	if r.grinding and hot:
+		outer = Color("ff5506")
+		inner = Color("fff875")
 	var normal := course.normal(r.x)
 	var tangent := Vector2(-normal.y,normal.x)
 	var origin := spot-normal*REST*cos(roll)
-	if hot or r.grinding or r.heat>0:
-		for i in 3:
-			var a := clock*8.+i*TAU/3.
-			draw_arc(spot,22.+sin(a)*2.,a,a+.9,12,Color(INK,.66),3.)
-			draw_arc(spot,22.+sin(a)*2.,a,a+.9,12,inner if i==1 else outer,1.5)
 	if r.grounded:
-		for i in 15:
+		for i in (15 if hot or not r.grinding else 3):
 			var d := float(i)*force*6.
 			var at := maxf(0.,r.x-d)
 			if course.gap_at(at): break
@@ -1010,18 +1022,20 @@ func fire_trail(r: Racer,spot: Vector2,roll: float):
 			var a := course.roll(at)
 			var pos := axis(at)-cam+n*HALF*cos(a)
 			var size := force*(1.-i/15.)*(13.+7.*sin(i*4.+clock*31.))
+			if hot and r.grinding: size *= 1.48
 			var tip := pos+(n*cos(a)-Vector2(-n.y,n.x)*.84)*size
 			var side := Vector2(-n.y,n.x)
-			if size>3.:
+			if size>3. and absf(size*cos(a))>.25:
 				quad([pos+side*5.,tip-side*3.,pos-side*4.],Color(INK,.78))
 				quad([pos+side*4.,tip,pos-side*3.],outer)
 			draw_line(pos,tip,Color(outer,.4),7.)
 			draw_line(pos,tip,outer,4.)
 			draw_line(pos,pos.lerp(tip,.64),inner,2.)
-	for i in (12 if r.grinding or hot else 5):
+	if r.grinding and not r.grounded: return
+	for i in (18 if r.grinding or hot else 5):
 		var u := fposmod(clock*3.4+.618*i,1.)
 		var p := origin-tangent*u*force*110.+normal*cos(roll)*sin(u*PI)*(4.+i*2.)
-		draw_line(p,p+tangent*(3.+7.*force),WHITE if i%3==0 else inner,2.)
+		draw_line(p,p+tangent*(3.+7.*force),WHITE if i%3==0 else (AMBER if r.grinding else inner),2.)
 
 func rider(r: Racer, other: bool, number: int = -1):
 	var main := course
@@ -1160,7 +1174,7 @@ func draw_rider(r: Racer, other: bool, number: int):
 		s.material.set_shader_parameter("tire",clampf(tire,-.16,.27))
 	s.scale *= Vector2(1-deformation,1+deformation)
 	if r.grounded: s.position += course.normal(r.x)*REST*deformation
-	if r.cabin>0 or (r.shake>0 and r.spin<=0 and r.cork<=0 and r.trick<2 and r.extra<2 and r.rollout<=0):
+	if r.fold>0 or r.cabin>0 or (r.shake>0 and r.spin<=0 and r.cork<=0 and r.trick<2 and r.extra<2 and r.rollout<=0):
 		split_pose(slot,r,roll)
 	elif r.shake>0:
 		# Preserve the pre-rendered two-axis spins when chained with Shake.
@@ -1171,7 +1185,7 @@ func draw_rider(r: Racer, other: bool, number: int):
 	if (r==ghost_actor and (r.nitro>0 or r.heat>0)) or (other and overlap) or r.fall>0 or spot.y<27 or spot.y>242: return
 	if roll!=0:
 		# Keep the marker in a stable place while the rider circles the rail.
-		if course.on_helix(r.x):
+		if course.stage==4 and course.on_helix(r.x):
 			var side := signf(spot.x-240.)
 			if absf(spot.x-240.)<30.: side = -1. if r.upper else 1.
 			var tip := spot+Vector2(43.*side,0.)
@@ -1375,13 +1389,16 @@ func hud():
 	nitro_meter(128,237,112)
 	slab(241,237,98,28,INK)
 	var keys := ["X","Y"] if pad else (["P","I"] if focus>=0 and field[focus].device==-2 else ["H","V"])
-	if player.grinding:
+	if player.cabin>0 and player.throw_kind>=Racer.Throw.TRE360:
+		label(290,240,"720 FLIP" if player.throw_kind==Racer.Throw.TRE720 else "360 FLIP",YELLOW,1,1)
+		label(290,251,"¡DOBLE!" if player.throw_kind==Racer.Throw.TRE720 else keys[0]+"+"+keys[1]+"  720",WHITE,1,1)
+	elif player.grinding:
 		label(290,240,keys[0]+" CONTRA",BLUE if player.cooldown<=0 else DIM,1,1)
 		label(290,251,keys[1]+" TIRAB.",YELLOW if player.cork_cd<=0 else DIM,1,1)
 	else:
 		label(290,240,keys[0]+" SHOVE-IT",BLUE,1,1)
 		label(290,251,keys[1]+" CABINA",WHITE,1,1)
-	rect(250,260,76*(1.-player.cabin_cd/Racer.CABIN_CD),2,RED)
+	rect(250,260,76*maxf(0.,1.-player.cabin_cd/Racer.CABIN_CD),2,RED)
 	slab(341,237,150,27,INK)
 	label(358,244,"%06d" % player.points,YELLOW,2)
 	label(442,249,"PTS",DIM)
@@ -1392,7 +1409,12 @@ func hud():
 		label(51,43,"T%02d" % player.rolls,BLUE)
 	if player.message_time>0:
 		slab(317,39,158,24,INK)
-		title(396,44,player.message,RED if player.message=="¡GOLPE!" else YELLOW)
+		if player.message=="¡MIRA MAMÁ, SIN MANOS!":
+			label(396,42,"¡MIRA MAMÁ,",WHITE,1,1,2)
+			label(396,52,"SIN MANOS!",YELLOW,1,1,3)
+		elif player.message.length()>12:
+			label(396,47,player.message,YELLOW,1,1,1)
+		else: title(396,44,player.message,RED if player.message=="¡GOLPE!" else YELLOW)
 		if player.style or player.perfect:
 			var combo := "REBOTE +250" if player.perfect else player.style
 			slab(377,63,94,15,NAVY)
@@ -1415,14 +1437,14 @@ func hud():
 			return
 		elif player.x<460 and not touch:
 			slab(110,213,260,16,INK)
-			label(240,218,"> ACELERA    B SALTA" if pad else "> ACELERA     ESPACIO SALTA",YELLOW,1,1)
+			label(240,218,"> ACELERA    A SALTA" if pad else "> ACELERA     ESPACIO SALTA",YELLOW,1,1)
 		elif player.x<900 and not touch and player.points==0:
 			slab(110,213,260,16,INK)
-			label(240,218,"EN EL AIRE  LB RB X Y A" if pad else "EN EL AIRE  Z X C V H F G ABAJO",BLUE,1,1)
+			label(240,218,"EN EL AIRE  LB RB X Y B" if pad else "EN EL AIRE  Z X C V H F G ABAJO",BLUE,1,1)
 		if touch:
 			for i in 10:
 				slab(i*48+1,207,46,26,Color(INK,.84))
-				label(i*48+24,217,["FRENO","SALTO","FRONT","BACK","CAVA","CABINA","ROLL","MESA","360","POP"][i],YELLOW,1,1)
+				label(i*48+24,217,["FRENO","SALTO","FRONT","BACK","GRIND","CABINA","ROLL","MESA","360","POP"][i],YELLOW,1,1)
 			rect(46,8,26,20,INK)
 			label(53,15,"II",WHITE)
 	if state==State.COAST:

@@ -29,7 +29,7 @@ func start(c: Course,x:=340.) -> Pilot:
 
 func _init():
 	var c := Course.new(4)
-	check(Pilot.PAD[2]==JOY_BUTTON_B and Pilot.PAD[5]==JOY_BUTTON_A,"Jump / grind bindings")
+	check(Pilot.PAD[2]==JOY_BUTTON_A and Pilot.PAD[5]==JOY_BUTTON_B,"Jump / grind bindings")
 	check(Replay.SIZE==4+2*Replay.VALUES.size(),"Replay stride")
 	for id in 4:
 		var p := start(c)
@@ -51,7 +51,7 @@ func _init():
 	step(grind,c,34|1024)
 	check(grind.r.spin>0 and grind.r.grinding,"Counterspin on grind")
 	step(grind,c,38)
-	check(not grind.r.grinding and not grind.r.grounded,"Jump releases rail")
+	check(grind.r.grinding and not grind.r.grounded,"Jump keeps wheel folded")
 	for side in [1,2]:
 		for button in [64,1024]:
 			var p := start(c)
@@ -84,6 +84,6 @@ func _init():
 	check(not safe.r.spent and safe.r.cabin>0,"Drive + down is not a quarter circle")
 	var trick := start(c)
 	step(trick,c,6|64|1024)
-	check(trick.r.trick==3 and trick.r.cabin==0,"Z flip chord")
+	check(trick.r.throw_kind==Racer.Throw.TRE360 and trick.r.cabin>0,"360 flip chord")
 	print("Freestyle failures ",failures)
 	quit(1 if failures else 0)

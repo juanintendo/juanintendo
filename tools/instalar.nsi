@@ -7,10 +7,10 @@ OutFile "../build/Instalar-Los-Cremosos.exe"
 InstallDir "$LOCALAPPDATA\Programs\Los Cremosos"
 SetCompressor /SOLID zlib
 ShowInstDetails show
-VIProductVersion "0.15.0.0"
+VIProductVersion "0.16.0.0"
 VIAddVersionKey "ProductName" "Los Cremosos"
 VIAddVersionKey "FileDescription" "Instalador de Los Cremosos"
-VIAddVersionKey "FileVersion" "0.15.0"
+VIAddVersionKey "FileVersion" "0.16.0"
 VIAddVersionKey "LegalCopyright" "Jodagráfica"
 !define APPKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Los Cremosos"
 !define MUI_ICON "cremosos.ico"
@@ -42,7 +42,7 @@ Section
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
   CreateShortcut "$SMPROGRAMS\Los Cremosos.lnk" "$INSTDIR\Los-Cremosos.exe" "" "$INSTDIR\cremosos.ico"
   WriteRegStr HKCU "${APPKEY}" "DisplayName" "Los Cremosos"
-  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.15.0"
+  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.16.0"
   WriteRegStr HKCU "${APPKEY}" "DisplayIcon" "$INSTDIR\cremosos.ico"
   WriteRegStr HKCU "${APPKEY}" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
   WriteRegDWORD HKCU "${APPKEY}" "NoModify" 1

@@ -1,4 +1,4 @@
-# Los Cremosos · Diente 0.15.0
+# Los Cremosos · Despegue 0.16.0
 
 Diente, el heladero de El Cafetal, siempre andaba bien calzado. Ahora juega con sus Air Force, su joystick y un diente de oro.
 
@@ -6,13 +6,23 @@ Diente, el heladero de El Cafetal, siempre andaba bien calzado. Ahora juega con 
 
 Carreras de cavas EFE y Tío Rico sobre una rueda en Godot 4.7.2. Cada bando conserva su acabado original y ofrece cinco variantes de color. La elección es visual y ambos usan la misma física.
 
-**[Descarga Los Cremosos para Windows y Linux](https://github.com/juanintendo/juanintendo/releases/tag/v0.15.0-diente)**
+**[Descarga Los Cremosos para Windows y Linux](https://github.com/juanintendo/juanintendo/releases/tag/v0.16.0-despegue)**
 
 ![Los Chigüires Comestibles al ritmo de los sabores](docs/cola.png)
 
-[Logo de Diente en PNG](art/logo.png)
+[Logo vectorial](tools/branding/logo.svg) · [Logo en PNG](art/logo.png) · [Ícono de Diente](art/diente.png)
 
 La versión de escritorio sigue usando la carpeta de datos de Jodaracers para conservar las marcas, los fantasmas y la música personalizada.
+
+## Despegue
+
+**Off the Rails** tiene cuatro bifurcaciones y cuatro huecos para cambiar de vía. Salta justo antes de las flechas amarillas para subir. Si sigues rodando por el hueco, la vía baja te recoge. Los tubos se trenzan en horizontal durante 28 pulsos. Aquí no hay púas ni jarabe.
+
+Después de la última unión, mantén **B** cuesta abajo. Cuando llegue el despegue, tienes **seis segundos** para combinar trucos. El contador lateral muestra el tiempo de vuelo. Suelta el grind antes de tocar la recta. Dos tornillos más y llegaste.
+
+![Despegue en Off the Rails](docs/orbita.png)
+
+La nueva geometría usa su propio récord y fantasma de Off the Rails. Las marcas anteriores quedan guardadas por separado.
 
 ## Cómo jugar
 
@@ -20,14 +30,14 @@ La versión de escritorio sigue usando la carpeta de datos de Jodaracers para co
 
 | En carrera | Mando Xbox | Flechas | WASD |
 | --- | --- | --- | --- |
-| Saltar | B | Espacio | W |
-| Grind en imán o tornillo | Mantén A | Mantén C | Mantén L |
+| Saltar | A | Espacio | W |
+| Grind / Sin manos | Mantén B | Mantén C | Mantén L |
 | Pop Shove-it / Reverse | X / ↓ + X | H / ↓ + H | P / S + P |
 | Cabina Flip / Impossible | Y / ↓ + Y | V / ↓ + V | I / S + I |
-| Contragiro / Tirabuzón | A + X / A + Y | C + H / C + V | L + P / L + I |
-| Z Flip en el aire | X + Y | H + V | P + I |
+| Contragiro / Tirabuzón | B + X / B + Y | C + H / C + V | L + P / L + I |
+| 360 Flip / repetir para 720 | X + Y | H + V | P + I |
 
-**Un nitro por carrera**. Los trucos completados suben el límite de velocidad un 6,5 % durante un breve impulso. El grind permite hasta un 8,5 % más mientras sigues en el riel. Alterna movimientos para llenar la barra más rápido. Cuando aparezca **NITRO!**, elige una de estas dos entradas.
+**Un nitro por carrera**. Los trucos completados suben el límite de velocidad un 6,5 % durante un breve impulso. En tornillos y techos el grind da un 8,5 % de velocidad adicional. En bajadas pronunciadas alcanza un 78 % extra. Alterna movimientos para llenar la barra más rápido. Cuando aparezca **NITRO!**, elige una de estas dos entradas.
 
 - **Potencia máxima, +32 %**. Empieza en ↓, pasa por ↘ y termina en → con X o Y. También sirve ↓ ↙ ←. En teclado termina con H o V, o con P o I en WASD.
 - **Atajo, +22 %**. Haz ↓ ↑ con el mando, o mantén salto 0,22 s en teclado. Remata el Shake con uno de los mismos botones en 0,19 s. El Shake por sí solo sirve para combinar y conserva tanto la velocidad como la carga.
@@ -36,13 +46,13 @@ El nitro dura 3,2 s y un choque puede cortarlo. La rueda deja fuego del color de
 
 ![Cabina Flip en Off the Rails](docs/freestyle.png)
 
-**DON’T JUMP!** el freno se limita al 10 % para que llegues al otro lado.
+Mantén **B** para recoger la rueda. La cava echa chispas y gana velocidad en bajadas. En una recta la fricción te frena. En el aire activa **¡Mira mamá, sin manos!** y puedes seguir haciendo trucos. Suelta B para desplegar la rueda.
+
+Pulsa **X + Y** en el aire, en grind o en flatland para hacer un **360 Flip** de 850 puntos. Suelta ambos botones y repite durante la primera vuelta para un **720 Flip** de 1600 puntos. En teclado usa **H + V** o **P + I**.
 
 Prueba un Shake y un mortal en el mismo salto para conseguir **SHAKE MIX**. El Shake por sí solo suma puntos en el aire y deja el turbo para otros trucos. Puedes repetirlo 1,15 s después de activarlo. Para jugar en red, actualicen todos a la misma versión.
 
 ![Shake en el techo de Dame la cola](docs/shake.png)
-
-**Cabina Flip** · Haz **↓ ↘ → + X** o **↓ ↙ ← + X** con stick o cruceta. La rueda impulsa la cava, la cava da una vuelta sobre su eje longitudinal y vuelve a encajar. En teclado termina con **H**, o **P** si juegas con WASD. Funciona en suelo, en el aire y sobre el tornillo. Suma 550 puntos al encajar y recarga en 2,4 segundos. X solo conserva el contragiro.
 
 **DON’T JUMP!** · Deja que la rueda pise las flechas de la punta. El turbo de salida te impulsa aunque llegues lento. Tienes unos 1,68 segundos de vuelo en Dame la cola y 1,60 en Off the Rails. Si saltas antes y te quedas corto, hay un riel oculto bajo cada una de las siete rampas que te devuelve a la pista.
 
@@ -50,7 +60,7 @@ Prueba un Shake y un mortal en el mismo salto para conseguir **SHAKE MIX**. El S
 
 ![Cabina Flip sobre el salto de Dame la cola](docs/cabina.png)
 
-**Dirección y saltos** · Puedes mantener la dirección al entrar en un tornillo o cambiar al lado que señale la pista. Sostén la dirección contraria para frenar y retroceder hasta el último hueco. Salta con B o Espacio incluso en el imán y en el techo. Fíjate en cómo se aplasta el caucho al caer y rebota al recuperar su forma.
+**Dirección y saltos** · Puedes mantener la dirección al entrar en un tornillo o cambiar al lado que señale la pista. Sostén la dirección contraria para frenar y retroceder hasta el último hueco. Salta con A o Espacio incluso en el imán y en el techo. Fíjate en cómo se aplasta el caucho al caer y rebota al recuperar su forma.
 
 **Dame la cola** · Cerca de 2:50, salta durante el aviso para elegir la salida izquierda o sigue rodando para tomar la derecha. Los tubos cian y magenta se cruzan cinco veces en la subida. Cada piloto da cuatro vueltas sobre su tubo, en sentidos opuestos. Mantén grind para cargar nitro. En la cima, cada ruta sale por su lado. Con la misma velocidad se tarda lo mismo en las dos rutas.
 
@@ -65,14 +75,14 @@ Desde Oso Ácido, pulsa **← dos veces** para Dame la cola o **← una vez** pa
 | Circuito | Tiempo base | Máxima base | Cruces | Tornillos | Saltos sobre huecos |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Dame la cola | 4:41,31 | 288 km/h | 5 | 27 | 33 |
-| Off the Rails | 2:03,47 | 374 km/h | 3 | 24 | 10 + ruta oculta |
+| Off the Rails | 2:03,47 | 374 km/h | 4 | 20 | 2 rampas, 4 cambios de vía y ruta oculta |
 
 En **Dame la cola** atraviesa el arco sobre la rueda para pintar la cava durante seis segundos. La banda toca entre discos y separaciones de color. En **Off the Rails** los músicos, cohetes y paletas están animados cuadro a cuadro sobre una retícula de bloques.
 
 ![Tipografía de bloques en Off the Rails](docs/rails.png)
 
 - **Bifurcación** · Pulsa salto durante el aviso para subir o conserva el contacto con la pista para bajar. Las dos rutas tienen la misma longitud. Pasan una sobre otra y vuelven a unirse. Puedes ver al otro piloto en el cruce en Duelo, Exhibición, pantalla dividida y LAN.
-- **HUECO, PÚAS, JARABE** anuncian el obstáculo. Cuando aparezca **¡SALTA!**, pulsa B o Espacio al entrar en amarillo. Un salto sobre el pulso suma 125 puntos. Si además sales de la marca musical son 500. Prueba las respuestas de coco y fresa cerca de 2:35 en Dame la cola.
+- **HUECO, PÚAS, JARABE** anuncian el obstáculo. Cuando aparezca **¡SALTA!**, pulsa A o Espacio al entrar en amarillo. Un salto sobre el pulso suma 125 puntos. Si además sales de la marca musical son 500. Prueba las respuestas de coco y fresa cerca de 2:35 en Dame la cola.
 - **FULL CHOLA** te invita a mantener la dirección. En **DON’T JUMP!** conserva el impulso hasta el borde. Puedes enlazar trucos desde el despegue. Los **RESORTES** se reconocen por el muelle y la doble flecha amarilla. Písalos sobre la rueda.
 - **TRUCOS** marca el vuelo de rampa o resorte y **YES!** confirma el aterrizaje. Los movimientos completos puntúan. Los que quedan a medias al aterrizar de estos vuelos no te frenan. Tienes al menos 1,05 segundos de recta segura al caer a máxima velocidad.
 - **MAX+** · Los aceleradores de la canción suben el límite de velocidad por etapas. Mantén la dirección al entrar en un tornillo. Si la sueltas, mira la flecha al salir.
@@ -87,13 +97,13 @@ Las canciones arrancan con la salida. La pista se construye a partir del pulso, 
 
 Abre **MULTI** con N o View / Select. También puedes hacer clic arriba a la derecha. Elige con ↑ y ↓. Confirma con Enter o A.
 
-**Local** · En la sala usa A para sumarte con un mando. En carrera salta con B. Con dos zonas de teclado y cuatro mandos pueden correr seis. También puedes usar solo mandos si tu sistema los reconoce. Retroceso quita al último piloto. Cambia el circuito con ← y →. Enter o Start da la salida. Cada piloto tiene cámara propia.
+**Local** · En la sala usa A para sumarte con un mando. En carrera salta con A. Con dos zonas de teclado y cuatro mandos pueden correr seis. También puedes usar solo mandos si tu sistema los reconoce. Retroceso quita al último piloto. Cambia el circuito con ← y →. Enter o Start da la salida. Cada piloto tiene cámara propia.
 
 | Control | Sumarse / saltar | Color y bando en sala | Dirección | Shove-it |
 | --- | --- | --- | --- | --- |
 | Teclado con flechas | Espacio | Tab / B | ← → | H |
 | Teclado WASD | W | I / L | A D | P |
-| Cada mando | A / B | Y / X | Cruceta o stick | X |
+| Cada mando | A | Y / X | Cruceta o stick | X |
 
 En WASD usa J y K para mortales, L para grind, I para Cabina Flip, U para roll, O para mesa y S para 360. Si el teclado pierde pulsaciones al hacer combos simultáneos, conecta un mando.
 
@@ -135,9 +145,9 @@ Usa ← y → en el menú para elegir uno de los seis circuitos. En **Duelo CPU*
 | Cambiar color / ver controles | Tab / H | Y / X |
 | Jugar | Enter | A |
 | Acelerar / frenar | Mantén el sentido de avance / pulsa el contrario | Cruceta o palanca izquierda |
-| Saltar | Espacio o ↑ | B |
+| Saltar | Espacio o ↑ | A |
 | Mortal adelante / atrás | Z / X | RB / LB |
-| Giro de cava en el aire | C | A |
+| Grind / Sin manos | C | B |
 | Giro completo de 360° | ↓ | Cruceta ↓ |
 | Shake | Mantén salto | ↓ ↑ con palanca izquierda o cruceta |
 | Roll / mesa | F / G | Cruceta ↑ / LB + RB |
@@ -150,7 +160,7 @@ En pantalla táctil, toca los selectores y Jugar. La aceleración es automática
 
 ## El contragiro
 
-Pulsa **A + X** en el mando o **C + H** en teclado para que la cava y la rueda giren en sentidos contrarios sobre la pista. Cuesta tres segundos de recarga y dura 0,58 s. Durante un grind, **CONTRA** se vuelve azul cuando está listo. Da 150 puntos en pista normal o 350 si lo inicias en un tornillo. Cruza el aro dorado durante el giro para activar **Vórtice**, sumar 600 puntos y acelerar. También puedes combinarlo con un mortal.
+Pulsa **B + X** en el mando o **C + H** en teclado para que la cava gire sobre el tubo con la rueda recogida. Cuesta tres segundos de recarga y dura 0,58 s. Durante un grind, **CONTRA** se vuelve azul cuando está listo. Da 150 puntos en pista normal o 350 si lo inicias en un tornillo. Cruza el aro dorado durante el giro para activar **Vórtice**, sumar 600 puntos y acelerar. También puedes combinarlo con un mortal.
 
 ![Contragiro en una recta](docs/contragiro.webp)
 
@@ -165,7 +175,8 @@ Pulsa **A + X** en el mando o **C + H** en teclado para que la cava y la rueda g
 - El **acero azul** sujeta la rueda al tubo, incluso en los tramos invertidos. En el centro del tornillo pulsa salto al pasar por el **aro dorado**. Ganas 250 puntos y otro impulso. Una salida limpia por encima de 66,6 km/h suma 500 puntos y 0,72 segundos de turbo.
 - Pisa las flechas verdes para acelerar y enlaza trucos para alcanzar 226 km/h. El jarabe rosa te frena, las púas te hacen rebotar y ambos cortan el turbo. Salta para esquivarlos.
 - Sigue la línea punteada en los huecos. Aún puedes saltar entre 95 y 141 ms en las cuatro primeras pistas y entre 145 y 191 ms en los huecos normales de las musicales después de salir del borde, según la velocidad. Los megasaltos llevan un muelle de lanzamiento. Si caes, reapareces en el siguiente borde tras perder tiempo y combo.
-- En el aire, pulsa LB y A juntos (X y C en teclado) para hacer **Hélice**. La cava gira mientras la rueda completa el mortal. Puedes dejar un truco en cola mientras gira el anterior. En teclado prueba Z y luego X para **Péndulo**, H + V seguido de C para **Supernova** o X seguido de H + V para **Eclipse**. Pulsa las teclas en secuencia.
+- En el aire, pulsa LB y mantén B (X y C en teclado) para hacer **Hélice**. También puedes combinar dos mortales opuestos para un **Péndulo**.
+
 - Aterriza con el giro terminado para sumar puntos y turbo. En un salto normal, un giro a medias rompe la cadena y te frena. El multiplicador de puntos llega a ×8. Repetir el mismo truco vale el 60 %.
 - Salta de nuevo en menos de 1,45 s para mantener la cadena. Pulsa salto en los últimos 115 ms del vuelo antes de clavar un truco para enlazar un salto, con 250 puntos extra y 0,35 s adicionales de turbo.
 - Para un **rebote de cabeza**, empieza un mortal tarde y pulsa salto justo antes de aterrizar con la cava hacia el suelo. Solo puedes usarlo una vez por vuelo.

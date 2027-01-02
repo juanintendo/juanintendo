@@ -338,6 +338,78 @@ vec3 direction_card(vec2 p,vec3 video,float id,float elapsed,float pop){
 	return result;
 }
 
+// Mission clock comes from the rail, so the launch follows each local rider.
+uniform float mission = -10.0;
+float grain(vec2 cell){
+	return fract(sin(dot(cell,vec2(23.71,91.73)))*15721.);
+}
+vec3 telemetry(vec2 uv,float time){
+	float t=floor(time*16.)/16.;
+	vec2 p=floor(uv/4.)*4.+2.;
+	float lift=max(t,0.);
+	float cut=smoothstep(1.7,3.8,lift);
+	float n=grain(p);
+	float night=.12+.22*p.y/270.;
+	vec3 col=vec3(mix(night,.045,smoothstep(-1.,1.,t)));
+	if(grain(p+vec2(0.,floor(lift*8.)*4.))>.988) col=vec3(.86);
+	// A dim circular moon with pitted highlights and a moving terminator.
+	vec2 m=(p-vec2(95.+t*11.,91.+t*6.))/(51.+lift*9.);
+	float r=length(m);
+	if(r<1.){
+		float shade=.28+.64*max(0.,sqrt(1.-r*r)-m.x*.77);
+		shade-=.18*step(.74,grain(floor(m*6.)));
+		col=vec3(shade*.79+.09*n);
+	}
+	// Truss, service arms, and concrete plinth pull away on ignition.
+	float drop=lift*lift*52.;
+	vec2 a=p-vec2(382.+lift*38.,drop);
+	if(a.y>61. && abs(a.x)<24. && (abs(a.x)>18. || mod(a.y,28.)<4. || mod(a.y+abs(a.x),36.)<5. || mod(a.y-abs(a.x),36.)<5.)) col=vec3(.055);
+	if(a.y>80. && a.x<0. && a.x>-68.+lift*18. && mod(a.y,52.)<8.) col=vec3(.67);
+	if(a.y>221.) col=vec3(.06+step(245.,a.y)*.13);
+	// Stop-motion expansion of the exhaust, going from a white flash
+	// to rings of vermilion and gold, then the blue limb of the earth.
+	vec2 blast=p-vec2(314.,226.);
+	float ripple=length(blast*vec2(.84,1.3))-lift*143.+n*9.;
+	if(t>=0. && ripple<15.){
+		col=mix(vec3(.94),R,smoothstep(0.,2.,t));
+		if(ripple<0.) col=mix(vec3(.37),K,cut);
+		if(ripple< -19.) col=mix(vec3(.11),vec3(.83,.03,.19),cut)*(1.-.52*n);
+		if(ripple< -35.) col=mix(vec3(.055),vec3(.035,.025,.11)+vec3(.24,.065,.09)*p.y/270.,cut);
+		if(ripple< -48. && n>.984) col=W;
+	}
+	if(t>=0.){
+		vec2 cloud=p-vec2(310.-t*21.,226.-min(118.,lift*49.)+max(0.,lift-3.)*87.);
+		float size=min(lift*62.+16.,165.);
+		float puff=length(cloud*vec2(.87,2.1))+11.*sin(cloud.x*.09)+n*10.;
+		if(puff<size || (cloud.y>0. && abs(cloud.x)<size*.24+cloud.y*.13+n*12.)){
+			float edge=clamp(puff/size*.73+.22*n+cloud.y*.004,0.,1.);
+			vec3 flame=edge<.56?W:(edge<.73?vec3(1.,.78,.11):(edge<.95?vec3(1.,.18,.025):R));
+			col=mix(vec3(1.-edge*.61),flame,smoothstep(.35,2.3,lift));
+		}
+	}
+	float limb=length(p-vec2(136.,765.-min(170.,max(0.,lift-3.5)*82.)))-405.;
+	if(limb<11.) col=limb<0. ? mix(vec3(.03,.055,.24),vec3(.1,.49,.8),n*.48+step(-22.,limb)*.48) : (limb<5.?W:C);
+	// Block-built booster. Black roll pattern, escape tower, fins and nozzles.
+	vec2 q=rotate(p-vec2(310.-cut*13.+max(0.,lift-3.7)*76.,123.-min(44.,lift*lift*22.)-max(0.,lift-3.7)*53.),-.78*cut);
+	float x=abs(q.x);
+	float y=q.y;
+	float width=y< -38.?clamp((y+76.)*.42,3.,15.):(y< -15.?16.+(y+38.)*.36:24.);
+	if(y< -77.) width=2.;
+	if(y>59.) width+=.48*(y-59.);
+	if(y>92. && t>=0. && x<min(39.,(y-90.)*.18+15.)+6.*n && y<154.+n*27.) col=x<12.+6.*n?W:mix(vec3(.6),vec3(1.,.37,.04),cut);
+	if(y> -97. && y<93. && x<width){
+		float light=q.x< -16.?.72:(q.x>12.?.36:(q.x>6.?.65:.98));
+		if((y>37. && y<74. && mod(q.x+6.,24.)<12.) || abs(y-34.)<4. || abs(y+13.)<3. || abs(y+38.)<3. || (y>60. && x>23.) || y>83.) light*=.12;
+		col=vec3(light);
+		if(y> -9. && y<25. && x<4. && mod(y,9.)<6.) col=mix(K,R,cut);
+	}
+	vec2 cell=fract(uv/4.)-.5;
+	float stud=1.-step(.335,length(cell));
+	col*=.98-.22*step(.39,max(cell.x,cell.y))+.18*stud*sign(-cell.x-cell.y);
+	col+=.025*sin(uv.y*3.14)+.052*(grain(floor(uv)+t)-.5);
+	return col;
+}
+
 void fragment(){
 	vec2 p=UV*vec2(480.,270.);
 	float pop=.55*kick+.45*exp(-fract(beat)*6.);
@@ -377,6 +449,10 @@ void fragment(){
 		col=mix(col,W,braid*strip*.65);
 	}
 	if(sign_id>=0.) col=direction_card(p,col,sign_id,approach,pop);
+	if(mission> -6. && mission<6.9){
+		float wipe=smoothstep(-6.,-5.22,mission-p.x*.001)*(1.-smoothstep(6.,6.4,mission-p.x*.001));
+		col=mix(col,telemetry(p,mission),wipe);
+	}
 	float noise=fract(sin(dot(floor(p*2.),vec2(117.12,53.79)))*32768.);
 	COLOR=vec4(clamp(col+noise*.034-.017,0.,1.),1.);
 }

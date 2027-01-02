@@ -12,7 +12,7 @@ float sparkle(vec2 p, float t) {
 void fragment() {
 	vec4 tex = texture(TEXTURE,UV);
 	float t = time*2.35;
-	float gold = sparkle(UV-vec2(.367,.282),t);
+	float gold = sparkle(UV-vec2(.347,.29),t);
 	float lace = sparkle(UV-vec2(.843,.536),t-2.25);
 	vec3 shine = vec3(1.,.88,.28)*gold + vec3(.52,1.,1.)*lace;
 	COLOR = vec4(tex.rgb+shine, max(tex.a,min(1.,gold+lace)));

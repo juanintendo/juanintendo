@@ -6,8 +6,8 @@ const Course = preload("res://scripts/course.gd")
 const KEYS := [
 	[KEY_LEFT,KEY_RIGHT,KEY_SPACE,KEY_Z,KEY_X,KEY_C,KEY_V,KEY_F,KEY_G,KEY_DOWN,KEY_H],
 	[KEY_A,KEY_D,KEY_W,KEY_J,KEY_K,KEY_L,KEY_I,KEY_U,KEY_O,KEY_S,KEY_P]]
-const PAD := [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_B,
-	JOY_BUTTON_RIGHT_SHOULDER,JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_A,JOY_BUTTON_Y,
+const PAD := [JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT,JOY_BUTTON_A,
+	JOY_BUTTON_RIGHT_SHOULDER,JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_B,JOY_BUTTON_Y,
 	JOY_BUTTON_DPAD_UP,-1,JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_X]
 const ACTIONS := [-1,-1,-1,0,1,2,3,4,5,7,-1]
 const EVENTS := ["jump","trick","counter","land","crash","boost","jet","slow","spring","fruit","return"]
@@ -97,8 +97,7 @@ func simulate(course: Course, dt: float, elapsed: float):
 	if motion.shake and pad: edges &= ~128
 	var grind := bool((held|edges)&32)
 	motion.sample(dt,raw,bool((held|edges)&512),bool(edges&64),drive,bool(edges&1024),grind,r.charge>=100)
-	if edges&(64|1024): edges &= ~32
-	if not motion.z_flip: edges &= ~64
+	edges &= ~(32|64)
 	raw = motion.steering(raw,correct)
 	var accel := 0.
 	var old := drive
@@ -142,7 +141,7 @@ func append_state(buffer: PackedFloat32Array):
 		if r.get(FLAGS[i]): flags |= 1<<i
 	# Keep packed integers within the exact 24-bit range of a float.
 	buffer.append(flags | (r.charge<<9) | (r.throw_kind<<16))
-	buffer.append(roundi(r.nitro*120.) | (roundi(r.heat*120.)<<9))
+	buffer.append(roundi(r.nitro*120.) | (roundi(r.heat*120.)<<9) | (roundi(r.fold*127.)<<17))
 	buffer.append(events)
 	buffer.append(float(out))
 	buffer.append(rank)
@@ -160,10 +159,11 @@ func receive(buffer: PackedFloat32Array, index: int, course: Course):
 	var flags := int(buffer[tail])
 	for i in FLAGS.size(): r.set(FLAGS[i],bool(flags & (1<<i)))
 	r.charge = mini(100,(flags>>9)&127)
-	r.throw_kind = (flags>>16)&3
+	r.throw_kind = mini(Racer.Throw.TRE720,(flags>>16)&7)
 	tail += 1
 	var timers := int(buffer[tail])
 	r.nitro = float(timers&511)/120.
+	r.fold = float((timers>>17)&127)/127.
 	r.heat = float((timers>>9)&255)/120.
 	r.trick = clampi(r.trick,-1,Racer.TRICKS.size()-1)
 	r.extra = clampi(r.extra,-1,Racer.TRICKS.size()-1)

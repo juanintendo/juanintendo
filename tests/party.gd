@@ -48,7 +48,7 @@ func go():
 	var joy := InputEventJoypadButton.new()
 	joy.pressed = true
 	joy.device = 3
-	joy.button_index = JOY_BUTTON_B
+	joy.button_index = JOY_BUTTON_A
 	home.handle(joy)
 	var key := InputEventKey.new()
 	key.pressed = true
