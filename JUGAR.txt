@@ -1,4 +1,4 @@
-LOS CREMOSOS   /   DIENTE   0.15.0
+LOS CREMOSOS   /   DESPEGUE   0.16.0
 Jodagráfica
 
 Diente, el heladero de El Cafetal, siempre andaba bien calzado.
@@ -37,7 +37,7 @@ el circuito. Enter o Start da la salida cuando haya al menos dos.
 Control                   Color / bando     Acelerar / frenar    Saltar
 Teclado con flechas       Tab / B           Derecha / izquierda  Espacio
 Teclado WASD              I / L             D / A                W
-Mando                     Y / X             Stick o cruceta      B
+Mando                     Y / X             Stick o cruceta      A
 
 Trucos WASD en carrera
 J / K mortales, L grind, I Cabina Flip, U roll, O mesa, S giro 360 y P Shove-it.
@@ -65,13 +65,12 @@ Puedes saltar desde cualquier imán. En el techo saltas hacia abajo.
 La cava se balancea en reposo y señala la salida si esperas unos segundos.
 
 Acción                         Mando Xbox          Teclado
-Salto                          B                   Espacio
-Grind en imanes y tornillos    Mantén A            Mantén C
+Salto                          A                   Espacio
+Grind / Sin manos              Mantén B            Mantén C
 Pop Shove-it / Reverse         X / abajo + X       H / abajo + H
 Cabina Flip / Impossible       Y / abajo + Y       V / abajo + V
-Contragiro / Tirabuzón         A + X / A + Y       C + H / C + V
-Z flip en el aire              X + Y               H + V
-Giro de cava en el aire        A                   C
+Contragiro / Tirabuzón         B + X / B + Y       C + H / C + V
+360 Flip / 720 x2              X + Y               H + V
 Mortal adelante / atrás        RB / LB             Z / X
 Giro de todo el carrito        Cruceta abajo       Flecha abajo
 Shake                          Abajo y arriba      Mantén salto
@@ -86,7 +85,11 @@ hacia delante y bajar antes. Mantén LB para levantar la punta y alargar
 el vuelo. Al soltar, el carrito vuelve a centrarse. En teclado usa Z y X.
 
 Freestyle
-Completa trucos para acelerar un 6,5 %. El grind da hasta un 8,5 %.
+Completa trucos para acelerar un 6,5 %. En el aire recoge la rueda
+con B para hacer ¡Mira mamá, sin manos! Prueba X + Y y vuelve a pulsar
+ambos durante el 360 Flip para hacer un 720. Funciona en aire, grind y
+flatland. El grind da un 8,5 % en el tornillo y hasta un 78 % en bajadas.
+En plano la cava te frena. Suelta B para recuperar la rueda.
 Alterna movimientos para cargar la barra. Hay un nitro de 3,2 segundos
 por carrera. Cuando veas NITRO! elige una de estas entradas.
 
@@ -100,7 +103,7 @@ conservan su recorrido. En red todos deben jugar la misma versión.
 
 Sigue acelerando al salir del turbo para conservar tu velocidad.
 A 226 km/h verás el indicador MAX y sentirás el golpe de sonido.
-En FLATLAND practica sin trampas. Salta y pulsa LB + A para una hélice.
+En FLATLAND practica sin trampas. Salta y mantén LB + B para una hélice.
 Aterriza con la rueda hacia la pista. Si vas de cabeza a media vuelta,
 pulsa salto justo antes de tocar el suelo para rebotar.
 En el tornillo azul pulsa salto al cruzar el aro dorado para ganar impulso.
@@ -123,7 +126,7 @@ Neon Apocalypse suena en 1 y 3. Chroma Velocity suena en 2 y 4.
 Circuitos musicales de Los Cremosos
 
 5  Dame la cola    Los Chigüires Comestibles. Cinco bifurcaciones.
-6  Off the Rails   Bloques rojos y blancos. Tres bifurcaciones.
+6  Off the Rails   Bloques rojos y blancos. Cuatro bifurcaciones.
 
 A los 2:50 en Dame la cola se trenzan dos rieles en vertical. Salta al
 ver DOS VÍAS para salir por la izquierda o sigue rodando para ir a la
@@ -132,6 +135,11 @@ en sentidos opuestos. Mantén grind para cargar nitro mientras subes.
 A la misma velocidad, las dos rutas duran lo mismo.
 En Off the Rails hay una ruta secreta cerca de 0:44. Baja por el hueco
 para ganar 900 puntos y hasta un 7 % de velocidad durante 1,22 s.
+En los cuatro cambios de vía, salta hacia el riel de arriba o sigue
+rodando y cae al de abajo. Después del doble tornillo viene el despegue.
+Mantén grind en el descenso. Al despegar tienes seis segundos de vuelo.
+Suelta grind antes de tocar tierra. Dos tornillos más y llegas a la meta.
+Off the Rails usa otro récord y fantasma para el nuevo trazado.
 En las siete rampas DON'T JUMP! pasa sobre el turbo de la punta. Si
 saltas antes y caes al hueco, un riel te devuelve a la pista sin premio.
 
@@ -144,7 +152,7 @@ Mantén la misma dirección al entrar en un tornillo que te invierte.
 
 Cuando aparezca la bifurcación, pulsa salto para subir. Sigue sin saltar
 para bajar. Las rutas se cruzan y se unen sin cambiar de carril al azar.
-HUECO, PÚAS y JARABE anuncian el peligro. Pulsa B o Espacio al ver
+HUECO, PÚAS y JARABE anuncian el peligro. Pulsa A o Espacio al ver
 ¡SALTA! y entrar en amarillo. En el pulso correcto recibes más puntos.
 FULL CHOLA indica vía libre. En DON'T JUMP! mantén la dirección y deja
 que la rampa te lance. En RESORTE pisa la plataforma de flechas amarillas.
