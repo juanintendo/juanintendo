@@ -1,12 +1,20 @@
-# Jodaracers · Freestyle 0.14.0
+# Los Cremosos · Diente 0.15.0
+
+Diente, el heladero de El Cafetal, siempre andaba bien calzado. Ahora juega con sus Air Force, su joystick y un diente de oro.
+
+![Los Cremosos con Diente](docs/los-cremosos.png)
 
 Carreras de cavas EFE y Tío Rico sobre una rueda en Godot 4.7.2. Cada bando conserva su acabado original y ofrece cinco variantes de color. La elección es visual y ambos usan la misma física.
 
-**[Descarga Freestyle para Windows y Linux](https://github.com/juanintendo/juanintendo/releases/tag/v0.14.0-freestyle)**
+**[Descarga Los Cremosos para Windows y Linux](https://github.com/juanintendo/juanintendo/releases/tag/v0.15.0-diente)**
 
 ![Los Chigüires Comestibles al ritmo de los sabores](docs/cola.png)
 
-## Cómo jugar Freestyle
+[Logo de Diente en PNG](art/logo.png)
+
+La versión de escritorio sigue usando la carpeta de datos de Jodaracers para conservar las marcas, los fantasmas y la música personalizada.
+
+## Cómo jugar
 
 **Prueba el Cabina Flip** pulsando **Y** una vez en carrera. Para un Pop Shove-it, pulsa **X**. La rueda levanta la cava y la recibe al terminar el giro. Prueba los dos en el aire o en un tornillo. Cada lanzamiento tarda 0,69 s y puedes repetir a partir de 0,78 s.
 
@@ -116,7 +124,7 @@ Deja la rueda apoyada al cruzar el centro de cada paso y ganarás 400 puntos e i
 
 ## Primera carrera
 
-En Windows x64, extrae el ZIP. Ejecuta `Jodaracers.exe` para jugar o `Instalar-Jodaracers.exe` para tenerlo en Inicio. El instalador solo afecta al usuario actual. Los binarios de prueba no tienen firma digital. En Linux, extrae el ZIP y ejecuta `Jodaracers.x86_64`. Si se perdió el permiso, usa `chmod +x Jodaracers.x86_64`. Para la edición HTML usa un navegador reciente con WebGL 2 y DecompressionStream. Si el navegador bloquea los archivos locales, ejecuta `python3 -m http.server 7711 --bind 127.0.0.1` en la carpeta del HTML y ábrelo desde ese servidor.
+En Windows x64, extrae el ZIP. Ejecuta `Los-Cremosos.exe` para jugar o `Instalar-Los-Cremosos.exe` para tenerlo en Inicio. El instalador solo afecta al usuario actual. Los binarios de prueba no tienen firma digital. En Linux, extrae el ZIP y ejecuta `Los-Cremosos.x86_64`. Si se perdió el permiso, usa `chmod +x Los-Cremosos.x86_64`. Para la edición HTML usa un navegador reciente con WebGL 2 y DecompressionStream. Si el navegador bloquea los archivos locales, ejecuta `python3 -m http.server 7711 --bind 127.0.0.1` en la carpeta del HTML y ábrelo desde ese servidor.
 
 Usa ← y → en el menú para elegir uno de los seis circuitos. En **Duelo CPU** gana quien cruza antes. En **Crono** corres contra el fantasma de tu mejor tiempo en ese circuito, registrado en Duelo CPU o Crono. Los seis circuitos conservan las marcas y fantasmas anteriores. Las carreras multijugador se puntúan aparte.
 
@@ -175,7 +183,7 @@ Las líneas siguen la tangente de la pista y la estela aumenta con la velocidad.
 
 ## Música
 
-Los ejecutables de Freestyle incluyen Dame la cola y Off the Rails en los dos nuevos circuitos, Neon Apocalypse – J.B – Mix en Oso Ácido y Sol de Sal, y Chroma Velocity en Pulso Polar y Flíper Lunar. La iluminación responde a la energía de las frecuencias graves. Los MP3 y sus curvas de energía son archivos locales excluidos de Git. Puedes abrir el proyecto sin ellos. Para usar otros temas, arrastra un MP3 u OGG al menú de cada circuito en escritorio. El tema que importes tendrá prioridad.
+Los ejecutables de Los Cremosos incluyen Dame la cola y Off the Rails en los dos nuevos circuitos, Neon Apocalypse – J.B – Mix en Oso Ácido y Sol de Sal, y Chroma Velocity en Pulso Polar y Flíper Lunar. La iluminación responde a la energía de las frecuencias graves. Los MP3 y sus curvas de energía son archivos locales excluidos de Git. Puedes abrir el proyecto sin ellos. Para usar otros temas, arrastra un MP3 u OGG al menú de cada circuito en escritorio. El tema que importes tendrá prioridad.
 
 Para reconstruir la edición con música, coloca los cuatro audios autorizados en `audio/` con los nombres `sierra.mp3`, `fundicion.mp3`, `cola.mp3` y `rails.mp3`. Regenera las curvas antes de exportar con `python3 tools/pulses.py`. Necesitarás FFmpeg y NumPy. También puedes consultar las [propuestas para Suno](audio/SUNO.md).
 
@@ -222,10 +230,10 @@ godot --headless --export-release Web
 python3 tools/standalone.py
 ```
 
-El último paso empaqueta la exportación web en `build/Jodaracers.html`. Incluye los avisos de licencia de Godot. Distribuye también `GODOT-NOTICES.txt` con los binarios nativos.
+El último paso empaqueta la exportación web en `build/Los-Cremosos.html`. Incluye los avisos de licencia de Godot. Distribuye también `GODOT-NOTICES.txt` con los binarios nativos.
 
 
-Para compilar el instalador tras exportar Windows usa NSIS 3.11 y ejecuta `makensis tools/instalar.nsi`. El resultado queda en `build/Instalar-Jodaracers.exe`. Para crear los tres ZIP de distribución, ejecuta `bash tools/paquetes.sh`.
+Para compilar el instalador tras exportar Windows usa NSIS 3.11 y ejecuta `makensis tools/instalar.nsi`. El resultado queda en `build/Instalar-Los-Cremosos.exe`. Para crear los tres ZIP de distribución, ejecuta `bash tools/paquetes.sh`.
 
 ## Referencias de diseño
 

@@ -1,4 +1,4 @@
-# Jodaracers · sesiones para Suno
+# Los Cremosos · sesiones para Suno
 
 El juego incluye efectos de carrera. Estos dos briefs son para crear música original con Suno. Todavía no hay canciones incluidas. Activa **Instrumental** y usa el texto de cada pista en el campo de estilo. Escoge una toma que entre rápido, sin voz, y cuyo último compás pueda volver al primero sin silencio.
 

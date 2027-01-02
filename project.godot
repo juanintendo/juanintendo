@@ -1,13 +1,18 @@
-; Jodaracers
+; Los Cremosos
 config_version=5
 
 [application]
-config/name="Jodaracers"
+config/name="Los Cremosos"
+; Keep the same user:// path for race ghosts, settings and custom music.
+config/use_custom_user_dir=true
+config/custom_user_dir_name="godot/app_userdata/Jodaracers"
+config/custom_user_dir_name.windows="Godot/app_userdata/Jodaracers"
+config/custom_user_dir_name.macos="Godot/app_userdata/Jodaracers"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0.055, 0.035, 0.13, 1)
-config/icon="res://art/hero0.png"
+config/icon="res://art/logo.png"
 
 [display]
 window/size/viewport_width=960

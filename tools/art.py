@@ -1,5 +1,5 @@
-"""Build the cart atlases, pixel type, title and night scenery for Jodaracers (Pillow)."""
-from PIL import Image, ImageDraw, ImageChops
+"""Build the cart atlases, pixel type and night scenery for Los Cremosos (Pillow)."""
+from PIL import Image, ImageDraw
 from pathlib import Path
 import shutil
 
@@ -28,55 +28,8 @@ def sparkle(x,y,n,col):
     box(x-n,y,n*2+1,1,col)
     box(x,y-n,1,n*2+1,col)
     box(x-1,y-1,3,3,col)
-def logo():
-    from PIL import ImageFilter
-    # Outlined, sheared race lettering, with a split enamel fill
-    global im,d
-    shapes={
-    'J':[(2,0),(10,0),(10,8),(8,10),(1,10),(0,9),(0,6),(3,6),(3,7.5),(6.5,7.5),(6.5,2.4),(2,2.4)],
-    'O':[(2,0),(9,0),(10,1),(10,8),(8,10),(1,10),(0,9),(0,2)],
-    'D':[(0,0),(8,0),(10,2),(10,8),(8,10),(0,10)],
-    'A':[(0,10),(0,2),(2,0),(9,0),(10,1),(10,10),(6.5,10),(6.5,7),(3.5,7),(3.5,10)],
-    'R':[(0,0),(9,0),(10,1),(10,5),(8,6.6),(10,10),(6,10),(4.5,7),(3.5,7),(3.5,10),(0,10)],
-    'C':[(2,0),(9,0),(10,1),(10,4),(6.6,4),(6.6,2.5),(3.5,2.5),(3.5,7.5),(6.6,7.5),(6.6,6),(10,6),(10,8),(8,10),(1,10),(0,9),(0,2)],
-    'E':[(0,0),(10,0),(10,2.5),(3.6,2.5),(3.6,3.8),(9,3.8),(9,6.1),(3.6,6.1),(3.6,7.5),(10,7.5),(10,10),(0,10)],
-    'S':[(2,0),(10,0),(10,2.5),(3.5,2.5),(3.5,3.7),(9,3.7),(10,4.7),(10,8.5),(8.5,10),(0,10),(0,7.5),(6.4,7.5),(6.4,6.3),(1,6.3),(0,5.3),(0,2)]}
-    canvas(280,124)
-    for word,x,y,sx,sy,cols in [('JODA',47,7,5.0,5.25,'fffde3 fffee2 fff383 ffdf21 ffa31d'),('RACERS',9,62,3.77,4.45,'ffffff ffeeee ff8ecb ff2078 ff91c4')]:
-        mask=Image.new('L',im.size)
-        md=ImageDraw.Draw(mask)
-        for i,k in enumerate(word):
-            def points(pts):
-                return [(round(x+(11*i+a)*sx+(10-b)*sy*.32),round(y+b*sy)) for a,b in pts]
-            md.polygon(points(shapes[k]),255)
-            if k in 'ODAR':
-                top=2.5
-                bot=7.5 if k in 'OD' else 4.5
-                md.polygon(points([(3.55,top),(6.4,top),(6.4,bot),(3.55,bot)]),0)
-        if word=='JODA':
-            for n in range(3):
-                md.polygon([(7+n*9,y+8+n*7),(x+18,y+8+n*7),(x+16,y+12+n*7)],255)
-        outline=mask.filter(ImageFilter.MaxFilter(9))
-        for off,ink in [(7,'07051b'),(5,'00e5ee'),(3,'2a166b'),(0,'130e2f')]:
-            im.paste(c(ink),(0,off,*[im.width,im.height+off]),outline)
-        for off,ink in [(3,'78164d'),(1,'ef5871'),(-1,'fff4d8')]:
-            im.paste(c(ink),(0,off,im.width,im.height+off),mask)
-        enamel=Image.new('RGBA',im.size)
-        shades=colors(cols)
-        for j in range(int(sy*10)+1):
-            t=j/(sy*10)
-            v=min(3.999,(2*t if t<.49 else 2*t+2) if word=='RACERS' else 4*t)
-            if word=='RACERS' and t>=.49:v=3+(t-.49)*1.9
-            ImageDraw.Draw(enamel).line((0,j+y,279,j+y),mix(shades[int(v)],shades[int(v)+1],v%1))
-        im.paste(enamel,(0,0),mask)
-        bevel=ImageChops.subtract(mask,ImageChops.offset(mask,2,2))
-        im.paste(c('fffce2'),(0,0,im.width,im.height),bevel)
-    for x,y in [(74,8),(212,25),(35,73),(182,106),(262,62)]:
-        sparkle(x,y,5,c("fffec8"))
-        sparkle(x,y,3,c("ffffff"))
-    save('logo')
 
-logo()
+# The Diente illustration in art/logo.png is authored separately.
 # Fixed 5 x 7 glyphs arranged in ASCII order. Spanish accents in the extra row.
 def lettering():
     letters = {

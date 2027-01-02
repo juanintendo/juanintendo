@@ -501,7 +501,7 @@ func draw():
 	g.slab(-14,6,230,33,View.YELLOW,10)
 	g.label(16,16,"PELOTÓN",View.INK,2,0,2)
 	g.label(125,20,"MULTI / 2-6",View.INK)
-	g.label(461,18,"JODARACERS",View.WHITE,1,2,3)
+	g.label(461,18,"LOS CREMOSOS",View.WHITE,1,2,3)
 	g.slab(-5,235,490,35,View.NAVY)
 	g.label(15,249,"ESC / B   VOLVER",View.DIM)
 	if phase==Phase.PICK:

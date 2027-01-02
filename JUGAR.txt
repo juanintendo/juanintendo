@@ -1,15 +1,18 @@
-JODARACERS   /   FREESTYLE   0.14.0
+LOS CREMOSOS   /   DIENTE   0.15.0
 Jodagráfica
 
+Diente, el heladero de El Cafetal, siempre andaba bien calzado.
+Los Cremosos conserva la carpeta de partidas de Jodaracers.
+
 Windows de 64 bits
-Descomprime el ZIP en una carpeta. Ejecuta Jodaracers.exe para jugar
-directamente o Instalar-Jodaracers.exe para añadirlo al menú Inicio.
+Descomprime el ZIP en una carpeta. Ejecuta Los-Cremosos.exe para jugar
+directamente o Instalar-Los-Cremosos.exe para añadirlo al menú Inicio.
 El instalador es opcional, solo afecta a tu usuario y deja intactas tus
 partidas al desinstalar. Ambos ejecutables carecen de firma digital.
 
 Linux de 64 bits
-Ejecuta Jodaracers.x86_64. Si fuera necesario, recupera el permiso con
-chmod +x Jodaracers.x86_64
+Ejecuta Los-Cremosos.x86_64. Si fuera necesario, recupera el permiso con
+chmod +x Los-Cremosos.x86_64
 
 En el menú
 Usa izquierda o derecha para cambiar de circuito. B cambia el equipo,
@@ -17,7 +20,7 @@ Tab el color y H muestra la ayuda. Baja una vez para ver Exhibición.
 Enter empieza una carrera. M activa o silencia el sonido.
 F2 o RB abre AUDIO desde el menú o la pausa. Elige canal con arriba o
 abajo y ajusta con izquierda o derecha. R o Y restaura los valores
-iniciales de Freestyle (100 / 60 / 75). Esc o B para volver. El volumen se guarda automáticamente.
+iniciales de Los Cremosos (100 / 60 / 75). Esc o B para volver. El volumen se guarda automáticamente.
 Con mando Xbox, usa B para el equipo, Y para el color y X para la ayuda.
 
 PELOTÓN   /   2 a 6 pilotos
@@ -117,7 +120,7 @@ En estas puertas, mantén la rueda pegada a la pista para ganar 400 puntos
 e impulso. Puedes saltar si prefieres seguir un combo.
 Neon Apocalypse suena en 1 y 3. Chroma Velocity suena en 2 y 4.
 
-Circuitos musicales de Freestyle
+Circuitos musicales de Los Cremosos
 
 5  Dame la cola    Los Chigüires Comestibles. Cinco bifurcaciones.
 6  Off the Rails   Bloques rojos y blancos. Tres bifurcaciones.

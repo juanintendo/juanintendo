@@ -180,6 +180,7 @@ var team := 0
 var carts: Array[Sprite2D] = []
 var coolers: Array[Sprite2D] = []
 var sky := ColorRect.new()
+var diente: Sprite2D
 const Concert = preload("res://scripts/concert.gd")
 var concert := Concert.new()
 var original_sky: ShaderMaterial
@@ -201,6 +202,16 @@ func load_art():
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(sky)
+	if focus<0:
+		diente = Sprite2D.new()
+		diente.texture = LOGO
+		diente.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		diente.material = ShaderMaterial.new()
+		diente.material.shader = preload("res://scripts/diente.gdshader")
+		diente.position = Vector2(118,87)
+		diente.scale = Vector2.ONE*166./LOGO.get_width()
+		diente.hide()
+		add_child(diente)
 	for i in 2:
 		var art := Sprite2D.new()
 		art.show_behind_parent = true
@@ -308,27 +319,44 @@ func mix_panel():
 	label(336,202,("" if touch else ("B " if pad else "ESC "))+"VOLVER",YELLOW,1,1)
 	label(240,222,"TOCA LAS BARRAS" if touch else "< > VOLUMEN     ARRIBA / ABAJO   CANAL",WHITE,1,1)
 
+const SELECTOR_X := 239
+
 func menu():
 	stars(clock*8)
+	# Die-cut sticker on a two-ink, halftone racing panel.
+	slab(-72,0,338,193,RED,43)
+	slab(-75,0,336,193,INK,43)
+	slab(-78,0,332,193,Color("d4fa19"),43)
+	for j in 22:
+		for i in 28:
+			var at := Vector2(4+9*i+(j%2)*4,4+j*9)
+			if at.x+at.y*.224>249: continue
+			var radius := smoothstep(56.,142.,at.distance_to(Vector2(116,91)))*3.
+			if radius>.6: draw_circle(at,radius,Color("afdf12"))
+	for j in 24:
+		for i in 2:
+			if (i+j)%2==0: slab(240+i*7-j*1.79,j*8,9,8,INK,2)
+	if state==State.MENU and not mixer:
+		diente.show()
+		diente.material.set_shader_parameter("time",clock)
+	slab(27,172,174,16,INK,4)
+	label(114,177,"DIENTE  /  EL CAFETAL",WHITE,1,1,1)
 	var bob := sin(floorf(clock*12)*.27)
-	show_cart(1,Vector2(350,97+1.5*bob),196,-.08+.02*bob,-1)
-	glint(Vector2(443,45),12,INK)
-	glint(Vector2(443,45),9,WHITE)
-	glint(Vector2(268,47),9,INK)
-	glint(Vector2(268,47),6,WHITE)
+	show_cart(1,Vector2(350,78+1.5*bob),106,-.08+.02*bob,-1)
+	glint(Vector2(412,43),8,WHITE)
+	glint(Vector2(284,55),6,BLUE)
 	if course.score:
 		for i in 4:
-			slab(251+i*36,167,40,9,(Concert.RED if course.stage==5 else Concert.PLATES)[i])
-		label(328,182,"LOS CHIGÜIRES" if course.stage==4 else "ROCK / 198",WHITE,1,1,1)
+			slab(429+i*9,108,11,8,(Concert.RED if course.stage==5 else Concert.PLATES)[i])
 	else:
-		picture(["gate","pin","fruit","saucer"][course.stage],Vector2(450,161+bob*2),82,.34)
-	picture("fruit",Vector2(241,140-bob*2),38,-.31)
-	slab(28,9,175,15,INK)
-	label(116,13,"JODAGRÁFICA PRESENTA",WHITE,1,1,2)
-	draw_texture_rect(LOGO,Rect2(8,21,236,104),false)
+		picture(["gate","pin","fruit","saucer"][course.stage],Vector2(448,88+bob*2),53,.34)
+	picture("fruit",Vector2(270,106-bob*2),28,-.31)
+	slab(263,8,113,18,INK,4)
+	label(319,14,"JODAGRÁFICA",WHITE,1,1,2)
 	slab(379,8,98,24,RED,6)
 	slab(377,6,98,23,BLUE,6)
 	label(426,14,"MULTI  2-6" if touch else ("VIEW  MULTI" if pad else "N   MULTI 2-6"),INK,1,1)
+	draw_set_transform(Vector2(SELECTOR_X,0),0)
 	# Two independent selectors. The swatches and both team buttons are clickable.
 	slab(14,129,211,27,INK)
 	label(26,139,"BANDO",BLUE)
@@ -345,6 +373,7 @@ func menu():
 		draw_circle(p,6,PAINT[i])
 		draw_circle(p-Vector2(2,2),1.6,Color(1,1,1,.69))
 	label(166,169,FLAVOURS[paint],PAINT[paint],1,1,1)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 	rect(0,192,480,78,INK)
 	for i in 24:
 		rect(i*20,192,20,3,[RED,YELLOW,BLUE,WHITE][i%4])
@@ -1438,6 +1467,7 @@ func overlay():
 		label(240,214,"REPETIR         MENÚ" if touch else ("A   REPETIR       B   MENÚ" if pad else "ENTER   REPETIR       ESC   MENÚ"),YELLOW,1,1,1)
 
 func _draw():
+	if diente: diente.hide()
 	if party and party.phase!=0:
 		sky.hide()
 		for s in carts: s.hide()

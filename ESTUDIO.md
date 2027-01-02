@@ -1,4 +1,4 @@
-# Jodaracers · el estudio de miniaturas
+# Los Cremosos · el estudio de miniaturas
 
 Los dos modelos se construyeron en Blender 4.3.2 a partir de las fotos de los carritos. El script talla las cajas, añade letras en relieve, una horquilla, un neumático ancho con aros esmaltados, tapas y asas, e ilumina cada modelo con paneles grandes. El relieve fino, el brillo irregular y los rebotes magenta y cian dan a la superficie un aspecto de plastilina barnizada.
 

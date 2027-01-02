@@ -299,15 +299,15 @@ func pointer(at: Vector2, finger: int):
 				if at.x<215: key(KEY_LEFT if at.x<176 else KEY_RIGHT)
 				elif at.x<340: key(KEY_UP)
 				else: begin()
-			elif at.x>238:
-				key(KEY_B)
+			elif at.x<SELECTOR_X: return
 			elif at.y>=159:
-				if at.x>=19 and at.x<128:
-					paint = clampi(int((at.x-20)/18),0,5)-1
+				if at.x>=SELECTOR_X+19 and at.x<SELECTOR_X+128:
+					paint = clampi(int((at.x-SELECTOR_X-20)/18),0,5)-1
 				key(KEY_TAB)
 			elif at.y>=124:
-				if at.x>=68: team = 1 if at.x<128 else 0
+				if at.x>=SELECTOR_X+68: team = 1 if at.x<SELECTOR_X+128 else 0
 				key(KEY_B)
+			else: key(KEY_B)
 		State.HELP: key(KEY_ESCAPE)
 		State.PAUSE:
 			if at.y<143: key(KEY_ESCAPE)
